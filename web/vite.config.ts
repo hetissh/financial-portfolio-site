@@ -16,10 +16,14 @@ export default defineConfig({
     {
       // Server builds read Worker bindings; client bundles get a stand-in because browsers
       // cannot load cloudflare:workers and admin client components import the shared art.
+      // Match the resolved Node module, not the import text: the `@/` path alias rewrites the
+      // specifier before this hook runs, and content.ts imports it relatively.
       name: 'portfolio-runtime-env',
       enforce: 'pre',
-      resolveId(id) {
-        if (id !== '@/lib/runtime-env') return;
+      async resolveId(id, importer, options) {
+        if (!/runtime-env$/.test(id)) return;
+        const resolved = await this.resolve(id, importer, { ...options, skipSelf: true });
+        if (resolved?.id !== path.resolve(import.meta.dirname, 'src/lib/runtime-env.ts')) return;
         const file =
           this.environment.config.consumer === 'client'
             ? 'runtime-env.browser.ts'
