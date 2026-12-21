@@ -13,6 +13,20 @@ export default defineConfig({
     'process.env.NEXT_PUBLIC_PORTFOLIO_DATA_SOURCE': JSON.stringify('cloudflare'),
   },
   plugins: [
+    {
+      // Server builds read Worker bindings; client bundles get a stand-in because browsers
+      // cannot load cloudflare:workers and admin client components import the shared art.
+      name: 'portfolio-runtime-env',
+      enforce: 'pre',
+      resolveId(id) {
+        if (id !== '@/lib/runtime-env') return;
+        const file =
+          this.environment.config.consumer === 'client'
+            ? 'runtime-env.browser.ts'
+            : 'runtime-env.cloudflare.ts';
+        return path.resolve(import.meta.dirname, 'src/lib', file);
+      },
+    },
     patchCssModules({ exportMode: 'default' }),
     vinext({
       cache: responseStoreAdapter(),
@@ -32,13 +46,7 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    alias: [
-      {
-        find: '@/lib/runtime-env',
-        replacement: path.resolve(import.meta.dirname, 'src/lib/runtime-env.cloudflare.ts'),
-      },
-      { find: 'sharp', replacement: path.resolve(import.meta.dirname, 'empty-stub.js') },
-    ],
+    alias: [{ find: 'sharp', replacement: path.resolve(import.meta.dirname, 'empty-stub.js') }],
   },
   build: {
     rolldownOptions: { external: ['cloudflare:workers'] },

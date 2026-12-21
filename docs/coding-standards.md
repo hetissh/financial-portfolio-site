@@ -68,7 +68,9 @@ Cloudflare secret manager or private `.dev.vars` during local Worker development
 Server settings must use `runtimeSetting()` so the same routes read from
 `process.env` on Node and Cloudflare bindings inside the Worker RSC runtime.
 Keep the Worker-specific `cloudflare:workers` implementation out of Node
-execution and tests; the Vite alias selects it only for the Cloudflare build.
+execution and tests; a Vite resolver in `web/vite.config.ts` selects it only for the
+Cloudflare server builds and gives client bundles `runtime-env.browser.ts`, which
+knows only the public data source, because browsers cannot load `cloudflare:workers`.
 GitHub Actions also builds the Worker on pushes and pull requests, and supports
 manual runs from the Actions UI. A passing push to `develop` or manual run
 selected on `develop` deploys the preview Response Store and site Worker using
