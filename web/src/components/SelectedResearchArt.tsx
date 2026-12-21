@@ -6,7 +6,7 @@ import { heroBackground, legacyHeroOpacity } from '@/lib/artwork';
 import { coverInk } from '@/lib/word-cover';
 import { ThemeDrawing } from './ThemeDrawing';
 import { ProceduralCoverDrawing } from './ProceduralCoverDrawing';
-import { visitorAssetUrl } from '@/lib/supabase/assets';
+import { visitorAssetUrl } from '@/lib/cloud/assets';
 import { runtimeSetting } from '@/lib/runtime-env';
 export function SelectedResearchArt({
   cover,
@@ -57,7 +57,7 @@ export function SelectedResearchArt({
               ? cover.unsplash.imageUrl
               : privatePreview
                 ? `/admin/api/images/${cover.imageId}/`
-                : runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase'
+                : runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare'
                   ? visitorAssetUrl(`/images/covers/${cover.imageId}.webp`)
                   : runtimeSetting('PORTFOLIO_ADMIN') === '1'
                     ? `/media/images/${cover.imageId}/`

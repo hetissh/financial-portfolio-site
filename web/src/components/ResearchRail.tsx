@@ -52,6 +52,7 @@ export function ResearchRail({ children, count }: { children: ReactNode; count: 
         ref={rail}
         id="research-rail"
         className="research-rail"
+        data-count={Math.min(count, 4)}
         aria-label="Selected research"
         onFocusCapture={(event) => {
           const element = rail.current;

@@ -2,9 +2,10 @@
 import { z } from 'zod';
 import { allowedAdminOrigin, cloudAdminEnabled, sameOrigin, smallJson } from '@/lib/admin/auth';
 import { AuthInputError, confirmEmailChange } from '@/lib/admin/auth-store';
-import { cloudConfirmEmailChange } from '@/lib/supabase/admin-auth';
+import { accessManagesSignIn } from '@/lib/cloud/admins';
 
 export async function POST(request: Request) {
+  if (cloudAdminEnabled()) return accessManagesSignIn();
   if (!allowedAdminOrigin(request.headers.get('host'))) return new Response(null, { status: 404 });
   if (!sameOrigin(request))
     return Response.json({ message: 'Cross-origin request blocked.' }, { status: 403 });
@@ -14,8 +15,7 @@ export async function POST(request: Request) {
   if (!parsed.success)
     return Response.json({ message: 'Invalid confirmation link.' }, { status: 400 });
   try {
-    if (cloudAdminEnabled()) await cloudConfirmEmailChange(parsed.data.token);
-    else confirmEmailChange(parsed.data.token);
+    confirmEmailChange(parsed.data.token);
     return Response.json({ message: 'Email confirmed. Sign in with your new address.' });
   } catch (error) {
     if (error instanceof AuthInputError)

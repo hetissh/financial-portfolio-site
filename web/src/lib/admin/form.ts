@@ -3,7 +3,7 @@
 import type { RichDocument } from '../rich-content';
 import { aboutDefaults, contactDefaults, profileAbout, profileContact } from '../profile-sections';
 import { themeArtwork } from '../artwork';
-import type { Profile, Research, Attachment } from '@/lib/content-schema';
+import type { Profile, Research, Attachment, LogoStyle } from '@/lib/content-schema';
 
 export type ContentIssue = { path: string; message: string };
 export type SectionDraft = {
@@ -51,6 +51,7 @@ export type ResearchDraft = {
 export type ProfileDraft = {
   displayName: string;
   monogram: string;
+  logo: LogoStyle;
   role: string;
   portfolioTitle: string;
   headline: string;
@@ -197,6 +198,7 @@ export function profileToDraft(profile: Profile): ProfileDraft {
     contact: { ...profileContact(profile), email: profile.contact?.email ?? '' },
     displayName: profile.displayName,
     monogram: profile.monogram,
+    logo: profile.logo ?? 'mark',
     role: profile.role,
     portfolioTitle: profile.portfolioTitle ?? profile.displayName,
     headline: profile.headline,
@@ -225,6 +227,8 @@ export function draftToProfile(draft: ProfileDraft) {
   return {
     displayName: draft.displayName,
     monogram: draft.monogram,
+    // The mark is the default, so only the non-default choice is saved.
+    logo: draft.logo === 'mark' ? undefined : draft.logo,
     role: draft.role,
     portfolioTitle: draft.portfolioTitle === draft.displayName ? undefined : draft.portfolioTitle,
     headline: draft.headline,
@@ -309,6 +313,7 @@ const labels: Record<string, string> = {
   originalUrl: 'Original workbook link',
   displayName: 'Name',
   monogram: 'Monogram',
+  logo: 'Logo',
   role: 'Role',
   portfolioTitle: 'Portfolio title',
   headline: 'Headline',

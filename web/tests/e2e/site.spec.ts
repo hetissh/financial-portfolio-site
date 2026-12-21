@@ -11,11 +11,13 @@ test('pages render without runtime or asset errors and fit narrow screens', asyn
   });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Financial Portfolio');
-  const monogram = await page.locator('.brand .monogram-text text').textContent();
-  const icon = await page.locator('link[rel="icon"]').getAttribute('href');
-  expect(icon?.startsWith('data:image/svg+xml,')).toBe(true);
-  expect(decodeURIComponent(icon!.split(',')[1])).toContain(`>${monogram}</text>`);
-  await expect(page.getByRole('button', { name: 'Next research' })).toBeEnabled();
+  // The default A⁽ⁿ⁾ artwork loads in the header, and the tab icon is the same mark's PNG.
+  const mark = page.locator('.brand .logo-mark');
+  await expect(mark).toBeVisible();
+  expect(await mark.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(80);
+  const icon = page.locator('link[rel="icon"][type="image/png"]');
+  await expect(icon).toHaveAttribute('href', /\/images\/brand\/logo-icon\.png$/);
+  const selected = await page.locator('#research-rail > li').count();
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
@@ -24,7 +26,11 @@ test('pages render without runtime or asset errors and fit narrow screens', asyn
     if (width === 390) {
       const card = await page.locator('#research-rail > li').first().boundingBox();
       expect(card!.width).toBeGreaterThan(width * 0.7);
+      await expect(page.getByRole('button', { name: 'Next research' })).toBeEnabled();
     }
+    // Up to three selected notes fit one desktop row, so the rail needs no arrows there.
+    if (width === 1440 && selected <= 3)
+      await expect(page.getByRole('button', { name: 'Next research' })).toHaveCount(0);
   }
   await page.getByRole('link', { name: 'View all research' }).click();
   await expect(page).toHaveURL(/\/research\/$/);
@@ -32,74 +38,81 @@ test('pages render without runtime or asset errors and fit narrow screens', asyn
   expect(errors).toEqual([]);
 });
 
-test('sheet formulas stay within a cell and scroll reveals the dashboard before research', async ({
+test('the home illustration, latest notes and example model render and recalculate', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.evaluate(() => {
-    document.documentElement.style.scrollBehavior = 'auto';
-    document.body.style.scrollBehavior = 'auto';
-  });
-  const grid = page.getByTestId('sheet-grid');
-  const formula = page.getByTestId('sheet-formula');
-  const box = await grid.boundingBox();
-  expect(box).toBeTruthy();
-  await page.mouse.move(box!.x + 20, box!.y + 112);
-  await expect(formula).toContainText(/^=/);
-  const fit = await formula.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    return rect.width <= 188 && rect.left >= 0 && rect.right <= innerWidth;
-  });
-  expect(fit).toBe(true);
-  const journey = page.getByRole('region', {
-    name: 'Portfolio introduction and illustrative financial dashboard',
-  });
-  await journey.evaluate((element) =>
-    window.scrollTo({
-      top:
-        element.getBoundingClientRect().top + scrollY + (element.clientHeight - innerHeight) * 0.65,
-      behavior: 'instant',
-    }),
+  const hero = page.locator('.home-hero');
+  await expect(hero.getByRole('link', { name: 'Read the research' })).toHaveAttribute(
+    'href',
+    '/research/',
   );
-  const dashboard = page.getByTestId('journey-dashboard');
-  await expect
-    .poll(() => dashboard.evaluate((element) => Number(getComputedStyle(element).opacity)), {
-      timeout: 10000,
-    })
-    .toBeGreaterThan(0.9);
-  await expect
-    .poll(() =>
-      page
-        .locator('[data-bar]')
-        .last()
-        .evaluate((element) => getComputedStyle(element).transform),
-    )
-    .not.toBe('matrix(1, 0, 0, 0.001, 0, 0)');
-  await journey.evaluate((element) =>
-    window.scrollTo({
-      top:
-        element.getBoundingClientRect().top + scrollY + (element.clientHeight - innerHeight) * 0.97,
-      behavior: 'instant',
-    }),
+  await expect(hero.getByRole('img', { name: /dithered still life/ })).toBeVisible();
+  const latest = hero.getByRole('navigation', { name: 'Latest notes' }).getByRole('link');
+  expect(await latest.count()).toBeGreaterThan(0);
+  expect(await latest.count()).toBeLessThanOrEqual(4);
+  await expect(latest.first()).toHaveAttribute('href', /^\/research\/[^/]+\/$/);
+  const model = page.getByRole('region', { name: 'Illustrative valuation model' });
+  await expect(model).toContainText('Illustrative figures in ₹ crore');
+  const total = model.locator('tfoot td');
+  const base = Number(await total.innerText());
+  await model.getByLabel('Discount rate').selectOption('13');
+  await model.getByRole('button', { name: 'Recalculate' }).click();
+  await expect(model.getByRole('status')).toContainText('Calculated at 13%');
+  await expect(model.locator('code')).toHaveText('=NPV(13%, B2:B6)');
+  expect(Number(await total.innerText())).toBeLessThan(base);
+});
+
+test('the archive filters and searches notes and supports both reading views', async ({ page }) => {
+  await page.goto('/research/');
+  const search = page.getByRole('searchbox', { name: 'Search notes' });
+  const category = page.getByRole('button', { name: 'Showcase', exact: true });
+  await category.click();
+  await expect(category).toHaveAttribute('aria-pressed', 'true');
+  await search.fill('pictures evidence');
+  await expect(page.getByRole('status')).toHaveText('Showing 1 note in Showcase');
+  await expect(page.locator('.research-grid .card-link')).toHaveCount(1);
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  const row = page.locator('.research-list .archive-row');
+  await expect(row).toHaveText(/Evidence in pictures/);
+  await expect(row).toHaveAttribute('href', '/research/showcase-images/');
+  await search.fill('no result can match this');
+  await expect(page.getByRole('heading', { name: 'No matching notes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
   );
-  await expect
-    .poll(() =>
-      page
-        .getByTestId('research-handoff')
-        .evaluate((element) => Number(getComputedStyle(element).opacity)),
-    )
-    .toBeGreaterThan(0.8);
-  await expect
-    .poll(() =>
-      dashboard.evaluate((element) =>
-        Number.parseFloat(getComputedStyle(element).filter.match(/[\d.]+/)?.[0] ?? '0'),
-      ),
-    )
-    .toBeGreaterThan(5);
+  await page.getByRole('button', { name: 'Cards', exact: true }).click();
+  await expect(page.locator('.research-grid .card-link').first()).toBeVisible();
+});
+
+test('the phone menu and article contents support keyboard navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/');
+  const menu = page.locator('.mobile-nav summary');
+  await menu.focus();
+  await menu.press('Enter');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(nav.getByRole('link', { name: 'Research', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await expect(nav).toHaveCount(0);
+  await page.goto('/research/showcase-formatting/');
+  await page.locator('.article-toc-mobile summary').click();
+  await page
+    .getByRole('navigation', { name: 'On this page' })
+    .getByRole('link', { name: 'The question' })
+    .click();
+  await expect(page).toHaveURL(/#question$/);
+  await expect(page.locator('#question-title')).toBeInViewport();
 });
 
 test('Back to top works repeatedly and preserves keyboard focus', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // A narrow viewport keeps the rail scrollable, so its enabled arrow signals hydration.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#top');
   await expect(page.getByRole('button', { name: 'Next research' })).toBeEnabled();
   for (let cycle = 0; cycle < 3; cycle++) {
@@ -131,6 +144,7 @@ test('normal-motion Back to top and viewport changes do not leave a trapped scro
 
 test('research arrows reach both rail boundaries without moving the document', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto('/#research');
   const next = page.getByRole('button', { name: 'Next research' });
   const previous = page.getByRole('button', { name: 'Previous research' });
@@ -211,7 +225,7 @@ test('unknown routes return real 404s with working navigation', async ({ page })
   const response = await page.goto('/research/does-not-exist/');
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('off the page');
-  await page.getByRole('link', { name: 'Back to the notebook' }).click();
+  await page.getByRole('link', { name: 'Browse the research' }).click();
   await expect(page).toHaveURL(/\/research\/$/);
 });
 
@@ -223,12 +237,13 @@ test('the local admin is not part of the static export', async ({ page }) => {
 test('core reading and anchors work without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({
     javaScriptEnabled: false,
+    reducedMotion: 'reduce',
     viewport: { width: 390, height: 844 },
   });
   const page = await context.newPage();
   await page.goto(`${baseURL}/`);
-  await page.getByRole('link', { name: 'Explore my research' }).click();
-  await expect(page).toHaveURL(/#research$/);
+  await page.getByRole('link', { name: 'Read the research' }).click();
+  await expect(page).toHaveURL(/\/research\/$/);
   await page.getByRole('link', { name: 'Back to top' }).click();
   await expect(page).toHaveURL(/#top$/);
   await expect(page.locator('#top')).toBeInViewport();
@@ -319,12 +334,8 @@ test('native touch scrolling works over the research rail', async ({
 test('research navigation and browser history preserve usable page scrolling', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#about')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Explore my research' }).click();
-  await expect(page).toHaveURL(/#research$/);
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Research' })
-    .click();
+  await page.goto('/#research');
+  await page.getByRole('link', { name: 'View all research' }).click();
   await expect(page).toHaveURL(/\/research\/$/);
   await page.goBack();
   await expect(page).toHaveURL(/#research$/);
@@ -363,7 +374,7 @@ test('showcase card artwork matches the home, index, article and no-JavaScript e
   for (const route of ['/', '/research/', `/research/${note.slug}/`]) {
     await page.goto(route);
     const art = route.includes(note.slug)
-      ? page.locator('main .research-art')
+      ? page.locator('.article-cover .research-art')
       : page.locator(`.card-link[href="/research/${note.slug}/"] .research-art`);
     if (note.cover) {
       await expect(art).toHaveAttribute('data-cover-word', note.cover.word);
@@ -386,7 +397,7 @@ test('showcase card artwork matches the home, index, article and no-JavaScript e
   const context = await browser.newContext({ javaScriptEnabled: false });
   const reading = await context.newPage();
   await reading.goto(new URL(`/research/${note.slug}/`, page.url()).href);
-  const art = reading.locator('main .research-art');
+  const art = reading.locator('.article-cover .research-art');
   if (note.cover) await expect(art).toHaveAttribute('data-cover-word', note.cover.word);
   await expect(
     art.locator(

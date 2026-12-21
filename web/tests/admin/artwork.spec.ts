@@ -76,7 +76,10 @@ test('fixed artwork defaults, live customisation, patterns, save and reset', asy
     ).violations,
   ).toEqual([]);
   await page.goto('/research/the-assumptions-underneath/');
-  await expect(page.locator('main .research-art')).toHaveAttribute('data-cover-word', 'Banking');
+  await expect(page.locator('.article-cover .research-art')).toHaveAttribute(
+    'data-cover-word',
+    'Banking',
+  );
   await expect(page.locator('main .hero-pattern-layer')).toHaveCSS('opacity', '0.73');
   await expect(page.locator('main .hero-pattern-layer')).toHaveAttribute(
     'data-pattern-foreground',
@@ -164,7 +167,7 @@ test('import, crop, customise, re-crop, cancel, failure recovery and persist ima
   const editURL = page.url();
   await page.getByRole('link', { name: 'Preview', exact: true }).click();
   await expect(page).toHaveURL(/\/preview\/$/);
-  await expect(page.locator('.article-page .research-art')).toHaveAttribute(
+  await expect(page.locator('.article-cover .research-art')).toHaveAttribute(
     'data-cover-image',
     newId!,
   );

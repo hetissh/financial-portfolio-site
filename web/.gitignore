@@ -37,3 +37,6 @@ playwright-report-admin/
 /dist/
 .vinext/
 .cloudflare/
+
+# Supabase-to-Cloudflare export bundle; contains private uploads and must never be committed.
+.cloudflare-migration/

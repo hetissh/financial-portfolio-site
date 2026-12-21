@@ -1,4 +1,4 @@
-// Declares the site Worker, runtime bindings, and cache service Worker.
+// Declares the site Worker, its D1/R2 bindings, Access settings, and cache service Worker.
 import { bindings, defineConfig, defineWorker } from 'cf/config';
 import { createWorkersResponseStoreServiceBindingConfig } from '@vinext/cloudflare/cache/config';
 
@@ -26,15 +26,19 @@ export default defineConfig({
     env: {
       ...responseStore.applicationWorker.env,
       ASSETS: bindings.assets(),
+      DB: bindings.d1({
+        name: 'financial-portfolio-site-db',
+        id: '53b5574e-cc55-4bcd-8457-1b541d0aeff1',
+      }),
+      PRIVATE_BUCKET: bindings.r2({ name: 'financial-portfolio-site-private' }),
+      PUBLIC_BUCKET: bindings.r2({ name: 'financial-portfolio-site-public' }),
       PORTFOLIO_ADMIN: { type: 'text', value: '1' },
-      PORTFOLIO_DATA_SOURCE: { type: 'text', value: 'supabase' },
+      PORTFOLIO_DATA_SOURCE: { type: 'text', value: 'cloudflare' },
       SITE_MODE: { type: 'text', value: 'preview' },
+      // Cloudflare Access verifies admins; the audience tag comes from the Access application.
+      ACCESS_TEAM_DOMAIN: { type: 'text', value: 'snowy-paper-fde1.cloudflareaccess.com' },
+      ACCESS_AUD: { type: 'secret' },
       SITE_URL: { type: 'secret' },
-      SUPABASE_URL: { type: 'secret' },
-      SUPABASE_PUBLISHABLE_KEY: { type: 'secret' },
-      SUPABASE_SECRET_KEY: { type: 'secret' },
-      RESEND_API_KEY: { type: 'secret' },
-      RESEND_FROM_EMAIL: { type: 'secret' },
       ADMIN_ORIGIN: { type: 'secret' },
     },
   }),

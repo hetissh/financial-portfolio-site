@@ -3,7 +3,7 @@ import { requireAdminRequestAsync, sameOrigin } from '@/lib/admin/auth';
 import { MAX_WORKBOOK_BYTES } from '@/lib/admin/upload-limits';
 import { UploadInputError, uploadErrorResponse } from '@/lib/admin/upload-errors';
 import { workbookPreviewSchema } from '@/lib/workbook-preview';
-import { storeCloudWorkbook } from '@/lib/supabase/uploads';
+import { storeCloudWorkbook } from '@/lib/cloud/uploads';
 import { runtimeSetting } from '@/lib/runtime-env';
 export async function POST(request: Request) {
   const unauthorized = await requireAdminRequestAsync(request);
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       throw new UploadInputError('Choose an .xlsx workbook.');
     const bytes = Buffer.from(await file.arrayBuffer());
     let result;
-    if (runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase') {
+    if (runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare') {
       let preview: unknown;
       try {
         preview = JSON.parse(String(form.get('preview')));

@@ -24,6 +24,20 @@ import {
   type SaveState,
 } from './fields';
 import styles from './admin.module.css';
+import { BrandMark } from '../BrandMark';
+
+const logoChoices = [
+  {
+    value: 'mark',
+    label: 'A⁽ⁿ⁾ mark',
+    detail: 'The default logo in the header and browser tab.',
+  },
+  {
+    value: 'monogram',
+    label: 'Monogram',
+    detail: 'Your initials from the Monogram field.',
+  },
+] as const;
 
 export function ProfileEditor({
   profile,
@@ -202,7 +216,7 @@ export function ProfileEditor({
             <fieldset className={`${styles.fieldset} ${styles.profileOnly}`}>
               <legend className={styles.legend}>Identity</legend>
               <p className={styles.intro}>
-                Your name and initials appear in the site header and portfolio icon.
+                Your name and chosen logo appear in the site header and browser tab.
               </p>
               <div className={`${styles.row2} ${styles.identityRow}`}>
                 <Field field="displayName" label="Name" issues={grouped}>
@@ -229,6 +243,31 @@ export function ProfileEditor({
                   )}
                 </Field>
               </div>
+              <fieldset className={styles.group} id="field-logo">
+                <legend className={styles.label}>Logo</legend>
+                <div className={`${styles.choices} ${styles.logoChoices}`}>
+                  {logoChoices.map((choice) => (
+                    <label className={styles.choice} key={choice.value}>
+                      <input
+                        type="radio"
+                        name="logo"
+                        value={choice.value}
+                        checked={draft.logo === choice.value}
+                        onChange={() => update('logo', choice.value)}
+                      />
+                      <span className={styles.logoChoice}>
+                        <span className="monogram" aria-hidden="true">
+                          <BrandMark logo={choice.value} monogram={draft.monogram || 'FP'} />
+                        </span>
+                        <span>
+                          <strong>{choice.label}</strong>
+                          <small>{choice.detail}</small>
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <Field
                 field="role"
                 label="Role"
@@ -248,13 +287,13 @@ export function ProfileEditor({
             <fieldset className={`${styles.fieldset} ${styles.homeOnly}`}>
               <legend className={styles.legend}>Home page</legend>
               <p className={styles.intro}>
-                Edit the title on the card and header, the hero description, and the research
-                transition.
+                Edit the title in the header and hero, the hero description, and the introduction
+                under Selected research.
               </p>
               <Field
                 field="portfolioTitle"
                 label="Portfolio title"
-                hint="Shown in the header, hero and spinning card."
+                hint="Shown in the header, the hero heading and the footer."
                 issues={grouped}
               >
                 {(props) => (
@@ -940,7 +979,7 @@ export function ProfileEditor({
               aria-label="Contact and credentials preview"
             >
               <p className={`small-label ${styles.previewLabel}`}>PUBLIC DETAILS PREVIEW</p>
-              <h2 className={styles.professionalPreviewTitle}>Beyond the numbers.</h2>
+              <h2 className={styles.professionalPreviewTitle}>Get in touch</h2>
               <ul className={styles.professionalPreviewList}>
                 {draft.contact.email && <li>{draft.contact.emailLabel || 'Email me'}</li>}
                 {draft.contactLinks
@@ -969,19 +1008,16 @@ export function ProfileEditor({
                 )}
             </div>
             <div className={styles.panel} aria-hidden="true">
-              <p className={`small-label ${styles.previewLabel}`}>Home journey preview</p>
+              <p className={`small-label ${styles.previewLabel}`}>Home hero preview</p>
               <div className={styles.journeyPreview}>
-                <span>FINANCE / RESEARCH</span>
                 <h2>{draft.portfolioTitle || 'Portfolio title'}</h2>
+                <span>{draft.role}</span>
                 <p>{draft.intro}</p>
-                <div className={styles.journeyCard}>
-                  <small>{draft.monogram || 'FP'} / RESEARCH</small>
-                  <strong>Look closer.</strong>
-                </div>
+                <small className={styles.journeyAction}>Read the research</small>
               </div>
-              <p className={styles.researchPreview}>
-                {draft.researchLead || 'Research introduction'}
-                <em>{draft.researchAccent}</em>
+              <p className={styles.researchPreview}>Selected research</p>
+              <p className={styles.researchPreviewIntro}>
+                {draft.researchLead || 'Research introduction'} {draft.researchAccent}
               </p>
               <p className={styles.panelNote}>
                 {splitParagraphs(draft.bio).length} biography paragraph

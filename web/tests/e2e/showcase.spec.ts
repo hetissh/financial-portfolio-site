@@ -13,6 +13,9 @@ test('three showcase notes load with accessible formatting and centered images a
   for (const slug of showcaseSlugs) {
     expect((await page.goto(`/research/${slug}/`))?.status()).toBe(200);
     await expect(page.locator('.sample-note')).toBeVisible();
+    await expect(page.locator('.article-body')).toContainText(
+      'Revamp the public portfolio in the Working Papers style.',
+    );
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       expect(

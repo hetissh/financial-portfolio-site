@@ -9,7 +9,7 @@
     "testing"
   ],
   "publishedAt": "2026-09-28",
-  "updatedAt": "2026-11-15",
+  "updatedAt": "2026-12-21",
   "status": "sample",
   "theme": "blue",
   "cover": {
@@ -424,7 +424,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Normalize production admin origin and avoid configuration crashes"
+                  "text": "Revamp the public portfolio in the Working Papers style."
                 }
               ]
             },
@@ -532,7 +532,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Check the classic ivory and brass palette across home, research, article, and admin views: keep the navy grid visible, use warm reading and editing surfaces, and reserve brass for accents with readable contrast."
+                          "text": "Check the cool paper background, navy headings, cobalt links, ruled margins and one-bit illustrations on home, the research index, a note and a missing page."
                         }
                       ]
                     }
@@ -602,7 +602,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "On the home page, the selected research rail has no “notes to explore” count label; its arrow controls appear only when the cards overflow. Visible résumé and certifications appear together in their own section after selected research. Hide them in Profile and confirm they disappear from the public home page."
+                          "text": "On the home page, three or fewer selected notes rest in one row on a wide screen with no arrow controls; on tablets and phones, or with four or more notes, the rail scrolls and its arrows appear. Visible résumé and certifications appear together in a compact Credentials section after selected research. Hide them in Profile and confirm they disappear from the public home page."
                         }
                       ]
                     }
@@ -630,7 +630,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "When the profile has visible credentials, the Credentials navigation link should take you to their home-page section from home or a research page. Contact should appear only when a contact method exists and should lead to the compact contact area."
+                          "text": "When the profile has visible credentials, the Credentials navigation link should take you to their home-page section from home or a research page. Contact should appear only when a contact method exists and should lead to the illustrated Get in touch panel on home."
                         }
                       ]
                     }
@@ -742,7 +742,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Change the profile monogram, save, then reload a public page: the browser tab icon should show the same initials as the header. Rebuild the static preview to check its icon too."
+                          "text": "The header badge, admin Logo option and browser tab icon show the blackletter A⁽ⁿ⁾ mark by default: navy, no badge, crisp on high-density screens, with no tile behind the tab icon. In Profile, choose Monogram under Logo, save, then reload a public page: both should show your initials; choose the A⁽ⁿ⁾ mark again to restore it. Rebuild the static preview to check its icon too."
                         }
                       ]
                     }
@@ -756,7 +756,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin journey preview updates before saving; after saving, reload home to see the title in the header, hero and card, the description beneath it, and the two research lines at the end of the scroll sequence."
+                          "text": "Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin home hero preview updates before saving; after saving, reload home to see the title in the header and hero heading, the role and description beneath it, and the two research lines under Selected research."
                         }
                       ]
                     }
@@ -770,7 +770,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "On home, move over a sheet cell: its faint formula should stay inside that cell. Scroll to turn the reflective card, raise the dashboard bars and reveal the allocation, cash-flow and trend widgets. At the end, the dashboard blurs and the research introduction appears before the selected notes."
+                          "text": "On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the separate example model, choose a discount rate and select Recalculate. The formula and present value should update together, including with reduced motion enabled."
                         }
                       ]
                     }
@@ -784,7 +784,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Open the notebook index and an article after the home sequence. Check the navy grid, ivory reading surfaces, brass accents, readable article text, and working navigation. Try a small screen and reduced motion."
+                          "text": "In the archive, filter by category, search by title, try Cards and List, and clear a search with no matches. In a note, use In this note to jump to the question, a body section and any attached sheets. On a phone, open its disclosure first."
                         }
                       ]
                     }
@@ -798,7 +798,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Follow the blue grid from the hero through selected research, the research index, an article, and the footer. Confirm the grid has no abrupt colour break and that note cards and article text remain readable on light panels."
+                          "text": "At 390px, use Menu to open the header links and check the one-column reading layout. At 320px, check both card and list views for sideways overflow. Back to top should restore focus to the page heading."
                         }
                       ]
                     }
@@ -812,7 +812,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "The home page ends after selected research. About and Contact no longer appear there or in the main navigation; their saved content remains editable in Profile. The admin keeps a subtle blue grid around solid form panels."
+                          "text": "With credentials hidden and no contact methods, their links and panels should disappear. With more than three visible certifications, expand the credentials list and verify that every visible entry remains available."
                         }
                       ]
                     }

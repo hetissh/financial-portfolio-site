@@ -24,6 +24,8 @@ test('certification PDF publishes with its entry and disappears when hidden', as
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByRole('status')).toContainText('Profile saved');
   await page.goto('/');
+  const menu = page.locator('.mobile-nav summary');
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole('link', { name: 'Credentials' }).click();
   await expect(page).toHaveURL(/#credentials$/);
   const credential = page.locator('.home-credentials li').filter({ hasText: 'Sample PDF award' });

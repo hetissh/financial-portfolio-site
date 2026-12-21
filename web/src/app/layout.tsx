@@ -43,8 +43,9 @@ const editorialFont = localFont({
   adjustFontFallback: 'Times New Roman',
 });
 import './globals.css';
+import './working-papers.css';
 import { loadPublicContent } from '@/lib/content';
-import { monogramIconDataUrl } from '@/lib/monogram-icon';
+import { logoIcon } from '@/lib/monogram-icon';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { ContactCredentials } from '@/components/ContactCredentials';
@@ -61,7 +62,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: profile.intro,
     robots: { index: mode === 'production', follow: mode === 'production' },
     icons: {
-      icon: { url: monogramIconDataUrl(profile.monogram), type: 'image/svg+xml', sizes: 'any' },
+      icon: logoIcon(profile.logo, profile.monogram),
     },
     openGraph: {
       title: `${title} — Finance & research`,

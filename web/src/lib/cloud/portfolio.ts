@@ -1,4 +1,4 @@
-// Validates Supabase rows before they enter the public portfolio renderer.
+// Validates D1 rows before they enter the public portfolio renderer.
 import {
   parseResearch,
   profileSchema,
@@ -18,20 +18,32 @@ export type ResearchRow = {
 };
 export type OrderRow = { id: number; note_ids: unknown; version: number };
 
+// D1 returns JSON columns as text; parse them once at the boundary.
+export function jsonColumn(value: unknown) {
+  return typeof value === 'string' ? (JSON.parse(value) as unknown) : value;
+}
+
 export function parsePublicPortfolio(
   profileRow: ProfileRow | null,
   researchRows: ResearchRow[],
   orderRow: OrderRow | null,
 ): { profile: Profile; research: Research[]; mode: 'production' } {
   if (!profileRow || profileRow.id !== 1) throw new Error('Public profile is unavailable.');
-  const profile = profileSchema.parse(profileRow.body);
+  const profile = profileSchema.parse(jsonColumn(profileRow.body));
   if (profile.isPlaceholder) throw new Error('Public profile is not approved.');
-  const records = parseResearch(researchRows.map((row) => row.body));
-  for (const row of researchRows) {
+  // D1 has no row-level security, so drop anything unpublished even if a query returned it.
+  const publishedRows = researchRows.filter((row) => row.status === 'published');
+  const records = parseResearch(publishedRows.map((row) => jsonColumn(row.body)));
+  for (const row of publishedRows) {
     const record = records.find((entry) => entry.id === row.id);
     if (!record || record.slug !== row.slug || record.status !== row.status)
-      throw new Error('A research record does not match its Supabase row.');
+      throw new Error('A research record does not match its database row.');
   }
-  const order = orderRow ? researchOrderSchema.parse({ ids: orderRow.note_ids }).ids : [];
+  const published = new Set(records.map((record) => record.id));
+  const order = orderRow
+    ? researchOrderSchema
+        .parse({ ids: jsonColumn(orderRow.note_ids) })
+        .ids.filter((id) => published.has(id))
+    : [];
   return { profile, research: visibleResearch(records, 'production', order), mode: 'production' };
 }

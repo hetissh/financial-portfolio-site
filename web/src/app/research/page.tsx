@@ -1,11 +1,14 @@
-// Lists visible research notes in saved notebook order.
+// Presents the public research archive in saved notebook order.
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-import { loadPublicContent } from '@/lib/content';
+import { formatDate, loadPublicContent } from '@/lib/content';
+import { ResearchArchive } from '@/components/ResearchArchive';
 import { ResearchCard } from '@/components/ResearchCard';
+import { noteNumber } from '@/lib/research-order';
 import { runtimeSetting } from '@/lib/runtime-env';
 import { canonicalPath } from '@/lib/metadata-url';
+
 export function generateMetadata(): Metadata {
   return {
     title: 'The research notebook',
@@ -13,42 +16,58 @@ export function generateMetadata(): Metadata {
     alternates: canonicalPath(runtimeSetting('SITE_URL'), '/research/'),
   };
 }
+
 export default async function ResearchIndex() {
-  const { research, mode } = await loadPublicContent();
+  const { research } = await loadPublicContent();
+  const examples = research.some((item) => item.status === 'sample');
+
   return (
-    <main className="wrap index-page" id="main">
-      <Link className="text-link back-link" href="/">
-        <ArrowLeft size={17} aria-hidden="true" /> Back home
-      </Link>
-      <div className="index-heading">
-        <div>
-          <span className="eyebrow">THE NOTEBOOK</span>
-          <h1 id="top" tabIndex={-1}>
-            Ideas worth
-            <br />
-            <em>looking into.</em>
-          </h1>
-        </div>
-        <div>
-          <p>A collection of questions, frameworks, and considered perspectives.</p>
-          <span className="small-label">
-            {research.length} {research.length === 1 ? 'NOTE' : 'NOTES'}
-            {mode === 'preview' ? ' · INCLUDES EXAMPLES' : ''}
-          </span>
+    <main className="public-page index-page" id="main">
+      <div className="public-section">
+        <div className="public-frame index-hero">
+          <div className="index-heading">
+            <Link className="text-link back-link" href="/">
+              Back home
+            </Link>
+            <h1 id="top" tabIndex={-1}>
+              Ideas worth looking into
+            </h1>
+            <p>A collection of questions, frameworks, and considered perspectives.</p>
+            <p className="index-total">
+              {research.length} {research.length === 1 ? 'note' : 'notes'}
+              {examples ? ', including examples' : ''}
+            </p>
+          </div>
+          <div className="index-illustration">
+            <div className="art-frame">
+              <Image src="/images/working-papers/archive.png" width={180} height={112} alt="" />
+            </div>
+          </div>
         </div>
       </div>
       {research.length ? (
-        <ul className="research-grid">
-          {research.map((item, index) => (
-            <li key={item.id}>
-              <ResearchCard item={item} number={index + 1} />
-            </li>
-          ))}
-        </ul>
+        <ResearchArchive
+          entries={research.map((item, index) => ({
+            id: item.id,
+            slug: item.slug,
+            title: item.title,
+            category: item.category,
+            searchableText: [item.title, item.summary, item.question, item.category, ...item.tags]
+              .join(' ')
+              .toLowerCase(),
+            number: noteNumber(item, index + 1),
+            label: item.status === 'sample' ? 'Example' : formatDate(item.publishedAt),
+            card: <ResearchCard item={item} number={index + 1} headingLevel={2} />,
+          }))}
+        />
       ) : (
-        <div className="empty-state">
-          <h2>The notebook is taking shape.</h2>
-          <p>Research will appear here as it is published.</p>
+        <div className="public-section">
+          <div className="public-frame archive-results">
+            <div className="empty-state">
+              <h2>The notebook is taking shape.</h2>
+              <p>Research will appear here as it is published.</p>
+            </div>
+          </div>
         </div>
       )}
     </main>

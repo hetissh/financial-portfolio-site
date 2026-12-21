@@ -6,7 +6,7 @@ import { ResearchArticle } from '@/components/ResearchArticle';
 import { runtimeSetting } from '@/lib/runtime-env';
 import { canonicalPath } from '@/lib/metadata-url';
 export function generateStaticParams() {
-  if (runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase') return [];
+  if (runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare') return [];
   const research = loadContent().research;
   // Static export requires one generated param for a dynamic route; this sentinel builds a 404 when the collection is empty.
   return research.length > 0
@@ -38,15 +38,16 @@ export default async function ResearchDetail({ params }: { params: Promise<{ slu
   const { slug } = await params;
   if (slug === '__empty') notFound();
   const { research } = await loadPublicContent();
-  const note = research.find((item) => item.slug === slug);
+  const index = research.findIndex((item) => item.slug === slug);
+  const note = research[index];
   if (!note) notFound();
-  const next = research[(research.findIndex((item) => item.id === note.id) + 1) % research.length];
+  const nextIndex = (index + 1) % research.length;
   return (
     <ResearchArticle
       note={note}
-      number={research.findIndex((item) => item.id === note.id) + 1}
-      next={research.length > 1 ? next : undefined}
-      back={{ href: '/research/', label: 'All research' }}
+      number={index + 1}
+      next={research.length > 1 ? { note: research[nextIndex], number: nextIndex + 1 } : undefined}
+      back={{ href: '/research/', label: 'Back to research' }}
     />
   );
 }

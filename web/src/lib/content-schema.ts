@@ -46,6 +46,8 @@ const localAsset = z
   .regex(/^\/(?!\/)[a-zA-Z0-9_./-]+$/)
   .refine((value) => !value.split('/').includes('..'), 'Asset must stay inside public/');
 
+export const logoStyles = ['mark', 'monogram'] as const;
+export type LogoStyle = (typeof logoStyles)[number];
 export const researchStatuses = ['draft', 'sample', 'published'] as const;
 export const researchThemes = ['forest', 'clay', 'blue'] as const;
 export const wordCoverSchema = z
@@ -113,6 +115,8 @@ export type WordCover = z.infer<typeof wordCoverSchema>;
 export const profileSchema = z.object({
   displayName: text,
   monogram: text.max(3),
+  // Absent means the default A⁽ⁿ⁾ mark; 'monogram' shows the saved initials instead.
+  logo: z.enum(logoStyles).optional(),
   role: text,
   portfolioTitle: text.max(70).optional(),
   headline: text,

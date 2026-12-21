@@ -50,7 +50,7 @@ export function SheetEditor({
     try {
       const body = new FormData();
       body.set('file', file);
-      if (process.env.NEXT_PUBLIC_PORTFOLIO_DATA_SOURCE === 'supabase') {
+      if (process.env.NEXT_PUBLIC_PORTFOLIO_DATA_SOURCE === 'cloudflare') {
         const previewData = parseWorkbookInProcess(new Uint8Array(await file.arrayBuffer()));
         body.set('preview', JSON.stringify(previewData));
       }

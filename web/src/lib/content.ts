@@ -15,7 +15,7 @@ import {
   validateRelease,
   type SiteMode,
 } from './content-schema';
-import { readPublicPortfolio } from './supabase/reader';
+import { readPublicPortfolio } from './cloud/reader';
 import { runtimeSetting } from './runtime-env';
 
 export function getSiteMode(): SiteMode {
@@ -103,7 +103,7 @@ export function loadContent() {
 // Cloud requests read current published rows; local static builds keep their
 // validated file source and existing export behavior.
 export async function loadPublicContent() {
-  if (runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase') {
+  if (runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare') {
     await connection();
     return readPublicPortfolio();
   }

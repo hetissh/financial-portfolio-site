@@ -1,6 +1,6 @@
 /* Defines shared public color, spacing, and typography tokens. */
 :root {
-  --portfolio-blue: #00007f;
+  --portfolio-blue: #2d35c5;
   --portfolio-brass: #c4a45e;
   --portfolio-brass-light: #ddc986;
   --portfolio-yellow: var(--portfolio-brass-light);
@@ -22,4 +22,43 @@
   --serif: var(--font-editorial), Georgia, serif;
   --sans: var(--font-body), system-ui, sans-serif;
   --mono: 'SFMono-Regular', Consolas, monospace;
+}
+
+/* Working Papers uses the Latin and extended-Latin variable font from the design export. */
+@font-face {
+  font-family: 'Public Sans';
+  src: url('./fonts/public-sans-latin-ext.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Public Sans';
+  src: url('./fonts/public-sans-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Public and saved-article preview surfaces share the reference palette. */
+:root {
+  --wp-paper: #f7f8fb;
+  --wp-ink: #0f1730;
+  --wp-copy: #363d55;
+  --wp-muted: #5f6780;
+  --wp-line: #dde2ec;
+  --wp-control: #c9d0df;
+  --wp-blue: #2f4fd6;
+  --wp-link: #2442b8;
+  --wp-tint: #e8eefc;
+  --wp-surface: #fff;
+  --wp-sans: 'Public Sans', system-ui, sans-serif;
+  --wp-gutter: clamp(20px, 4vw, 48px);
 }

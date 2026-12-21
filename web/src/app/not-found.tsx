@@ -1,22 +1,34 @@
-// Renders a useful public 404 page with a route back to the site.
+// Offers a way back to the portfolio when a page or note cannot be found.
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+
 export default function NotFound() {
   return (
-    <main id="main" className="wrap not-found">
-      <span className="eyebrow">404 / A MISSING PAGE</span>
-      <h1 id="top" tabIndex={-1}>
-        A little
-        <br />
-        <em>off the page.</em>
-      </h1>
-      <p>This page may have moved, or the note hasn’t been published yet.</p>
-      <Link className="button-primary" href="/research/">
-        Back to the notebook <ArrowRight size={18} aria-hidden="true" />
-      </Link>
-      <Link className="text-link" href="/">
-        Return home
-      </Link>
+    <main id="main" className="public-page not-found">
+      <div className="public-frame not-found-inner">
+        <div>
+          <h1 id="top" tabIndex={-1}>
+            A little off the page
+          </h1>
+          <p>This page has moved or never existed. The notebook is still here.</p>
+          <div className="home-hero-actions">
+            <Link className="button-primary" href="/">
+              Go to home
+            </Link>
+            <Link className="button-secondary" href="/research/">
+              Browse the research
+            </Link>
+          </div>
+        </div>
+        <div className="art-frame">
+          <Image
+            src="/images/working-papers/off-the-page.png"
+            width={240}
+            height={186}
+            alt="An empty archway and a loose page on a chequered floor."
+          />
+        </div>
+      </div>
     </main>
   );
 }

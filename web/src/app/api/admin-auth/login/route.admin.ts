@@ -8,11 +8,12 @@ import {
   SESSION_COOKIE,
 } from '@/lib/admin/auth';
 import { logIn } from '@/lib/admin/auth-store';
-import { cloudLogIn } from '@/lib/supabase/admin-auth';
+import { accessManagesSignIn } from '@/lib/cloud/admins';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 const schema = z.object({ email: z.email(), password: z.string().min(1).max(256) });
 export async function POST(request: Request) {
+  if (cloudAdminEnabled()) return accessManagesSignIn();
   if (!allowedAdminOrigin(request.headers.get('host'))) return new Response(null, { status: 404 });
   if (!sameOrigin(request))
     return Response.json({ message: 'Cross-origin request blocked.' }, { status: 403 });
@@ -20,9 +21,7 @@ export async function POST(request: Request) {
   if (!data.success)
     return Response.json({ message: 'Enter your email and password.' }, { status: 400 });
   try {
-    const token = cloudAdminEnabled()
-      ? await cloudLogIn(data.data.email, data.data.password)
-      : logIn(data.data.email, data.data.password);
+    const token = logIn(data.data.email, data.data.password);
     if (!token)
       return Response.json(
         { message: 'Email or password is incorrect, or sign-in is temporarily limited.' },

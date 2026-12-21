@@ -58,7 +58,7 @@ test('archive, selected home cards and every article share the note numbers in e
   }
   for (const [index, note] of notes.entries()) {
     await page.goto(`/research/${note.slug}/`);
-    const art = page.locator('main > .research-art');
+    const art = page.locator('.article-cover .research-art');
     await expect(art.locator('.art-corner')).toHaveText(`FIELD NOTES / ${numbers[index]}`);
     if (note.cover) await expect(art).toHaveAttribute('data-cover-word', note.cover.word);
   }

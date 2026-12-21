@@ -9,10 +9,11 @@ import {
   SESSION_COOKIE,
 } from '@/lib/admin/auth';
 import { AuthInputError, changePassword } from '@/lib/admin/auth-store';
-import { cloudChangePassword } from '@/lib/supabase/admin-auth';
+import { accessManagesSignIn } from '@/lib/cloud/admins';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 export async function POST(request: Request) {
+  if (cloudAdminEnabled()) return accessManagesSignIn();
   const unauthorized = await requireAdminRequestAsync(request);
   if (unauthorized) return unauthorized;
   if (!sameOrigin(request))
@@ -30,9 +31,7 @@ export async function POST(request: Request) {
     );
   try {
     const admin = (await adminFromRequestAsync(request))!;
-    if (cloudAdminEnabled())
-      await cloudChangePassword(admin, parsed.data.currentPassword, parsed.data.newPassword);
-    else changePassword(admin.id, parsed.data.currentPassword, parsed.data.newPassword);
+    changePassword(admin.id, parsed.data.currentPassword, parsed.data.newPassword);
     const response = Response.json({ message: 'Password changed. Sign in again.' });
     response.headers.set(
       'Set-Cookie',

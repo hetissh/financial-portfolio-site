@@ -14,9 +14,10 @@ import {
   requestEmailChange,
 } from '@/lib/admin/auth-store';
 import { sendEmailConfirmation } from '@/lib/admin/reset-mail';
-import { cloudCancelEmailChange, cloudRequestEmailChange } from '@/lib/supabase/admin-auth';
+import { accessManagesSignIn } from '@/lib/cloud/admins';
 
 export async function POST(request: Request) {
+  if (cloudAdminEnabled()) return accessManagesSignIn();
   const unauthorized = await requireAdminRequestAsync(request);
   if (unauthorized) return unauthorized;
   if (!sameOrigin(request))
@@ -35,24 +36,16 @@ export async function POST(request: Request) {
     );
   try {
     const admin = (await adminFromRequestAsync(request))!;
-    const change = cloudAdminEnabled()
-      ? await cloudRequestEmailChange(
-          admin,
-          parsed.data.currentPassword,
-          parsed.data.email,
-          parsed.data.targetId,
-        )
-      : requestEmailChange(
-          admin.id,
-          parsed.data.currentPassword,
-          parsed.data.email,
-          parsed.data.targetId,
-        );
+    const change = requestEmailChange(
+      admin.id,
+      parsed.data.currentPassword,
+      parsed.data.email,
+      parsed.data.targetId,
+    );
     try {
       await sendEmailConfirmation(change.email, change.token);
     } catch (error) {
-      if (cloudAdminEnabled()) await cloudCancelEmailChange(change.token);
-      else cancelEmailChange(change.token);
+      cancelEmailChange(change.token);
       throw error;
     }
     return Response.json({ message: 'Check your new email for a confirmation link.' });

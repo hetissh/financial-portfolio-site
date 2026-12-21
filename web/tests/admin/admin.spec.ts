@@ -76,7 +76,7 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
   await expect(page.getByLabel('Sheet 1 name')).toHaveValue('Test model');
   await page.getByRole('link', { name: 'Preview', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: `Workflow ${info.project.name}.`, exact: true }),
+    page.getByRole('heading', { name: `Workflow ${info.project.name}`, exact: true }),
   ).toBeVisible();
   await page.locator('summary').filter({ hasText: 'Test model' }).click();
   await expect(page.getByRole('cell', { name: '120', exact: true })).toBeVisible();
@@ -102,9 +102,9 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.goto(`/research/${slug}/`);
   await expect(
-    page.getByRole('heading', { name: `Workflow ${info.project.name}.`, exact: true }),
+    page.getByRole('heading', { name: `Workflow ${info.project.name}`, exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Further reading', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sources', exact: true })).toHaveCount(0);
   await page.goto(editUrl);
   await page.getByRole('button', { name: 'Add source', exact: true }).click();
   await page.getByLabel('Source 1 title').fill('SEC');
@@ -113,7 +113,7 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.goto(`/research/${slug}/`);
   await expect(
-    page.getByRole('heading', { name: `Workflow ${info.project.name}.`, exact: true }),
+    page.getByRole('heading', { name: `Workflow ${info.project.name}`, exact: true }),
   ).toBeVisible();
   await page.goto(editUrl);
   await page.getByLabel('URL slug', { exact: true }).fill(`${slug}-renamed`);
@@ -359,7 +359,10 @@ test('word and colour covers generate, vary, reset, persist and render throughou
     'Growth',
   );
   await page.goto('/research/beyond-the-bottom-line/');
-  await expect(page.locator('main .art-word')).toHaveAttribute('data-cover-color', '#183b5c');
+  await expect(page.locator('.article-cover .art-word')).toHaveAttribute(
+    'data-cover-color',
+    '#183b5c',
+  );
   await page.goto('/research/');
   await expect(
     page.locator('.card-link[href="/research/beyond-the-bottom-line/"] .art-word'),

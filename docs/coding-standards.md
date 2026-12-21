@@ -12,8 +12,8 @@ decisions documents explain project-specific choices.
 | Languages | TypeScript/TSX, JavaScript/MJS, CSS, JSON; no Python application code |
 | Runtime | Node `24.19.0` in `web/.nvmrc`; `web/package.json` declares Node `>=22.0.0` |
 | Package manager | npm with committed `web/package-lock.json`; use `npm ci` for reproducible installation |
-| Framework | Next.js `16.3.8` App Router, React/React DOM `19.3.1`; static export, combined Node server, or Vinext on Cloudflare Workers |
-| Key libraries | Zod `4.6.5` for content contracts, Tiptap for rich editing, Sharp `0.35.5` for local image processing, SheetJS for workbook previews, Supabase JS `2.117.3` for cloud data and uploads, Three.js `0.186.1` and GSAP `3.15.0` for the home card journey |
+| Framework | Next.js `16.3.8` App Router, React/React DOM `19.3.1`; static export, local combined Node server, or Vinext on Cloudflare Workers (the only cloud runtime) |
+| Key libraries | Zod `4.6.5` for content contracts, Tiptap for rich editing, Sharp `0.35.5` for local image processing, SheetJS for workbook previews, Cloudflare D1/R2 bindings (structural types in `web/src/lib/cloud/bindings.ts`, no client library) for cloud data and uploads, Three.js `0.186.1` and GSAP `3.15.0` remain installed but are no longer imported (the home card journey was removed) |
 | Styling | CSS modules, global CSS, and `web/src/styles/tokens.css`; self-hosted fonts |
 | Quality tools | Prettier `3.9.9`, ESLint `9.39.5`, TypeScript `6.0.3`, Vitest `5.0.2`, Playwright `1.63.0` |
 
@@ -21,11 +21,12 @@ Dependencies are pinned in `web/package.json` and the lockfile. Prefer the
 existing stack and add a dependency only for a concrete need. The SheetJS
 tarball comes from its official CDN as recorded in the lockfile. Do not run
 unrelated upgrades while changing features.
-The home page loads Three.js and GSAP in a client component after hydration.
 Keep essential copy and navigation in server-rendered HTML. Animation should
-decorate the content, retain a readable WebGL fallback, respect reduced motion,
-and release render loops, observers, GPU resources, and scroll triggers on
-unmount.
+decorate the content, never present invented financial figures, respect reduced
+motion, and release observers and listeners on unmount. Shared artwork and spreadsheet styles live in `globals.css`. Scope Working
+Papers styles in `working-papers.css` to public components and the
+`.public-page` surface used by saved article previews. The public site uses
+self-hosted Public Sans alongside Instrument Serif.
 
 ## Commands (run from `web/`)
 
@@ -34,12 +35,9 @@ unmount.
 | Public development | `npm run dev` |
 | Local admin | `npm run admin` |
 | Bootstrap fixed admin accounts | `npm run admin:bootstrap` (reads private `.env.local`) |
-| Inspect/import local content into a fresh Supabase project | `npm run supabase:import` (dry run), then `npm run supabase:import -- --apply` after setup |
-| Match the two fixed slots to Supabase Auth users | `npm run supabase:bind-admins` (dry run), then `npm run supabase:bind-admins -- --apply` after both users exist |
+| Export local content as a D1 seed and R2 object bundle | `npm run cloudflare:export` (writes Git-ignored `.cloudflare-migration/`; loading it into Cloudflare is a separate, reviewed step) |
 | Build combined admin server | `npm run build:admin` |
 | Start combined admin server | `npm run start:admin` |
-| Develop combined cloud server | `npm run admin:cloud` |
-| Build and start combined cloud server | `npm run build:cloud`, then `npm run start:cloud` |
 | Cloudflare Worker development | `npm run dev:vinext` |
 | Build Cloudflare Workers | `npm run build:vinext` |
 | Deploy the Response Store Worker | `npm run deploy:response-store` |
@@ -97,12 +95,17 @@ TypeScript is strict in `web/tsconfig.json`. The public check runs Next type
 generation then `tsc --noEmit`; the separate admin source check avoids mixing
 public and admin generated route types.
 
-The Supabase migration files live under `web/supabase/migrations/`. The
-one-time import command reads `.env.local`; its default dry run makes no remote
-changes. `PORTFOLIO_DATA_SOURCE=supabase` selects the combined server and
-cloud data paths. Keep production on the existing static deployment until the
-remote migrations, import, both admin accounts, recovery email, and server
-deployment have been verified.
+D1 migrations live under `web/cloudflare/migrations/` and are applied through
+the Cloudflare API, not at deploy time. `PORTFOLIO_DATA_SOURCE=cloudflare`
+selects the cloud data paths and works only in the Worker runtime, where
+`runtimeBinding` resolves D1 and R2; the Node `runtime-env.ts` returns no
+bindings. Because D1 has no row-level security, visitor reads must filter
+unpublished content in code and keep tests for that. Cloud admin identity comes
+only from a verified Cloudflare Access JWT; never trust Access headers without
+verifying the signature, issuer, audience, and expiry. Unit tests exercise the
+real migration through Node's built-in SQLite (`tests/unit/d1-fake.ts`). Keep
+production on the existing static deployment until the Access application,
+admin email binding, and hosted deployment have been verified.
 
 The standards apply to maintained source, scripts, tests, configuration, and
 content. Next.js writes temporary compiler output under `web/.next/` and

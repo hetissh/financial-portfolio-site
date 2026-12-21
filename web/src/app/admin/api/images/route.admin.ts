@@ -2,7 +2,7 @@
 import { requireAdminRequestAsync, sameOrigin } from '@/lib/admin/auth';
 import { MAX_IMAGE_BYTES } from '@/lib/admin/upload-limits';
 import { UploadInputError, uploadErrorResponse } from '@/lib/admin/upload-errors';
-import { storeCloudImage } from '@/lib/supabase/uploads';
+import { storeCloudImage } from '@/lib/cloud/uploads';
 import { runtimeSetting } from '@/lib/runtime-env';
 function cropValue(value: FormDataEntryValue | null) {
   try {
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const crop = form.has('crop') ? cropValue(form.get('crop')) : undefined;
     const aspect = form.has('aspect') ? Number(form.get('aspect')) : 1.55;
     let result;
-    if (runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase') {
+    if (runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare') {
       const original = form.get('original');
       const processed = form.get('processed');
       if (!(original instanceof File) || !(processed instanceof File))

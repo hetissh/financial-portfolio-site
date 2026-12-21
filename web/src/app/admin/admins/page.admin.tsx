@@ -1,7 +1,7 @@
 // Lists the only two admin account slots and provides controlled access changes.
 import { cloudAdminEnabled, requireAdminPage } from '@/lib/admin/auth';
 import { publicAdmins } from '@/lib/admin/auth-store';
-import { cloudPublicAdmins } from '@/lib/supabase/admin-auth';
+import { cloudPublicAdmins } from '@/lib/cloud/admins';
 import { AdminAccounts } from '@/components/admin/AdminAccounts';
 import styles from '@/components/admin/admin.module.css';
 

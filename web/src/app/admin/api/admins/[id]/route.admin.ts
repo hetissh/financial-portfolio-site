@@ -8,7 +8,7 @@ import {
   smallJson,
 } from '@/lib/admin/auth';
 import { ADMIN_IDS, AuthConflictError, AuthInputError, updateAdmin } from '@/lib/admin/auth-store';
-import { cloudUpdateAdmin } from '@/lib/supabase/admin-auth';
+import { cloudUpdateAdmin } from '@/lib/cloud/admins';
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const unauthorized = await requireAdminRequestAsync(request);

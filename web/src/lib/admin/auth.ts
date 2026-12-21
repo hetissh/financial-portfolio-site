@@ -1,13 +1,15 @@
 // Enforces admin sessions at both page and API boundaries; content routes never trust the UI.
+// Local mode uses the file-backed session store; cloud mode trusts only a verified Cloudflare
+// Access token mapped to an active D1 admin slot.
 import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { activeAdmin, type PublicAdmin } from './auth-store';
-import { cloudActiveAdmin } from '@/lib/supabase/admin-auth';
+import { accessAdmin } from '@/lib/cloud/admins';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 export const SESSION_COOKIE = 'portfolio_admin_session';
 export const adminEnabled = () => runtimeSetting('PORTFOLIO_ADMIN') === '1';
-export const cloudAdminEnabled = () => runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase';
+export const cloudAdminEnabled = () => runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare';
 
 export function allowedAdminOrigin(host: string | null) {
   if (!host || !adminEnabled()) return undefined;
@@ -85,9 +87,7 @@ export function adminFromRequest(request: Request): PublicAdmin | undefined {
 
 export async function adminFromRequestAsync(request: Request): Promise<PublicAdmin | undefined> {
   if (!allowedAdminOrigin(request.headers.get('host'))) return;
-  return cloudAdminEnabled()
-    ? cloudActiveAdmin(sessionToken(request))
-    : activeAdmin(sessionToken(request));
+  return cloudAdminEnabled() ? accessAdmin(request) : activeAdmin(sessionToken(request));
 }
 
 export function requireAdminRequest(request: Request) {
@@ -107,10 +107,15 @@ export async function requireAdminRequestAsync(request: Request) {
 }
 
 export async function requireAdminPage(): Promise<PublicAdmin> {
-  const host = (await headers()).get('host');
-  if (!allowedAdminOrigin(host)) notFound();
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  const admin = cloudAdminEnabled() ? await cloudActiveAdmin(token) : activeAdmin(token);
+  const requestHeaders = await headers();
+  if (!allowedAdminOrigin(requestHeaders.get('host'))) notFound();
+  if (cloudAdminEnabled()) {
+    // Access already signed this person in; a missing or disabled slot must not loop to /login/.
+    const admin = await accessAdmin(requestHeaders);
+    if (!admin) notFound();
+    return admin;
+  }
+  const admin = activeAdmin((await cookies()).get(SESSION_COOKIE)?.value);
   if (!admin) redirect('/login/');
   return admin;
 }

@@ -1,6 +1,6 @@
 # Architecture
 
-This describes the implemented repository as of 19 October 2026. The decision
+This describes the implemented repository as of 21 December 2026. The decision
 history is in [decisions.md](decisions.md); release and recovery procedures are in
 [release.md](release.md).
 
@@ -20,21 +20,27 @@ keep these routes out of the public static export. Admin mode uses a separate
 `.next-admin` build directory and TypeScript configuration. The static export
 cannot save content or use admin credentials.
 
-The combined cloud mode uses one application runtime for visitors and admins
-(`build:cloud` / `start:cloud` on Node, or `build:vinext` on Cloudflare Workers).
-Supabase Postgres owns profile, research,
-notebook order, fixed admin slots, sessions, and recovery links. Supabase Auth
-owns passwords; private Storage owns uploaded images, workbooks, résumés, and
-certification PDFs. Visitor pages read approved profile and published research
-at request time. Managed public media is served through routes that verify a
-current visible reference; manual public downloads use the public Storage
-bucket. The admin uses the same validated editors with cloud persistence and
-version checks. `supabase:import` copies local content and source uploads into
-an empty project without overwriting different remote data; `supabase:bind-admins`
-connects the two fixed slots to existing Supabase Auth users. The four remote migrations and initial content import were applied to the linked
-Supabase project on 20 October 2026 (one profile, zero research notes, five media
-objects). Admin account binding and the deployed runtime remain unverified, so
-cloud mode is not yet the public release.
+The combined cloud mode (`PORTFOLIO_DATA_SOURCE=cloudflare`) runs only on
+Cloudflare Workers (`build:vinext`), because it depends on Worker bindings.
+Cloudflare D1 (`financial-portfolio-site-db`, binding `DB`) owns profile,
+research, notebook order, trash, and the two fixed admin slots. The private R2
+bucket (`PRIVATE_BUCKET`) owns uploaded images, workbooks, résumés, and
+certification PDFs; the public R2 bucket (`PUBLIC_BUCKET`) holds manual public
+downloads. Cloudflare Access (One-time PIN email codes) authenticates admins;
+the app has no cloud passwords, sessions, or recovery links. Visitor pages read
+the approved profile and published research at request time. D1 has no
+row-level security, so `web/src/lib/cloud/reader.ts` and `portfolio.ts` filter
+unpublished notes and placeholder profiles in code. Managed public media is
+served through routes that verify a current visible reference; manual public
+downloads are served from `PUBLIC_MEDIA_ORIGIN` (the public bucket's custom
+domain) when set, otherwise through the Worker's `/media/files/` route.
+`web/cloudflare/migrations/0001_init.sql` defines the schema;
+`cloudflare:export` writes a D1 seed and object bundle from local content.
+The migration from Supabase was carried out on 21 December 2026: the schema,
+one profile, three sample notes, and eleven private objects were loaded and
+checksum-verified. The Access application, custom domains, admin email binding,
+and hosted behavior remain unverified, so cloud mode is not yet the public
+release.
 
 | Area | Main paths | Responsibility |
 | --- | --- | --- |
@@ -42,7 +48,8 @@ cloud mode is not yet the public release.
 | Admin UI and API | `web/src/app/admin/`, `web/src/components/admin/` | Local forms, previews, ordering, uploads, and route handlers |
 | Content contract | `web/src/lib/content-schema.ts`, `content.ts`, `research-order.ts`, `workbook-preview.ts` | Validate, load, filter, and order content and saved workbook previews |
 | Admin persistence | `web/src/lib/admin/` | Guard sessions and requests; validate and write JSON; process images and workbooks |
-| Admin identity | `web/src/lib/admin/auth-store.ts`, `web/.admin-data/auth.json` or `PORTFOLIO_AUTH_FILE` | Two fixed account IDs, password hashes, sessions, reset and email-change tokens, attempts and audit events |
+| Admin identity | `web/src/lib/admin/auth-store.ts`, `web/.admin-data/auth.json` or `PORTFOLIO_AUTH_FILE`; cloud: `web/src/lib/cloud/access.ts`, `admins.ts` | Local: two fixed account IDs, password hashes, sessions, reset and email-change tokens, attempts and audit events. Cloud: verifies the Access JWT and maps its email to an active D1 slot |
+| Cloud persistence | `web/src/lib/cloud/`, `web/cloudflare/migrations/` | D1 content store with version checks, R2 object storage, public reader, and media URL resolution |
 | Source content | `web/src/content/` | Profile, notes, saved order, private image originals/crops, and workbook sources |
 | Export preparation | `web/scripts/` | Validate content and generate public assets, discovery files, and static build |
 | Tests | `web/tests/unit/`, `web/tests/e2e/`, `web/tests/admin/` | Unit, public export, and isolated admin browser checks |
@@ -57,13 +64,17 @@ inside the admin, saved notebook order, and related workflows. The optional
 `research-order.json` stores note IDs; missing/new entries fall back to
 `featuredOrder`, date, then ID. Drafts never render publicly. Preview renders
 `sample` and `published` notes; production renders only `published` notes.
-The browser icon is generated from the saved profile monogram in root metadata:
-it updates on the combined server after a profile save and on static export
-when the site is rebuilt. No separately edited favicon source is required.
+The optional profile `logo` field chooses the header badge and browser icon:
+absent or `mark` draws the default A⁽ⁿ⁾ mark (geometry in `lib/logo-mark.ts`),
+and `monogram` draws the saved initials. Root metadata builds the SVG tab icon
+from that choice, so it updates on the combined server after a profile save and
+on static export when the site is rebuilt. `public/favicon.ico` is a static
+fallback showing the default mark and does not follow the saved choice.
 The optional `portfolioTitle`, `researchLead`, and `researchAccent` profile
-fields control the public card journey. Existing profiles fall back to
-`displayName` and the default research lines. The existing `intro` is the
-hero description and search description. Homepage and Profile admin routes show
+fields control the home hero title and the introduction under Selected
+research. Existing profiles fall back to `displayName` and the default research
+lines. `role` appears under the hero title, and the existing `intro` is the hero
+description and search description. Homepage and Profile admin routes show
 focused sections of the same editor draft and save through the same validated,
 versioned profile API; the legacy
 `headline` fields remain in JSON for compatibility but are no longer shown
@@ -100,18 +111,31 @@ downloads. Do not use generated output as the source of truth.
 
 ## Main flows
 
-The home page renders its title and description in static HTML. A client
-`CardJourney` enhances the decorative card with Three.js and drives the
-dashboard and research handoff with GSAP ScrollTrigger as the visitor scrolls.
-The grid formulas and chart figures are illustrative presentation data, not
-saved research or a financial feed. A flat card remains visible when WebGL is
-unavailable, and reduced-motion visitors see the card, dashboard, and research
-copy in document order. A shared navy grid on the document background runs
-from the header through the home, research index, articles and footer; the
-admin keeps the grid around solid editing panels. The home ends after selected
-research and the credentials section. The former About and Contact sections and their navigation links
-are hidden, while their saved profile fields remain editable for future use.
-Research cards and article text use light reading surfaces over the grid.
+The server-rendered `HomeHero` reads the saved profile and lists up to four
+visible notes in publication-date order, with numbers resolved from the saved
+notebook order. `HomeModel` calculates a five-year valuation from fixed
+illustrative cash flows. Its discount-rate control changes local browser state.
+The example is independent of attached workbooks, whose previews still show
+cached values. Selected research uses the existing rail and notebook ordering.
+The home shows résumé and certification rows only when visible, with a native
+disclosure for longer certification lists.
+
+The archive server renders the cards and provides searchable metadata for
+visitor-visible notes to `ResearchArchive`. Category, search, and view choices
+are local to the browser. The archive loads without JavaScript, and its results
+remain in saved notebook order. Both a public note and its saved admin preview
+render through `ResearchArticle`. The article places the table of contents
+alongside the reading column on desktop, in a disclosure on phones, and links
+to attachments and sources where present. The existing cover renderer retains
+saved artwork. Public cards without a saved cover show a numbered tile.
+
+`working-papers.css` provides the public palette and responsive layout. The
+shared header includes a native mobile menu. The illustrated contact panel
+appears on content pages when contact information is available, and the contact
+navigation link points to the home panel. The protected editor keeps its own
+palette while rendering public surfaces for the saved article preview. The
+design illustrations in `public/images/working-papers/` are static site assets
+separate from uploaded content and generated media.
 
 1. **Public build:** `npm run build` validates all JSON with Zod and checks
    referenced assets, selects notes for `SITE_MODE`, prepares visible downloads
@@ -131,8 +155,8 @@ Research cards and article text use light reading surfaces over the grid.
    revalidates visitor pages; saving content does not rebuild the static export.
 3. **Uploads and embeds:** Sharp normalizes/crops accepted local images. In
    Cloudflare Workers, the browser normalizes images to bounded WebP objects
-   before upload, and the Worker stores them directly in private Supabase
-   Storage without local disk or Sharp. Excel uploads are bounded and parsed
+   before upload, and the Worker stores them directly in the private R2
+   bucket without local disk or Sharp. Excel uploads are bounded and parsed
    in a Node worker locally; in Workers, the browser creates a bounded preview
    and the Worker validates the workbook ZIP structure and preview schema
    before storing the source and metadata. A shared schema validates saved
@@ -157,19 +181,26 @@ Research cards and article text use light reading surfaces over the grid.
    their own password. Account IDs cannot be added or deleted; removing access
    disables the other account and revokes its sessions. The current admin
    cannot disable themself.
-6. **Cloud mode:** The same guarded admin routes select Postgres records and
-   Supabase Auth sessions when `PORTFOLIO_DATA_SOURCE=supabase`. Content writes
-   compare validated record hashes and database row versions before updating.
+6. **Cloud mode:** The same guarded admin routes select D1 records and
+   Cloudflare Access identities when `PORTFOLIO_DATA_SOURCE=cloudflare`.
+   Access protects `/admin*` and adds a signed JWT; the Worker verifies its
+   RS256 signature against the team's published keys, issuer, audience
+   (`ACCESS_AUD`), and lifetime, and also accepts the same token from the
+   `CF_Authorization` cookie on unprotected paths such as `/media/` previews.
+   The verified email must match an active `portfolio_admins` row. Password,
+   recovery, and email-change routes return 404, and logout redirects to
+   `/cdn-cgi/access/logout`. Content writes compare validated record hashes and
+   D1 row versions before updating; trash copies and deletes in one D1 batch
+   transaction.
    The Cloudflare Worker adapter does not load Node-only Sharp or filesystem
    modules into upload routes. Browser image normalization and workbook preview
    generation keep those uploads within the Worker runtime; server validation
    and bounded payloads remain in place. Image and workbook uploads go directly
-   to private Storage; a partial upload removes only that attempt's completed
+   to private R2; a partial upload removes only that attempt's completed
    objects. PDFs are validated and uploaded directly to
-   private Storage. Public media routes check the current approved profile or
+   private R2. Public media routes check the current approved profile or
    published note before streaming a managed object. Uploaded objects that are
-   not yet referenced can remain private; the importer refuses to replace an
-   object with different bytes. A failed cloud request returns an error and
+   not yet referenced can remain private. A failed cloud request returns an error and
    leaves the editor draft available for retry. Runtime configuration is read
    through a shared setting accessor: Node modes use `process.env`, while the
    Worker build resolves Cloudflare bindings inside the app's RSC/server runtime.
@@ -184,10 +215,12 @@ Research cards and article text use light reading surfaces over the grid.
 
 ## Security and failure boundaries
 
-Admin mode uses an HttpOnly, SameSite session cookie backed by hashed random
-tokens in private JSON or cloud Postgres. All pages and API handlers check the session, and
-write handlers check Origin. Local login and recovery limits use the JSON store;
-cloud sign-in uses Supabase Auth and cloud recovery counts requests in Postgres.
+Local admin mode uses an HttpOnly, SameSite session cookie backed by hashed
+random tokens in private JSON; cloud mode relies on Cloudflare Access and a
+verified Access JWT instead. All pages and API handlers check the admin, and
+write handlers check Origin. Local login and recovery limits use the JSON store.
+The `workers.dev` hostname is not behind Access, but it cannot reach the admin:
+it is not `ADMIN_ORIGIN` and carries no valid Access token.
 Fixed account IDs are in code, but emails,
 password hashes, sessions, and audit entries are private runtime data. The
 Git-ignored `web/.env.local` supplies local server settings and Resend credentials;
@@ -234,14 +267,15 @@ separate owner decision.
 
 The local file-backed combined server needs a single writable instance and
 persistent volume for credentials and content. Multiple writers to one JSON
-file and ephemeral filesystems are unsupported in that mode. The cloud server
-uses Postgres, Auth, and Storage and can run without persistent application
-files; its four migrations and initial content import are applied remotely, but
-its hosted behavior remains unverified.
+file and ephemeral filesystems are unsupported in that mode. The cloud Worker
+uses D1, R2, and Cloudflare Access and needs no persistent application files;
+its schema and initial content are loaded, but its hosted behavior remains
+unverified.
 `ADMIN_ORIGIN` must match the external HTTPS origin. The guard accepts the root
 origin with an optional trailing slash, normalizes it before comparing the
 request host, and fails closed on invalid values instead of throwing during the
-admin render. `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are needed for email
+admin render. In cloud mode it must be the Access-protected domain.
+`RESEND_API_KEY` and `RESEND_FROM_EMAIL` are needed only for local email
 flows. The current static release path stays separate. Update this document
 when verified changes alter these boundaries, data flows, ownership,
 integrations, or failure behavior.
