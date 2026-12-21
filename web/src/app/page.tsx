@@ -2,13 +2,13 @@
 import { profileJourney } from '@/lib/profile-sections';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowUpRight, BookOpen } from 'lucide-react';
-import { CardJourney } from '@/components/CardJourney';
+import { BookOpen } from 'lucide-react';
+import { HomeHero } from '@/components/HomeHero';
 import { loadPublicContent } from '@/lib/content';
 import { ResearchCard } from '@/components/ResearchCard';
 import { ResearchRail } from '@/components/ResearchRail';
 import { HomeCredentials } from '@/components/HomeCredentials';
-import styles from './page.module.css';
+import { HomeModel } from '@/components/HomeModel';
 import { runtimeSetting } from '@/lib/runtime-env';
 import { canonicalPath } from '@/lib/metadata-url';
 export function generateMetadata(): Metadata {
@@ -20,19 +20,20 @@ export default async function Home() {
   const selected = research.filter((item) => item.featuredOrder !== undefined);
   const featured = selected.length ? selected : research;
   return (
-    <main id="main">
-      <CardJourney copy={journey} monogram={profile.monogram} />
-      <div className="wrap">
-        <section id="research" className={styles.research} aria-labelledby="research-title">
+    <main id="main" className="public-page">
+      <HomeHero profile={profile} research={research} />
+      <HomeModel />
+      <section id="research" className="public-section" aria-labelledby="research-title">
+        <div className="public-frame selected-research">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">01 / THE NOTEBOOK</span>
-              <h2 id="research-title">
-                Selected <em>research.</em>
-              </h2>
+              <h2 id="research-title">Selected research</h2>
+              <p className="section-intro">
+                {journey.researchLead} {journey.researchAccent}
+              </p>
             </div>
             <Link className="text-link" href="/research/">
-              View all research <ArrowUpRight size={18} aria-hidden="true" />
+              View all research
             </Link>
           </div>
           {featured.length ? (
@@ -53,8 +54,8 @@ export default async function Home() {
               <p>Research will appear here as it is published.</p>
             </div>
           )}
-        </section>
-      </div>
+        </div>
+      </section>
       <HomeCredentials profile={profile} />
     </main>
   );

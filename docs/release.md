@@ -72,53 +72,38 @@ Preview builds use `npm run build` and remain non-indexable. `noindex` and `robo
 
 ## Hosting configuration
 
-### Supabase migration preparation
+### Cloudflare cloud mode (D1, R2, Access)
 
-The combined cloud server implementation is ready for hosted verification. The
-four reviewed migrations and initial content import were applied to the linked
-Supabase project on 20 October 2026; the server deployment has not been cut over. `web/supabase/migrations/202610140001_portfolio.sql` defines the
-initial database tables, public read policies, fixed admin slots, and Storage
-buckets. `web/supabase/migrations/202610140002_admin_sessions.sql` adds private
-revocable session storage. `202610190001_admin_content.sql` adds atomic trash
-and notebook-order versioning, and `202610190002_admin_recovery.sql` adds
-one-time recovery and email-change links. All four migrations are applied to the
-linked project.
-The import dry run reported one profile, zero research notes, and five media
-objects. The explicit `npm run supabase:import -- --apply` command completed
-successfully after all four migrations were applied. It compares existing data
-and refuses to overwrite changed cloud rows or objects. Verify imported rows
-and Storage objects through the dashboard before hosted testing.
-Do not run this command against a project containing unrelated content.
+Cloud mode replaced the earlier Supabase preparation on 21 December 2026; the
+Supabase project was never cut over and holds only the 20 October import. The
+D1 database `financial-portfolio-site-db`, R2 buckets
+`financial-portfolio-site-private` and `financial-portfolio-site-public`, and a
+One-time PIN login method exist in the Cloudflare account.
+`web/cloudflare/migrations/0001_init.sql` is applied. `npm run cloudflare:export`
+produced the seed from local content (one profile, three sample notes, eleven
+private objects), and every object was checksum-verified after upload. The
+export never overwrites existing D1 rows; review its output before loading it.
 
-`PORTFOLIO_DATA_SOURCE=supabase` selects cloud visitor, admin, upload, and
-workbook-preview paths. `npm run build:cloud` creates one server for both the
-site and admin; `npm run start:cloud` runs it. Keep the existing static
-deployment until end-to-end checks against the migrated project pass.
-Supabase Auth users must be invited and mapped to the two fixed slots; local
-scrypt password hashes are not imported. Create the two users in Supabase
-Authentication → Users, then run `npm run supabase:bind-admins` to check the
-match against `ADMIN_ONE_EMAIL` and `ADMIN_TWO_EMAIL`. Only after reviewing the
-dry run, add `-- --apply` to fill empty slot bindings. The binding script never
-replaces an existing user ID. Supabase Auth email delivery requires a verified
-Resend sender configured as custom SMTP. This preparation does not change the
-current release procedure below.
+Remaining before hosted testing:
 
-For the cloud cutover, keep the current static deployment serving visitors.
-The four migrations and initial import are complete; the imported content is one
-profile, zero research notes, and five media objects. Verify the profile and
-private media against local sources. Invite the two Auth users, bind them to
-the fixed slots, and test sign-in, recovery, disabled access, profile edits,
-research publication, image and workbook uploads, and résumé and certification
-PDF visibility on a protected combined-server preview. Configure `SITE_URL`,
-`ADMIN_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
-`SUPABASE_SECRET_KEY`, and Resend settings on the chosen server host. Build with
-`npm run build:cloud`; start with `npm run start:cloud`. Switch the public domain
-only after those checks pass, retain the static artifact for rollback, and
-stop local file-backed edits during the final import to avoid diverging copies.
+1. Add the site domain to Cloudflare DNS and attach the Worker to it.
+2. Connect the public bucket's custom domain and set `PUBLIC_MEDIA_ORIGIN` to
+   it; until then, manual downloads are served through `/media/files/`.
+3. Create a self-hosted Access application covering `<domain>/admin`, allow
+   only the two admin emails with One-time PIN, and set a 12-hour session. Put
+   its audience tag in the `ACCESS_AUD` secret.
+4. Set the two admin emails on the `portfolio_admins` rows (lower case).
+5. Set `SITE_URL` and `ADMIN_ORIGIN` to the domain's HTTPS origin.
+6. Deploy the preview and test Access sign-in, disabled access, sign-out,
+   profile edits, research publication, image and workbook uploads, and résumé
+   and certification PDF visibility. Then disable the `workers.dev` route.
+
 Set `ADMIN_ORIGIN` to the site's HTTPS origin (for example,
 `https://portfolio.example`); the admin guard normalizes a trailing slash and
 rejects paths, credentials, query strings, or non-HTTPS hosted origins without
-crashing the page render.
+crashing the page render. Keep the Supabase project paused, not deleted, for a
+two-to-four-week soak after cutover, take a final export, and only then delete
+it.
 
 The existing `vercel.json` configures only the static export. Cloudflare Workers
 is the combined server target. GitHub Actions checks the Worker build on pushes,
@@ -126,13 +111,11 @@ pull requests, and manual workflow runs; after checks pass, pushes to `develop`
 and manual runs selected on `develop` deploy the preview Response Store and site
 Worker. Configure the GitHub `cloudflare-preview`
 environment with a Cloudflare API token, account ID variable, and the required
-application secrets: `SITE_URL`, `ADMIN_ORIGIN`, `SUPABASE_URL`,
-`SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, and
-`RESEND_FROM_EMAIL`. For the Workers preview, set `SITE_URL` and `ADMIN_ORIGIN`
-to the site's `workers.dev` origin. `UNSPLASH_ACCESS_KEY` is optional. The
+application secrets: `SITE_URL`, `ADMIN_ORIGIN`, and `ACCESS_AUD`. Set
+`SITE_URL` and `ADMIN_ORIGIN` to the Access-protected domain's HTTPS origin. `UNSPLASH_ACCESS_KEY` is optional. The
 workflow passes these values to the first site Worker deployment through a
 private temporary secrets file, then deploys preview mode only. Production deployment remains a manual release decision until the
-production checklist and hosted admin, recovery, and upload checks pass. The
+production checklist and hosted admin, Access sign-in, and upload checks pass. The
 current production validation deliberately will not publish the placeholder
 profile.
 

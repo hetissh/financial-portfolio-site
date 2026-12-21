@@ -14,6 +14,9 @@ test('anonymous visitors reach sign-in and cannot read admin pages or APIs', asy
   const mainNav = page.getByRole('navigation', { name: 'Main navigation' });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    const menu = page.locator('.mobile-nav');
+    if ((await menu.isVisible()) && (await menu.getAttribute('open')) === null)
+      await menu.locator('summary').click();
     await expect(mainNav.getByRole('link', { name: 'Admin' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
@@ -82,6 +85,8 @@ test('signing out returns to the main page and ends the admin session', async ({
   await expect(page).toHaveURL(/\/admin\/$/);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4186/');
+  const menu = page.locator('.mobile-nav summary');
+  if (await menu.isVisible()) await menu.click();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
   await page.goto('/admin/');
   await expect(page).toHaveURL(/\/login\/$/);

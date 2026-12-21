@@ -16,8 +16,7 @@ export const showcaseImageIds = [
   '90f3fe01-a1b2-4c33-8d44-e55500000001',
   '90f3fe01-a1b2-4c33-8d44-e55500000002',
 ] as const;
-const currentChange =
-  'Add certification PDF uploads and prepare one cloud-backed server for the public site and admin.';
+const currentChange = 'Revamp the public portfolio in the Working Papers style.';
 const text = (value: string, marks?: RichMark[]): RichNode => ({
   type: 'text',
   text: value,
@@ -96,7 +95,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'In Overview, the Evidence in pictures pattern thumbnail shows repeated puzzle pieces at compact size rather than a cropped fragment. Its full research cover keeps the saved pattern appearance.',
       ),
       item(
-        'Check the classic ivory and brass palette across home, research, article, and admin views: keep the navy grid visible, use warm reading and editing surfaces, and reserve brass for accents with readable contrast.',
+        'Check the cool paper background, navy headings, cobalt links, ruled margins and one-bit illustrations on home, the research index, a note and a missing page.',
       ),
       item(
         'Scroll to the bottom of the home, research, article and admin pages, including with a fast trackpad gesture. The footer should stay at the viewport edge without a large empty grid below it.',
@@ -111,13 +110,13 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'Open Homepage from the navigation or yellow overview action. Edit the portfolio title, introduction and two research transition lines; the preview should respond, and saving should update the public page. Profile still edits identity and saved About and Contact content.',
       ),
       item(
-        'On the home page, the selected research rail has no “notes to explore” count label; its arrow controls appear only when the cards overflow. Visible résumé and certifications appear together in their own section after selected research. Hide them in Profile and confirm they disappear from the public home page.',
+        'On the home page, three or fewer selected notes rest in one row on a wide screen with no arrow controls; on tablets and phones, or with four or more notes, the rail scrolls and its arrows appear. Visible résumé and certifications appear together in a compact Credentials section after selected research. Hide them in Profile and confirm they disappear from the public home page.',
       ),
       item(
         'In Profile, attach a PDF up to 5 MB to a certification. Preview it before saving, then save and confirm its PDF action appears in the dedicated home credentials section. Hide the certification and confirm the public PDF link disappears. Invalid files should leave the draft editable.',
       ),
       item(
-        'When the profile has visible credentials, the Credentials navigation link should take you to their home-page section from home or a research page. Contact should appear only when a contact method exists and should lead to the compact contact area.',
+        'When the profile has visible credentials, the Credentials navigation link should take you to their home-page section from home or a research page. Contact should appear only when a contact method exists and should lead to the illustrated Get in touch panel on home.',
       ),
       item(
         'In the combined cloud server after the migration, sign in to Admin on the same origin as the public site; save a profile edit, image, workbook and certification PDF, then reload the public page. The saved files and content should persist after a server restart. Keep draft media inaccessible without an admin session.',
@@ -141,22 +140,22 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'After an operator updates both private admin accounts, sign in with each updated email and password. Earlier sessions and pending recovery links should no longer grant access. Keep real credentials out of sample notes and test fixtures.',
       ),
       item(
-        'Change the profile monogram, save, then reload a public page: the browser tab icon should show the same initials as the header. Rebuild the static preview to check its icon too.',
+        'The header badge, admin Logo option and browser tab icon show the blackletter A⁽ⁿ⁾ mark by default: navy, no badge, crisp on high-density screens, with no tile behind the tab icon. In Profile, choose Monogram under Logo, save, then reload a public page: both should show your initials; choose the A⁽ⁿ⁾ mark again to restore it. Rebuild the static preview to check its icon too.',
       ),
       item(
-        'Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin journey preview updates before saving; after saving, reload home to see the title in the header, hero and card, the description beneath it, and the two research lines at the end of the scroll sequence.',
+        'Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin home hero preview updates before saving; after saving, reload home to see the title in the header and hero heading, the role and description beneath it, and the two research lines under Selected research.',
       ),
       item(
-        'On home, move over a sheet cell: its faint formula should stay inside that cell. Scroll to turn the reflective card, raise the dashboard bars and reveal the allocation, cash-flow and trend widgets. At the end, the dashboard blurs and the research introduction appears before the selected notes.',
+        'On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the separate example model, choose a discount rate and select Recalculate. The formula and present value should update together, including with reduced motion enabled.',
       ),
       item(
-        'Open the notebook index and an article after the home sequence. Check the navy grid, ivory reading surfaces, brass accents, readable article text, and working navigation. Try a small screen and reduced motion.',
+        'In the archive, filter by category, search by title, try Cards and List, and clear a search with no matches. In a note, use In this note to jump to the question, a body section and any attached sheets. On a phone, open its disclosure first.',
       ),
       item(
-        'Follow the blue grid from the hero through selected research, the research index, an article, and the footer. Confirm the grid has no abrupt colour break and that note cards and article text remain readable on light panels.',
+        'At 390px, use Menu to open the header links and check the one-column reading layout. At 320px, check both card and list views for sideways overflow. Back to top should restore focus to the page heading.',
       ),
       item(
-        'The home page ends after selected research. About and Contact no longer appear there or in the main navigation; their saved content remains editable in Profile. The admin keeps a subtle blue grid around solid form panels.',
+        'With credentials hidden and no contact methods, their links and panels should disappear. With more than three visible certifications, expand the credentials list and verify that every visible entry remains available.',
       ),
       item(
         'Try an HTTPS source, contact or writing link containing user:password@ before the host. Saving should reject it; an ordinary HTTPS or mailto link should still work.',
@@ -375,7 +374,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
           'Profile and contact',
           bullets(
             item(
-              'Edit the name and monogram; one, two and three characters fit without clipping, and the browser tab icon matches after saving and reloading.',
+              'Edit the name and monogram, and pick a logo: the Logo options preview the A⁽ⁿ⁾ mark and your initials. With Monogram chosen, one, two and three characters fit without clipping, and the browser tab icon matches after saving and reloading.',
             ),
             item('Edit “The person behind the notes”: heading, accent, biography and principles.'),
             item('Edit Contact: heading, introduction, email, link label and subject.'),
@@ -393,7 +392,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
               'When hosted editing is enabled, refresh the visitor site after a profile save and check that the new details and monogram appear without a rebuild.',
             ),
             item(
-              'When hosted Supabase admin access is enabled, sign in as each of the two invited Auth users. The bound account slots should keep their fixed IDs; disabling the other slot should end its access, while the current account cannot disable itself.',
+              'When hosted admin access is enabled, sign in through Cloudflare Access with each of the two bound admin emails using the emailed one-time code. Each email should map to its fixed slot; disabling the other slot should end its access even though Access still lets it through, the current account cannot disable itself, and Sign out should return to the Access sign-in page.',
             ),
             item(
               'The email link opens a draft in your email app addressed to the saved profile email. Sending happens in that app.',
@@ -525,10 +524,10 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
               'Successful saves and published badges remain green; invalid fields and failed saves remain red.',
             ),
             item(
-              'The Homepage journey preview shows the card title, description and research lines in the public palette. Saved article previews keep the same reading colours.',
+              'The Homepage hero preview shows the title, role, description, Read the research action and research introduction in the public blue and yellow. Saved article previews keep the same reading colours.',
             ),
             item(
-              'Choose View site, then return to admin: the public card journey, notebook and article keep their navy, ivory, brass and green palette.',
+              'Choose View site, then return to admin. The public pages use a cool paper background and cobalt contact panel. The saved article preview uses the same reading layout.',
             ),
             item(
               'At the end of an admin or public page, scroll past the footer and confirm the page stops at the footer edge on desktop and mobile.',

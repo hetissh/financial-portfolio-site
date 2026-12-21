@@ -722,3 +722,58 @@ Checks passed: content validation through the Node `tsx` loader, `format:check`,
 Fixed the cross-browser public scroll and admin editor checks that had been blocking the Cloudflare deployment workflow. The fixes cover reliable back-to-top behavior in WebKit, deterministic scroll positions in browser tests, platform-specific screenshot paths, and rich-text selection in mobile WebKit. The three reserved showcase notes were refreshed and remain `sample`; personal content and uploaded assets were preserved.
 
 Local checks passed: `format:check`, `comments:check`, lint, public/admin TypeScript, all 114 unit tests, content validation (three visible sample notes), and `build:vinext`. Focused local public and admin Chromium browser checks passed. GitHub Actions run [39360179936](https://github.com/hetissh/financial-portfolio-site/actions/runs/39360179936) passed the full check job, including the public browser matrix and admin browser suite, then stopped because `CLOUDFLARE_ACCOUNT_ID` was missing. After that variable was added, run [39363496389](https://github.com/hetissh/financial-portfolio-site/actions/runs/39363496389) passed all checks, both builds, and the Cloudflare credential check. Cloudflare rejected the Response Store Worker upload with HTTP 403 (`No access to the specified resource`); the main site Worker deploy was skipped. No Worker was updated. The `CLOUDFLARE_API_TOKEN` secret needs deployment permissions for this account before retrying.
+
+## CR: Paper and blue-band redesign — 14 December 2026
+
+Public pages now read on a paper ground with dark ink, with the header, home hero and page headings in one full-bleed blue band and contact plus the footer in a second. The 3D card journey (`CardJourney`) was replaced by a server-rendered home hero: title, role, introduction, a Read the research action, a Latest notes ledger of up to four notes and a decorative spreadsheet grid. Labels moved to 13px sentence case; decorative eyebrows, arrows, green periods and separators were removed; the research rail shows up to three cards statically on wide screens. The admin home preview and details preview mirror the new copy. The `three` and `gsap` packages are still installed but no longer imported. The three reserved showcase notes were refreshed and remain `sample`.
+
+Checks passed: `comments:check`, lint, public and admin TypeScript, content validation (three sample notes), 119 unit tests, the static build, and `git diff --check`. The public Chrome suite (chromium and mobile-chromium) passed 37 tests with 5 platform-specific skips, including accessibility after the hero entrance and a reduced-motion no-JavaScript run. A scripted contrast pass over the rebuilt pages found no violations. `format:check` then failed only on `web/src/styles/tokens.css`, which held the user's own blue change; it passes as of the logo CR below. Firefox and WebKit were not run because those Playwright browsers are not installed. Profile and personal notes were not changed; nothing was published or deployed.
+
+## CR: Logo choice with the A⁽ⁿ⁾ mark as default — 14 December 2026
+
+Profile has a new optional `logo` setting (`mark` or `monogram`); when absent, the header badge, browser-tab icon and admin shell show the serif A⁽ⁿ⁾ mark, and Monogram restores the initials. `public/favicon.ico` was regenerated from the mark at 16, 32 and 48 pixels. Existing profiles parse unchanged, so no data migration is needed. The phone header now tightens its link spacing and wraps instead of overflowing: at 320px with Research, Contact, Credentials and Admin all present the links needed 260px of a 242px space, which the admin contact/certification check caught. Admin tests that asserted removed decorations (trailing green period, research-accent emphasis, `research-handoff`) or the old navy body colour on public routes now assert the current design. The favicon unit test now validates every icon entry instead of requiring exactly one. The three reserved showcase notes were refreshed with this CR and remain `sample`; all three rebuilt pages contain the new description.
+
+Checks passed: `format:check`, `comments:check`, lint, public and admin TypeScript, content validation, all 121 unit tests (mark default, monogram choice and draft mapping included), the static build, and `git diff --check`. The rebuilt public Chrome suite passed 37 tests with 5 platform-specific skips. The full admin Chrome suite passed 35 of 35. Firefox and WebKit were not run (browsers not installed). Earlier admin runs failed with disk-full errors; these results come from reruns after space was freed. Git status shows no change to `profile.json`, personal notes or uploads. Nothing was published or deployed.
+
+## Working Papers redesign · 14 December 2026
+
+Refreshed `showcase-formatting`, `showcase-images`, and `showcase-workflow` with
+the same reserved IDs and `sample` status. Each rebuilt article contains the
+redesign checklist and retains its saved cover. A content diff showed changes
+only to the three sample records. The profile, personal content and upload
+sources were preserved.
+
+- Content validation, formatting, purpose comments, lint, public and admin
+  TypeScript, all 121 unit tests, the static export, the Vinext Worker build,
+  and `git diff --check` passed. The Worker build emitted vendor configuration,
+  sourcemap and route-classification warnings.
+- The full public browser run passed 101 checks across desktop Chromium,
+  Firefox and WebKit and mobile Chromium and WebKit. Fourteen cases skipped
+  because the sample export has no provider embeds or the project does not
+  use Chromium touch dispatch. The final layout rerun passed 20 checks across
+  those five projects, including all three showcase notes.
+- The full admin Chromium suite passed 36 checks with disposable content.
+  It exercised workbook and provider-frame behaviors, cover preservation,
+  editor and article previews, and mobile archive expansion with focus
+  restoration. The initial run found a mobile editor width regression. The
+  final run passed after restoring responsive widths for the editor.
+- Compared desktop and phone screenshots with the supplied HTML boards and
+  inspected the tablet layout. Verified the public home, archive, article
+  and real 404. Isolated fixtures also passed checks for empty research,
+  omitted contact and credentials, credential expansion, long titles, the
+  numbered fallback cover and single-note navigation.
+- The rebuilt home, archive, article and 404 passed Chromium axe checks and
+  fit the viewport at 390, 768 and 1440 pixels. The 320-pixel checks also
+  passed in the public suite and the isolated long-title fixture.
+
+## CR: Blackletter A⁽ⁿ⁾ logo artwork and wide-screen hero — 14 December 2026
+
+The default A⁽ⁿ⁾ mark is now the supplied blackletter artwork from the final design (UnifrakturMaguntia, navy, no badge) instead of serif text. `public/images/brand/logo-mark.png` (80×72, a 2× render of the 40×36 header size) is drawn by `BrandMark` in the header, the admin Logo option and the admin overview card. The tab icon is `public/images/brand/logo-icon.png` (64×64, transparent, no tile, per the design's "navy with no badge" spec), and `public/favicon.ico` was regenerated from the same artwork at 16, 32 and 48 pixels. The social card composites the artwork in place of the text mark. The Monogram choice still uses the generated initials SVG. The home hero gains a ≥1600px rule that scales the heading, intro, Latest notes list and illustration with the frame, so wide screens no longer leave an empty band; layouts below 1600px are unchanged. The empty margin seen in the old static preview came from a stale export whose frame stopped at 1280px; the rebuild removed it. The three reserved showcase notes were refreshed with this CR and remain `sample`.
+
+Checks passed: `format:check`, `comments:check`, lint, public and admin TypeScript, content validation (three sample notes), all 122 unit tests (including a new check that both PNG assets exist at their declared sizes), and the static build. The public browser suite passed in every project: Chromium 16 passed with 1 skip; Firefox, WebKit, mobile Chromium and mobile WebKit 65 passed with 3 skips. Screenshots at 1440, 1680 and 2056px confirmed the hero and the 2× header mark; `/favicon.ico` and the PNG icon link served without errors. **Not verified:** the admin browser suite could not start because a separate `next dev` admin server was already running from `web/`. Profile, personal notes and uploads were not changed. Nothing was published or deployed.
+
+## QA rerun: showcase notes regenerated — 21 December 2026
+
+The showcase browser test expected the current change text "Revamp the public portfolio in the Working Papers style." from `web/src/lib/showcase-notes.ts`, but the three saved notes had not been regenerated after that text changed, so the test failed in all five public projects. Ran `npm run showcase:update -- "Revamp the public portfolio in the Working Papers style."`, which rewrote only `showcase-formatting`, `showcase-images` and `showcase-workflow`; they remain `sample`.
+
+Checks passed: content validation (three sample notes), the static build, and the full public browser suite (101 passed, 14 skipped across desktop Chromium, Firefox and WebKit and mobile Chromium and WebKit). After the regeneration, lint, type checking, all 139 unit tests and the admin browser suite (104 passed, 4 skipped) also passed. Profile, personal notes and uploads were not changed. Nothing was published or deployed.

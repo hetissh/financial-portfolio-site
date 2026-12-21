@@ -1,8 +1,8 @@
 // Serves private workbook sources only to the local admin.
 import { requireAdminRequestAsync } from '@/lib/admin/auth';
 import { getWorkbook, readWorkbookFile } from '@/lib/admin/workbooks';
-import { getCloudWorkbook } from '@/lib/supabase/workbooks';
-import { downloadPrivate } from '@/lib/supabase/storage';
+import { getCloudWorkbook } from '@/lib/cloud/workbooks';
+import { downloadPrivate } from '@/lib/cloud/storage';
 import { runtimeSetting } from '@/lib/runtime-env';
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const unauthorized = await requireAdminRequestAsync(request);
@@ -10,7 +10,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (request.headers.get('sec-fetch-site') === 'cross-site')
     return new Response('Cross-origin read blocked', { status: 403 });
   const { id } = await params;
-  const cloud = runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase';
+  const cloud = runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare';
   const book = cloud ? await getCloudWorkbook(id) : getWorkbook(id);
   if (!book) return new Response('Not found', { status: 404 });
   if (new URL(request.url).searchParams.get('preview') === '1')

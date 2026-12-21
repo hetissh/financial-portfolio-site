@@ -1,11 +1,11 @@
 // Verifies cloud uploads persist normalized bytes directly without local file processing.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as XLSX from 'xlsx';
-import { storeCloudImage, storeCloudWorkbook } from '../../src/lib/supabase/uploads';
+import { storeCloudImage, storeCloudWorkbook } from '../../src/lib/cloud/uploads';
 import { parseWorkbookInProcess } from '../../src/lib/workbook-parser.mjs';
 
 const storage = vi.hoisted(() => ({ uploadPrivate: vi.fn(), removePrivate: vi.fn() }));
-vi.mock('../../src/lib/supabase/storage', () => storage);
+vi.mock('../../src/lib/cloud/storage', () => storage);
 
 beforeEach(() => {
   storage.uploadPrivate.mockReset().mockResolvedValue(undefined);

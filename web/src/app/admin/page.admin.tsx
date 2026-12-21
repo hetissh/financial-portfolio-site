@@ -1,7 +1,7 @@
 // Shows real content status, direct editing actions, research order, and release readiness.
 import { ResearchOrganizer } from '@/components/admin/ResearchOrganizer';
 import { releaseReadiness } from '@/lib/release-readiness';
-import { MonogramText } from '@/components/MonogramText';
+import { BrandMark } from '@/components/BrandMark';
 import Link from 'next/link';
 import { ArrowUpRight, CircleAlert, CircleCheck, Info, Plus } from 'lucide-react';
 import { adminContent } from '@/lib/admin/data-source';
@@ -39,7 +39,7 @@ export default async function AdminOverview() {
         <div className={styles.overviewCardScene} aria-hidden="true">
           <div className={styles.overviewCard}>
             <span className={styles.overviewCardMark}>
-              <MonogramText value={profile.monogram} />
+              <BrandMark logo={profile.logo} monogram={profile.monogram} />
             </span>
             <span className={styles.overviewCardBrand}>{portfolioTitle}</span>
             <span className={styles.overviewCardChip} />

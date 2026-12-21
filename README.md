@@ -33,16 +33,22 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173). The preview server binds only to t
 
 ## What's implemented
 
-- Home with a reflective card journey, animated dashboard, continuous blue grid, and selected research.
-- Selected-research rail with native swipe, keyboard access, and arrow controls.
-- Research index, individual reading pages, source links, and a real 404 page.
+- Working Papers home with a profile introduction, latest-note ledger, supplied one-bit illustrations, and an interactive example valuation.
+- Cool paper layouts, navy editorial type, cobalt contact panels, and a responsive menu.
+- Selected-research row that becomes a rail with native swipe, keyboard access, and arrow controls when notes overflow.
+- Research archive with category filters, search, and card/list views, plus article contents navigation and an illustrated 404 page.
 - Explicit Back to top scrolling on every activation, keyboard focus restoration, and reduced-motion support.
 - Self-hosted fonts, local illustrations, generated social image, and page metadata.
 - Validated content, draft exclusion, preview/production modes, and automated checks.
 - Protected admin for profile/research editing, two fixed accounts, password recovery, validation, conflict-safe saves, and trash recovery.
 - Research spreadsheet attachments with inline Google Sheets/Excel embeds, an expanded reader, and local Excel previews/downloads.
 
-The current preview contains three clearly labeled **example notes** and editable profile defaults. The former long About and Contact sections are hidden; saved contact methods render in a compact shared section, while visible résumé and certifications have their own section on the home page. The original ChatGPT page was not available: this is a new design based on the confirmed responsive and interaction requirements.
+The current preview contains three clearly labeled **example notes** and editable
+profile defaults. The site uses the supplied Working Papers HTML boards for its
+home, archive, article, contact, and missing-page designs. Public content comes
+from the saved profile and research. The home valuation model uses fictional cash
+flows, labeled as illustrative. Saved covers, résumé visibility, certifications,
+and contact methods are reflected on the public pages.
 
 ## Open the local admin
 
@@ -74,9 +80,10 @@ Actions environment named `cloudflare-preview`, then add:
 - Variable `CLOUDFLARE_ACCOUNT_ID`: the account ID shown in the Cloudflare dashboard.
 
 After the first run creates the site Worker, configure its runtime secrets
-before hosted testing: `SITE_URL`, `ADMIN_ORIGIN`, `SUPABASE_URL`,
-`SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY`, and
-`RESEND_FROM_EMAIL`. Add `UNSPLASH_ACCESS_KEY` if admin image search is needed.
+before hosted testing: `SITE_URL`, `ADMIN_ORIGIN`, and `ACCESS_AUD` (the
+Cloudflare Access application's audience tag). Add `UNSPLASH_ACCESS_KEY` if
+admin image search is needed. D1 and R2 are Worker bindings declared in
+`web/cloudflare.config.ts`, not secrets.
 These application secrets stay in Cloudflare; the GitHub deploy job only needs
 the Cloudflare deployment token. The preview remains in `SITE_MODE=preview` and
 is not a production release. Production automation should be enabled only after
@@ -133,7 +140,7 @@ Edits appear on the admin server immediately. To update the static preview on po
 
 ## Edit the content
 
-Change `web/src/content/profile.json` for name, monogram, headline, biography, and contact links. The browser tab icon uses the saved monogram; reload the combined site after saving it, or rebuild the static site to update its icon. Each contact link has a `label` and an HTTPS or `mailto:` `href`. In Admin → Profile, you can upload a PDF résumé or a PDF for each certification (up to 5 MB per file), set their visibility, and add certification dates, IDs, and HTTPS verification links. The existing `resume` path remains supported for files already in `web/public/`. Local uploads are private under `src/content/resumes/` and `src/content/certifications/`; saving visible entries copies only their PDFs into generated public download directories. Hiding an entry removes its public copy. Content backups retain the private sources. In cloud mode, managed PDFs are stored in private Supabase Storage and served only while their profile entries are visible.
+Change `web/src/content/profile.json` for name, monogram, headline, biography, and contact links. The browser tab icon uses the selected A⁽ⁿ⁾ mark or monogram; reload the combined site after saving it, or rebuild the static site to update its icon. Each contact link has a `label` and an HTTPS or `mailto:` `href`. In Admin → Profile, you can upload a PDF résumé or a PDF for each certification (up to 5 MB per file), set their visibility, and add certification dates, IDs, and HTTPS verification links. The existing `resume` path remains supported for files already in `web/public/`. Local uploads are private under `src/content/resumes/` and `src/content/certifications/`; saving visible entries copies only their PDFs into generated public download directories. Hiding an entry removes its public copy. Content backups retain the private sources. In cloud mode, managed PDFs are stored in the private R2 bucket and served only while their profile entries are visible.
 
 Research lives in `web/src/content/research/*.json`. Use one record per note, with a unique `id` and `slug`, a summary, body sections, and optional source links. Citations are optional for published notes and production releases. An optional `download` uses a local public-file path. Three statuses are supported:
 
@@ -179,18 +186,14 @@ A GitHub Actions workflow is provided in `.github/workflows/ci.yml`. It runs che
 
 Read [release and rollback instructions](docs/release.md). A production build requires an approved profile, at least one published research item, and a real HTTPS `SITE_URL`. Preview builds are marked `noindex` and include example labels. No website has been publicly deployed.
 
-The combined Supabase server implementation is available through
-`npm run build:cloud` and `npm run start:cloud`. It serves the public site and protected
-admin from one origin, with cloud content, authentication, and managed uploads.
-The remote migrations, import, account binding, and deployment still need to be
-applied and verified. Create the two
-password-owning accounts in Supabase Dashboard → Authentication → Users after
-configuring Resend custom SMTP. The fixed `admin-1`/`admin-2` slots are rows in
-`portfolio_admins`; `npm run supabase:bind-admins` checks that each configured
-email matches an Auth user, and `-- --apply` fills only empty bindings. The
-local JSON password hashes cannot be imported as Supabase Auth passwords.
-Keep `PORTFOLIO_DATA_SOURCE` unset for current workflows until cutover. See
-[release instructions](docs/release.md) for the preparation boundary.
+Cloud mode runs on Cloudflare Workers (`npm run build:vinext`) with
+`PORTFOLIO_DATA_SOURCE=cloudflare`. It serves the public site and protected
+admin from one origin: D1 holds content and the two fixed admin slots, R2 holds
+uploads, and Cloudflare Access (email one-time codes) signs admins in, so there
+are no cloud passwords or recovery emails. The schema and initial content are
+loaded; the Access application, custom domains, admin email binding, and hosted
+checks are still outstanding. Keep `PORTFOLIO_DATA_SOURCE` unset for local
+workflows. See [release instructions](docs/release.md) for the remaining steps.
 
 The initial specification and checklist remain in [the build plan](plans/BUILD_PLAN.md) and [acceptance checklist](plans/ACCEPTANCE.md). Implementation decisions are recorded in [decisions](docs/decisions.md).
 

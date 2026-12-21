@@ -1,4 +1,4 @@
-// Selects the local or Supabase content store for the combined admin server.
+// Selects the local or Cloudflare D1/R2 content store for the combined admin server.
 import {
   createResearch,
   readAdminContent,
@@ -14,10 +14,10 @@ import {
   saveCloudProfile,
   trashCloudResearch,
   updateCloudResearch,
-} from '@/lib/supabase/cloud-store';
+} from '@/lib/cloud/cloud-store';
 import { runtimeSetting } from '@/lib/runtime-env';
 
-const cloud = () => runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase';
+const cloud = () => runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare';
 
 export async function adminContent() {
   return cloud() ? readCloudAdminContent() : readAdminContent();

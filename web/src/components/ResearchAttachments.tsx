@@ -5,13 +5,13 @@ import { getWorkbook } from '@/lib/admin/workbooks';
 import { WorkbookViewer } from './WorkbookViewer';
 import { SheetEmbed } from './SheetEmbed';
 import { sheetEmbed } from '@/lib/sheet-embed';
-import { visitorAssetUrl } from '@/lib/supabase/assets';
-import { getCloudWorkbook } from '@/lib/supabase/workbooks';
+import { visitorAssetUrl } from '@/lib/cloud/assets';
+import { getCloudWorkbook } from '@/lib/cloud/workbooks';
 import { runtimeSetting } from '@/lib/runtime-env';
 export async function ResearchAttachments({ attachments }: { attachments: Attachment[] }) {
   if (!attachments.length) return null;
   const localAdmin = runtimeSetting('PORTFOLIO_ADMIN') === '1';
-  const cloud = runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase';
+  const cloud = runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare';
   const previews = new Map(
     cloud
       ? await Promise.all(
@@ -24,12 +24,7 @@ export async function ResearchAttachments({ attachments }: { attachments: Attach
   return (
     <section className="research-attachments" aria-labelledby="sheets-heading" id="sheets">
       <div className="section-heading">
-        <div>
-          <span className="eyebrow">BEHIND THE RESEARCH</span>
-          <h2 id="sheets-heading">
-            Sheets &amp; <em>models.</em>
-          </h2>
-        </div>
+        <h2 id="sheets-heading">Sheets &amp; models</h2>
         <FileSpreadsheet size={28} aria-hidden="true" />
       </div>
       {attachments.map((attachment) => {
@@ -43,7 +38,7 @@ export async function ResearchAttachments({ attachments }: { attachments: Attach
                   <a
                     className="text-link"
                     href={
-                      runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase'
+                      runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare'
                         ? visitorAssetUrl(`/downloads/workbooks/${attachment.id}.xlsx`)
                         : localAdmin
                           ? `/media/workbooks/${attachment.id}/`
@@ -61,7 +56,6 @@ export async function ResearchAttachments({ attachments }: { attachments: Attach
           return (
             <div className="sheet-link-card" key={attachment.id}>
               <div>
-                <span className="eyebrow">GOOGLE SHEETS</span>
                 <h3>{attachment.label}</h3>
                 <p>Opens in Google Sheets. Access follows the owner’s sharing settings.</p>
               </div>
@@ -83,7 +77,10 @@ export async function ResearchAttachments({ attachments }: { attachments: Attach
               <FileSpreadsheet size={19} aria-hidden="true" />
               <span>
                 {attachment.label}
-                <small>Excel workbook · {workbook?.preview.sheets.length ?? 0} sheets</small>
+                <small>
+                  Excel workbook with {workbook?.preview.sheets.length ?? 0}{' '}
+                  {workbook?.preview.sheets.length === 1 ? 'sheet' : 'sheets'}
+                </small>
               </span>
               <span className="preview-prompt">View sheets</span>
             </summary>
@@ -94,7 +91,7 @@ export async function ResearchAttachments({ attachments }: { attachments: Attach
                     <a
                       className="text-link"
                       href={
-                        runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase'
+                        runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare'
                           ? visitorAssetUrl(`/downloads/workbooks/${attachment.id}.xlsx`)
                           : localAdmin
                             ? `/media/workbooks/${attachment.id}/`

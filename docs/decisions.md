@@ -55,3 +55,16 @@ The review fixed network failures leaving forms in Saving, unsaved navigation th
 Added Excel uploads parsed in a bounded worker using SheetJS 0.20.3 from its official distribution. Archive checks precede decompression, and previews are capped at 12 visible sheets, 200 rows, and 30 columns. Values are cached Excel values; formulas are shown as data and do not execute or recalculate. The original download can contain hidden sheets/rows. Google Sheets attachments are validated sharing links and open externally.
 
 Source workbooks stay inside src/content/workbooks. The export generator owns public/downloads/workbooks and includes only workbooks belonging to visible notes. Publishing in the editor changes source files; deployment remains a separate release step.
+
+## 21 December 2026: move cloud mode from Supabase to Cloudflare
+
+| Decision | Basis |
+| --- | --- |
+| Replace Supabase Postgres, Auth, and Storage with Cloudflare D1, Cloudflare Access, and R2 | Owner asked to migrate completely to Cloudflare; the Worker already ran there, and Supabase cloud mode was never cut over |
+| Authenticate cloud admins with Cloudflare Access email one-time codes instead of app passwords | Owner's choice. Removes cloud password, session, recovery, and email-change storage and the Resend dependency in cloud mode. The app still verifies the Access JWT and requires an active D1 slot, so a slot can be disabled without editing the Access policy. Local mode keeps its password sign-in |
+| Serve manual public downloads from an R2 custom domain | Owner's choice. Until the domain exists, the Worker serves the public bucket at `/media/files/` |
+| One D1 database and one pair of buckets | Owner's choice; there is a single preview environment, and production will share it |
+| Enforce visitor filtering in code | D1 has no row-level security; the reader drops unpublished notes and placeholder profiles, with unit tests |
+| Seed from local content, not Supabase | Supabase admin accounts were never bound, so the cloud copy could not have newer edits than `src/content/`; Supabase Storage was also timing out |
+| Run Cloudflare account changes through the Cloudflare MCP server via Codex | Owner's instruction; schema, seed, and uploads were applied and verified that way |
+

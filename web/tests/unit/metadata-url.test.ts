@@ -32,6 +32,14 @@ it('provides a valid conventional favicon asset', () => {
   const icon = readFileSync(path.resolve(process.cwd(), 'public/favicon.ico'));
   expect(icon.readUInt16LE(0)).toBe(0);
   expect(icon.readUInt16LE(2)).toBe(1);
-  expect(icon.readUInt16LE(4)).toBe(1);
-  expect(icon.readUInt32LE(14)).toBeGreaterThan(0);
+  const count = icon.readUInt16LE(4);
+  expect(count).toBeGreaterThanOrEqual(1);
+  // Each 16-byte directory entry must point at a non-empty image inside the file.
+  for (let index = 0; index < count; index += 1) {
+    const entry = 6 + index * 16;
+    const size = icon.readUInt32LE(entry + 8);
+    const offset = icon.readUInt32LE(entry + 12);
+    expect(size).toBeGreaterThan(0);
+    expect(offset + size).toBeLessThanOrEqual(icon.length);
+  }
 });

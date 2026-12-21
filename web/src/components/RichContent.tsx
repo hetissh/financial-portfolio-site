@@ -1,14 +1,14 @@
 // Renders validated rich text and article images as semantic HTML.
 import Image from 'next/image';
 import { articleImageId, safeRichLink, type RichNode } from '@/lib/rich-content';
-import { visitorAssetUrl } from '@/lib/supabase/assets';
+import { visitorAssetUrl } from '@/lib/cloud/assets';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 function ArticleImage({ node }: { node: RichNode }) {
   const attrs = node.attrs!,
     id = articleImageId(attrs.src)!;
   const src =
-    runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase'
+    runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare'
       ? visitorAssetUrl(String(attrs.src))
       : runtimeSetting('PORTFOLIO_ADMIN') === '1'
         ? `/media/images/${id}/`

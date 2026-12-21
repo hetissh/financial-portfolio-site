@@ -10,7 +10,7 @@ import path from 'node:path';
 
 export default defineConfig({
   define: {
-    'process.env.NEXT_PUBLIC_PORTFOLIO_DATA_SOURCE': JSON.stringify('supabase'),
+    'process.env.NEXT_PUBLIC_PORTFOLIO_DATA_SOURCE': JSON.stringify('cloudflare'),
   },
   plugins: [
     patchCssModules({ exportMode: 'default' }),

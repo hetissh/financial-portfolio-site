@@ -19,7 +19,7 @@ export function BackToTop() {
           window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
           return;
         }
-        // Drive the short scroll directly so WebKit can finish it across the sticky journey.
+        // Use a bounded scroll so repeated activation finishes consistently across browsers.
         const start = window.scrollY;
         const startedAt = performance.now();
         const duration = 520;

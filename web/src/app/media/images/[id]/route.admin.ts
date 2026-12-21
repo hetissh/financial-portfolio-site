@@ -4,7 +4,7 @@ import { adminContent } from '@/lib/admin/data-source';
 import { readCoverImage } from '@/lib/admin/images';
 import { loadPublicContent } from '@/lib/content';
 import { richImageIds } from '@/lib/rich-content';
-import { downloadPrivate } from '@/lib/supabase/storage';
+import { downloadPrivate } from '@/lib/cloud/storage';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -23,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!referenced) return new Response('Not found', { status: 404 });
   try {
     const bytes =
-      runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase'
+      runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare'
         ? await downloadPrivate(`images/${id}.webp`)
         : readCoverImage(id);
     if (!bytes) return new Response('Not found', { status: 404 });

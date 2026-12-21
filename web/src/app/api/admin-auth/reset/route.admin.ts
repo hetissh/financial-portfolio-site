@@ -2,9 +2,10 @@
 import { z } from 'zod';
 import { allowedAdminOrigin, cloudAdminEnabled, sameOrigin, smallJson } from '@/lib/admin/auth';
 import { AuthInputError, resetPassword } from '@/lib/admin/auth-store';
-import { cloudResetPassword } from '@/lib/supabase/admin-auth';
+import { accessManagesSignIn } from '@/lib/cloud/admins';
 
 export async function POST(request: Request) {
+  if (cloudAdminEnabled()) return accessManagesSignIn();
   if (!allowedAdminOrigin(request.headers.get('host'))) return new Response(null, { status: 404 });
   if (!sameOrigin(request))
     return Response.json({ message: 'Cross-origin request blocked.' }, { status: 403 });
@@ -20,8 +21,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   try {
-    if (cloudAdminEnabled()) await cloudResetPassword(parsed.data.token, parsed.data.password);
-    else resetPassword(parsed.data.token, parsed.data.password);
+    resetPassword(parsed.data.token, parsed.data.password);
     return Response.json(
       { message: 'Password reset. Sign in with your new password.' },
       { headers: { 'Cache-Control': 'no-store' } },

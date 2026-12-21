@@ -81,7 +81,7 @@ for (const method of ['pointer', 'keyboard', 'buttons'] as const) {
         .poll(() => arrangement(page))
         .toEqual([original[1], original[0], ...original.slice(2)]);
       await page.goto('/research/');
-      await expect(page.locator('.research-grid .research-card h3').first()).not.toContainText(
+      await expect(page.locator('.research-grid .research-card h2').first()).not.toContainText(
         title,
       );
       const links = await page
@@ -95,7 +95,9 @@ for (const method of ['pointer', 'keyboard', 'buttons'] as const) {
         'FIELD NOTES / 02',
       );
       await page.goto(firstHref!);
-      await expect(page.locator('main > .research-art .art-corner')).toHaveText('FIELD NOTES / 01');
+      await expect(page.locator('.article-cover .research-art .art-corner')).toHaveText(
+        'FIELD NOTES / 01',
+      );
       await page.goto('/');
       await expect(page.locator('.research-rail .art-corner').first()).toHaveText(
         'FIELD NOTES / 01',
@@ -251,11 +253,15 @@ test('a manual note number persists across design choices, and clearing it retur
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Reset edits', exact: true }).click();
     await page.getByRole('link', { name: /^Preview(?: last saved version)?$/ }).click();
-    await expect(page.locator('main > .research-art .art-corner')).toHaveText('FIELD NOTES / 24');
+    await expect(page.locator('.article-cover .research-art .art-corner')).toHaveText(
+      'FIELD NOTES / 24',
+    );
     await page.getByRole('link', { name: 'Open public page', exact: true }).click();
     await expect(page).toHaveURL(/\/research\/the-assumptions-underneath\/$/);
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 127)');
-    await expect(page.locator('main > .research-art .art-corner')).toHaveText('FIELD NOTES / 24');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(247, 248, 251)');
+    await expect(page.locator('.article-cover .research-art .art-corner')).toHaveText(
+      'FIELD NOTES / 24',
+    );
     await page.goto('/admin/research/note-02/');
     await field.fill('');
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();

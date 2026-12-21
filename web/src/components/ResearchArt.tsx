@@ -28,7 +28,7 @@ export function ResearchArt({
   if (cover) return <WordResearchArt cover={cover} large={large} number={number} />;
   return (
     <div
-      className={`research-art art-${theme} ${large ? 'art-large' : ''}`}
+      className={`research-art art-fallback art-${theme} ${large ? 'art-large' : ''}`}
       aria-hidden="true"
       data-note-number={number}
     >

@@ -3,8 +3,8 @@ import { adminFromRequestAsync } from '@/lib/admin/auth';
 import { adminContent } from '@/lib/admin/data-source';
 import { getWorkbook, readWorkbookFile } from '@/lib/admin/workbooks';
 import { loadPublicContent } from '@/lib/content';
-import { getCloudWorkbook } from '@/lib/supabase/workbooks';
-import { downloadPrivate } from '@/lib/supabase/storage';
+import { getCloudWorkbook } from '@/lib/cloud/workbooks';
+import { downloadPrivate } from '@/lib/cloud/storage';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     )
   )
     return new Response('Not found', { status: 404 });
-  const cloud = runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'supabase';
+  const cloud = runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare';
   const workbook = cloud ? await getCloudWorkbook(id) : getWorkbook(id);
   if (!workbook) return new Response('Not found', { status: 404 });
   const bytes = cloud ? await downloadPrivate(`workbooks/${id}.xlsx`) : readWorkbookFile(id);

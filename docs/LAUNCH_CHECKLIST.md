@@ -1,6 +1,6 @@
 # Remaining work for an end-to-end launch
 
-Repository audit updated: 20 October 2026. The responsive public site, local admin, rich writing, images/covers, spreadsheet attachments, and résumé/certification workflow are implemented. The combined Cloudflare Workers adapter and a GitHub Actions preview deployment job are now configured; the job requires GitHub environment credentials and has not deployed from CI yet. The worktree includes pre-existing private profile edits and uploaded PDFs that remain uncommitted. This checklist separates a static public release from the requested combined Supabase site and admin release.
+Repository audit updated: 21 December 2026. The responsive public site, local admin, rich writing, images/covers, spreadsheet attachments, and résumé/certification workflow are implemented. The combined Cloudflare Workers adapter and a GitHub Actions preview deployment job are now configured; the job requires GitHub environment credentials and has not deployed from CI yet. The worktree includes pre-existing private profile edits and uploaded PDFs that remain uncommitted. This checklist separates a static public release from the requested combined Supabase site and admin release.
 
 ## Required for the current static-site release
 
@@ -16,12 +16,12 @@ Repository audit updated: 20 October 2026. The responsive public site, local adm
 
 The profile gate passes, but no research note currently exists and production release requires reviewed published research. A real HTTPS `SITE_URL` remains a technical blocker; source control, deployment and live checks remain open.
 
-## Required for the requested combined Supabase site and admin
+## Required for the requested combined Cloudflare site and admin
 
 | Work | Current evidence | Completion condition |
 | --- | --- | --- |
-| Apply cloud schema and import content | All four migrations are recorded as applied to the linked Supabase project. The profile and five media objects imported successfully on 20 October; there were zero research notes. The five portfolio tables are visible in the SQL Editor. | Verify the imported profile and Storage objects through the API, then continue with hosted admin identity and preview checks. |
-| Establish hosted admin identity and recovery | The fixed account slots and remote tables are ready; Auth users have not yet been bound. `RESEND_FROM_EMAIL` is not configured for delivery. | Create the two Supabase Auth users matching `ADMIN_ONE_EMAIL` and `ADMIN_TWO_EMAIL`, run the binding dry run, then apply the binding. Configure verified mail delivery and test sign-in, reset, email change, disabling and session revocation on a protected hosted preview. |
+| Apply cloud schema and import content | Done 21 December 2026: `web/cloudflare/migrations/0001_init.sql` is applied to D1 `financial-portfolio-site-db`; one profile, three sample notes and eleven private R2 objects were loaded from local content and checksum-verified. | Re-run `npm run cloudflare:export` and load only new content if local edits are made before cutover. |
+| Establish hosted admin identity | 22 December 2026: `anithababu.com` was added to Cloudflare (Free plan) and is active on Cloudflare name servers set at the Hostinger registrar, with DNSSEC off. The self-hosted Access application `Financial portfolio admin` covers `anithababu.com/admin`, allows only the two admin emails through One-time PIN and uses a 12-hour session. Both D1 admin slots now have their emails bound. The domain is not yet attached to the Worker, and `ACCESS_AUD`, `SITE_URL` and `ADMIN_ORIGIN` are not yet set for the new Worker. Cloud mode has no passwords or recovery email. | Add the domain, create the Access application for `/admin`, set `ACCESS_AUD`, bind both admin emails, then test sign-in, disabled access and sign-out on the hosted preview. |
 | Deploy one server for public and admin | The Vinext Cloudflare Worker adapter builds locally and the preview deployment workflow is configured, but no hosted Worker smoke test or production domain has been verified. `web/vercel.json` remains the static export configuration. | Configure the GitHub deployment environment and Cloudflare runtime secrets, deploy the Worker preview, and verify public and protected admin routes plus uploads and PDF visibility. Select the production domain after preview verification. |
 | Rehearse cutover and rollback | No live migration, hosted browser journey, domain switch or rollback exercise has been completed. | Freeze local edits for the final import, test the hosted preview, retain a known-good artifact and demonstrate rollback before switching visitors. |
 

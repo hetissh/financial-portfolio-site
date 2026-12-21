@@ -46,6 +46,8 @@ test('saved contact links and certifications appear on the public site', async (
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByRole('status')).toContainText('Profile saved');
   await page.goto('/');
+  const menu = page.locator('.mobile-nav summary');
+  if (await menu.isVisible()) await menu.click();
   await expect(page.getByRole('link', { name: 'Contact', exact: true })).toBeVisible();
   await expect(page.locator('#contact')).toContainText('Portfolio network');
   await expect(page.locator('#credentials')).toContainText('Financial Modelling');
