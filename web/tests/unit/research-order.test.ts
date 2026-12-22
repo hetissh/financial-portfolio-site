@@ -70,36 +70,30 @@ describe('note numbers and notebook ordering', () => {
     expect(sortResearch([...records, sample('new')], order).at(-1)?.id).toBe('new');
     expect(records[0].id).toBe('a');
   });
-  it('prints the supplied note number on every cover type, independently of theme or variation', () => {
+  it('tags every cover type with the supplied note number, and never prints text on the art', () => {
     const covers = [
       undefined,
       { word: 'Growth', color: '#123456', variation: 23 },
       { type: 'theme', preset: 'forest', word: 'Growth', color: '#123456', variation: 0 },
       { type: 'hero', hero: 'jigsaw', word: 'Growth', color: '#123456', variation: 0 },
+      { type: 'scene', scene: 'books' },
       {
         type: 'image',
         imageId: '12345678-1234-4234-8234-123456789012',
         crop: { x: 0.5, y: 0.5, zoom: 1 },
-        word: 'Growth',
-        color: '#123456',
-        variation: 0,
+        dither: { enabled: true },
       },
     ];
     for (const cover of covers) {
       const parsed = researchSchema.parse({ ...base, cover });
-      const html = renderToStaticMarkup(
-        createElement(ResearchArt, {
-          theme: 'clay',
-          cover: parsed.cover,
-          number: '07',
-          large: true,
-        }),
-      );
-      expect(html).toContain('FIELD NOTES / 07');
-      expect(html).toContain('data-note-number="07"');
-      for (const label of ['PATTERNS', 'ARTWORK', 'FIELD NOTES / IMAGE', 'FIELD NOTES / 24'])
-        expect(html).not.toContain(label);
-      if (cover) expect(html).toContain('data-cover-word="Growth"');
+      for (const surface of ['card', 'band'] as const) {
+        const html = renderToStaticMarkup(
+          createElement(ResearchArt, { cover: parsed.cover, number: '07', surface }),
+        );
+        expect(html).toContain('data-note-number="07"');
+        for (const label of ['FIELD NOTES', 'PATTERNS', 'ARTWORK', 'Growth'])
+          expect(html).not.toContain(label);
+      }
     }
   });
 });

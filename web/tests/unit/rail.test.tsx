@@ -1,23 +1,28 @@
-// Checks accessible research-rail markup for empty and populated states.
+// Checks that the selected-research rail is a readable list with no arrow controls.
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ResearchRail } from '../../src/components/ResearchRail';
-describe('rail progressive enhancement', () => {
-  it.each([0, 1])('omits arrow controls for %i items', (count) => {
+describe('selected research rail', () => {
+  it.each([0, 1, 4])('renders %i items as a labelled list without buttons', (count) => {
     const html = renderToStaticMarkup(
-      <ResearchRail count={count}>{count ? <li>Only note</li> : null}</ResearchRail>,
+      <ResearchRail count={count}>
+        {Array.from({ length: count }, (_, index) => (
+          <li key={index}>Note {index + 1}</li>
+        ))}
+      </ResearchRail>,
     );
+    expect(html).toContain('<ul id="research-rail" class="research-rail"');
+    expect(html).toContain('aria-label="Selected research"');
     expect(html).not.toContain('<button');
+    if (count) expect(html).toContain(`Note ${count}`);
   });
-  it('renders the readable list before JavaScript, with controls initially hidden', () => {
+  it('marks hydration only in the browser', () => {
     const html = renderToStaticMarkup(
       <ResearchRail count={2}>
         <li>First note</li>
         <li>Second note</li>
       </ResearchRail>,
     );
-    expect(html).toContain('First note');
-    expect(html).toContain('Second note');
-    expect(html).not.toContain('<button');
+    expect(html).not.toContain('data-ready');
   });
 });

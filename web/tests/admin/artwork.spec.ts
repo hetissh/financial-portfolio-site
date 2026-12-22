@@ -1,67 +1,38 @@
-// Checks artwork selection, generated covers, crops, and saved previews.
+// Checks scene selection, new-note suggestions, image crops, the dither controls and saved previews.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import sharp from 'sharp';
 
-test('fixed artwork defaults, live customisation, patterns, save and reset', async ({ page }) => {
+test('scene picker, no cover, save and reset', async ({ page }) => {
   await page.goto('/admin/research/note-02/');
   const preview = page.locator('aside .research-art');
-  await page.getByRole('button', { name: 'Theme artwork', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Choose .* artwork/ })).toHaveCount(13);
-  await page.getByRole('button', { name: 'Choose Orbits artwork', exact: true }).click();
-  await expect(page.getByLabel('Cover word', { exact: true })).toHaveValue('Orbits');
-  const geometry = await preview.locator('svg').innerHTML();
-  await page.getByLabel('Cover word', { exact: true }).fill('Energy');
-  await page.getByLabel('Cover colour', { exact: true }).fill('#123456');
-  await expect(preview).toHaveAttribute('data-cover-word', 'Energy');
-  await expect(preview).toHaveCSS('background-color', 'rgb(18, 52, 86)');
-  expect(await preview.locator('svg').innerHTML()).toBe(geometry);
+  const scenes = page.getByRole('button', { name: 'One-bit scenes', exact: true });
+  await scenes.click();
+  await expect(scenes).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /Choose .* scene/ })).toHaveCount(9);
+  // Choose a different scene even if another browser project saved this fixture.
+  const useCoins = (await preview.getAttribute('data-cover-scene')) === 'books';
+  const scene = useCoins ? 'coins' : 'books';
+  const sceneButton = page.getByRole('button', {
+    name: useCoins ? 'Choose Coins scene' : 'Choose Books scene',
+    exact: true,
+  });
+  await sceneButton.click();
+  await expect(sceneButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(preview).toHaveAttribute('data-cover-scene', scene);
+  // Scenes are pixel art: the card preview draws the 180x112 bitmap at a whole-number scale.
+  const width = await preview.locator('img').evaluate((el: HTMLImageElement) => el.clientWidth);
+  expect([180, 360]).toContain(width);
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.reload();
-  await expect(preview).toHaveAttribute('data-cover-preset', 'orbits');
-  await expect(page.getByLabel('Cover word', { exact: true })).toHaveValue('Energy');
-  await page.getByRole('button', { name: 'Hero Patterns', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Choose .* pattern/ })).toHaveCount(87);
-  await page.getByLabel('Find a pattern').fill('wallpaper');
-  await expect(
-    page.getByRole('button', { name: 'Choose Wallpaper pattern', exact: true }),
-  ).toBeVisible();
-  await page.getByLabel('Find a pattern').fill('hexagon');
-  await page
-    .getByRole('button', { name: /Choose .* pattern/ })
-    .first()
-    .click();
-  await expect(preview).toHaveAttribute('data-cover-type', 'hero');
-  await expect(page.getByLabel('Foreground colour', { exact: true })).toHaveValue('#000000');
-  await expect(page.getByLabel('Foreground opacity', { exact: true })).toHaveValue('0.4');
-  await page.getByLabel('Cover word', { exact: true }).fill('Banking');
-  await page.getByLabel('Foreground colour', { exact: true }).fill('#7141a6');
-  await page.getByLabel('Background colour', { exact: true }).fill('#e4daef');
-  await page.getByLabel('Foreground opacity', { exact: true }).fill('0.73');
-  await expect(preview.locator('.hero-pattern-layer')).toHaveCSS('opacity', '0.73');
-  await expect(preview.locator('.hero-pattern-layer')).toHaveAttribute(
-    'data-pattern-foreground',
-    '#7141a6',
-  );
-  await expect(preview).toHaveAttribute('data-cover-word', 'Banking');
-  const bg = await preview
-    .locator('.hero-pattern-layer')
-    .evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(bg).toContain('data:image/svg+xml');
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Saved to');
-  await page.reload();
-  await expect(preview).toHaveAttribute('data-cover-type', 'hero');
-  await expect(page.getByLabel('Background colour', { exact: true })).toHaveValue('#e4daef');
-  await expect(page.getByLabel('Foreground colour', { exact: true })).toHaveValue('#7141a6');
-  await expect(page.getByLabel('Foreground opacity', { exact: true })).toHaveValue('0.73');
-  await page.getByRole('button', { name: 'Theme artwork', exact: true }).click();
-  await page.getByRole('button', { name: 'Choose Foundations artwork', exact: true }).click();
+  await expect(preview).toHaveAttribute('data-cover-scene', scene);
+  await page.getByRole('button', { name: 'Remove cover', exact: true }).click();
+  await expect(preview).toHaveClass(/art-fallback/);
+  await expect(preview.locator('.art-number')).toBeVisible();
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Reset edits', exact: true }).click();
-  await expect(preview).toHaveAttribute('data-cover-type', 'hero');
-  await expect(preview.locator('.hero-pattern-layer')).toHaveCSS('opacity', '0.73');
+  await expect(preview).toHaveAttribute('data-cover-scene', scene);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
@@ -75,19 +46,30 @@ test('fixed artwork defaults, live customisation, patterns, save and reset', asy
         .analyze()
     ).violations,
   ).toEqual([]);
+  await page.goto('/research/');
+  await expect(
+    page.locator('.card-link[href="/research/the-assumptions-underneath/"] .research-art'),
+  ).toHaveAttribute('data-cover-scene', scene);
+  // Scenes appear on cards only; the note band keeps the shared banner.
   await page.goto('/research/the-assumptions-underneath/');
-  await expect(page.locator('.article-cover .research-art')).toHaveAttribute(
-    'data-cover-word',
-    'Banking',
-  );
-  await expect(page.locator('main .hero-pattern-layer')).toHaveCSS('opacity', '0.73');
-  await expect(page.locator('main .hero-pattern-layer')).toHaveAttribute(
-    'data-pattern-foreground',
-    '#7141a6',
-  );
+  await expect(page.locator('.article-cover .research-art')).toHaveClass(/art-banner/);
 });
 
-test('import, crop, customise, re-crop, cancel, failure recovery and persist images', async ({
+test('new notes start with the scene suggested by their category', async ({ page }) => {
+  await page.goto('/admin/research/new/');
+  const preview = page.locator('#artwork-customize .research-art');
+  await expect(preview).toHaveAttribute('data-cover-type', 'scene');
+  await page.getByLabel('Category', { exact: true }).fill('Banking');
+  await expect(preview).toHaveAttribute('data-cover-scene', 'bank');
+  await expect(page.getByRole('button', { name: 'Choose Bank scene', exact: true })).toContainText(
+    'Suggested for Banking',
+  );
+  await page.getByRole('button', { name: 'Choose Coins scene', exact: true }).click();
+  await page.getByLabel('Category', { exact: true }).fill('Valuation');
+  await expect(preview).toHaveAttribute('data-cover-scene', 'coins');
+});
+
+test('import, crop, dither, re-crop, cancel, failure recovery and persist images', async ({
   page,
   request,
 }, info) => {
@@ -95,9 +77,9 @@ test('import, crop, customise, re-crop, cancel, failure recovery and persist ima
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/admin/research/note-03/');
   const preview = page.locator('aside .research-art');
-  await page.getByRole('button', { name: 'Theme artwork', exact: true }).click();
-  await page.getByRole('button', { name: 'Choose Foundations artwork', exact: true }).click();
-  await page.getByRole('button', { name: 'Import image', exact: true }).click();
+  await page.getByRole('button', { name: 'One-bit scenes', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose Balance scene', exact: true }).click();
+  await page.getByRole('button', { name: 'Upload image', exact: true }).click();
   const bytes = await sharp({
     create: { width: 1000, height: 800, channels: 3, background: '#468a79' },
   })
@@ -135,16 +117,28 @@ test('import, crop, customise, re-crop, cancel, failure recovery and persist ima
   await dialog.getByRole('button', { name: 'Use this crop', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(preview).toHaveAttribute('data-cover-type', 'image');
-  await expect(page.getByLabel('Cover word', { exact: true })).toHaveValue('Image');
+  await expect(preview).toHaveAttribute('data-dither', 'off');
   await expect(preview.locator('img')).toHaveJSProperty('naturalWidth', 497);
   const firstId = await preview.getAttribute('data-cover-image');
-  await page.getByLabel('Cover word', { exact: true }).fill('Markets');
-  await page.getByLabel('Cover colour', { exact: true }).fill('#f7ecd5');
+  // The dither is off for a new image; turning it on paints the canvas over the image.
+  const brightness = page.getByLabel('Brightness', { exact: true });
+  await expect(brightness).toBeDisabled();
+  await page.getByLabel('Show this image in ink and paper').check();
+  await expect(preview).toHaveAttribute('data-dither', 'on');
+  await expect(preview.locator('canvas.cover-dither')).toHaveAttribute('data-ready', '');
+  await brightness.fill('25');
+  await page.getByLabel('Contrast', { exact: true }).fill('-40');
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.reload();
   await expect(preview).toHaveAttribute('data-cover-image', firstId!);
-  await expect(page.getByLabel('Cover word', { exact: true })).toHaveValue('Markets');
+  await expect(preview).toHaveAttribute('data-dither', 'on');
+  await expect(brightness).toHaveValue('25');
+  await expect(page.getByLabel('Contrast', { exact: true })).toHaveValue('-40');
+  await page.getByRole('button', { name: 'Reset levels', exact: true }).click();
+  await expect(brightness).toHaveValue('0');
+  await page.getByLabel('Show this image in ink and paper').uncheck();
+  await expect(preview).toHaveAttribute('data-dither', 'off');
   await page.getByRole('button', { name: 'Adjust image crop', exact: true }).click();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Crop zoom')).toHaveValue('2.01');
@@ -173,7 +167,7 @@ test('import, crop, customise, re-crop, cancel, failure recovery and persist ima
   );
   await expect(page.locator('.article-page .cover-image')).toHaveJSProperty('naturalWidth', 497);
   await page.goto(editURL);
-  await page.getByRole('button', { name: 'Import image', exact: true }).click();
+  await page.getByRole('button', { name: 'Upload image', exact: true }).click();
   await page.getByLabel('Import cover image').setInputFiles({
     name: 'Unsafe.svg',
     mimeType: 'image/svg+xml',

@@ -1,6 +1,7 @@
 // Implements validated, versioned admin content operations against D1 and private R2 storage.
 import { z } from 'zod';
 import {
+  legacyCoverIds,
   parseResearch,
   profileSchema,
   researchSchema,
@@ -15,6 +16,7 @@ import {
   RecordNotFoundError,
   VersionConflictError,
   recordVersion,
+  numberLegacyCovers,
   type AdminResearch,
 } from '@/lib/admin/store';
 import { isManagedResume } from '@/lib/admin/resumes';
@@ -66,20 +68,24 @@ const orderIds = (order: OrderRow | null) =>
 export async function readCloudAdminContent() {
   const saved = await rows();
   const profile = profileSchema.parse(jsonColumn(saved.profile.body));
-  const research = parseResearch(saved.research.map((item) => jsonColumn(item.body)));
+  const stored = saved.research.map((item) => jsonColumn(item.body));
+  const research = parseResearch(stored);
   const order = orderIds(saved.order);
   return {
     profile,
     profileVersion: recordVersion(profile),
     orderVersion: collectionVersion(research, order),
-    research: sortResearch(
-      research.map((item) => ({
-        ...item,
-        file: `${item.slug}.json`,
-        version: recordVersion(item),
-      })),
-      order,
-    ) as AdminResearch[],
+    research: numberLegacyCovers(
+      sortResearch(
+        research.map((item) => ({
+          ...item,
+          file: `${item.slug}.json`,
+          version: recordVersion(item),
+        })),
+        order,
+      ) as AdminResearch[],
+      legacyCoverIds(stored),
+    ),
   };
 }
 

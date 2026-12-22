@@ -789,3 +789,40 @@ Checks passed: the Worker build (no browser asset references `cloudflare:workers
 The resolver added above matched only the literal `@/lib/runtime-env` specifier, but the `@/` path alias rewrites it to a file path before plugin resolvers run. Server bundles therefore fell back to the Node `runtime-env.ts`, which has no Worker bindings, and every page failed with "DB binding is required for cloud mode." from the 21:02 UTC deploy until a fix was deployed. Worker logs had been switched off by that deploy, so the failure surfaced only when logging was re-enabled at 21:57 UTC. The earlier check (that some server file referenced `cloudflare:workers`) did not prove the binding helper used it.
 
 The resolver now resolves the import first and swaps the module only when it resolves to `src/lib/runtime-env.ts`, which also covers the relative import in `content.ts`. Checks passed: the Worker build, in which the binding helper imports `env` from `cloudflare:workers`, no server file contains the Node fallback and no browser asset references `cloudflare:workers`; a local run of the built Worker produced no binding errors (it failed only on its empty local database); formatting and purpose-comment checks, lint, both type checks and all 139 unit tests. Preventive follow-ups: declare Worker logging in deploy configuration so deploys do not switch it off, and add a deploy smoke check that requests `/` and fails the job on a 5xx.
+
+## CR: One-bit Working Papers redesign — 22 December 2026
+
+Refreshed `showcase-formatting`, `showcase-images` and `showcase-workflow`
+with the new archive, article, artwork, model and résumé checks. The formatting
+and workflow notes use built-in scenes. The images note uses the existing
+managed chart illustration as an image cover with dither enabled. The three
+reserved IDs remain `sample`. A working-tree review found changes to these
+three research records only under `web/src/content/`. The profile, personal
+research and uploaded assets were preserved.
+
+- Content validation passed for all three sample notes. Formatting, source
+  comments, lint, public and admin type checks, and all 187 unit tests passed.
+- The static preview and Cloudflare Worker builds passed. The public preview
+  exports the three notes and their managed images.
+- Compared the rebuilt home, archive, article and 404 with the supplied boards
+  at 390 and 1440 pixels. The preview uses the saved sample titles, categories
+  and artwork. The article retains the sample disclaimer.
+- The social preview generator now uses the same blue badge as the default
+  favicon. The design export supplied the armillary, one-bit scene artwork and
+  dithered painting sprites. Their source details are recorded in
+  `web/THIRD_PARTY_NOTICES.md` where known.
+- The final static browser run passed 109 tests with 16 skips across Chromium,
+  Firefox, WebKit, mobile Chromium and mobile WebKit. All three notes loaded in
+  every project and passed axe checks and layout checks at 320, 390 and 1440
+  pixels. The dither checks covered the painted canvas and the fallback without
+  JavaScript. Provider-embed checks that require saved hosted attachments were
+  skipped in this preview.
+- The final admin browser run passed 107 tests with 4 browser-specific skips
+  across Chromium, Firefox and mobile WebKit. It verified scene selection,
+  uploaded cover crops and dither controls, note numbering, editable résumé
+  upload dates and their public display, and hosted spreadsheet workflows with
+  test fixtures. The profile editor now opts out of form autocomplete, matching
+  the research editor. The Firefox profile flow completed without the
+  hydration warning seen in the earlier run.
+- Verification used local and isolated test content. The hosted Worker and its
+  production data were outside this verification run.

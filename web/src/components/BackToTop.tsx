@@ -1,6 +1,5 @@
 // Returns readers to the page top while restoring useful keyboard focus.
 'use client';
-import { ArrowUp } from 'lucide-react';
 export function BackToTop() {
   return (
     <a
@@ -33,7 +32,7 @@ export function BackToTop() {
         window.requestAnimationFrame(move);
       }}
     >
-      Back to top <ArrowUp size={16} aria-hidden="true" />
+      Back to top
     </a>
   );
 }

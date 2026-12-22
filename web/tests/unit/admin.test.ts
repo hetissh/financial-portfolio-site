@@ -70,6 +70,7 @@ describe('admin form conversion', () => {
     draft.resume = '/downloads/resume.pdf';
     draft.resumeVisible = true;
     draft.resumeLabel = 'Read my CV';
+    draft.resumeUpdatedAt = '2026-03-04';
     draft.certifications.push({
       key: 1,
       name: 'Market Analysis',
@@ -82,7 +83,11 @@ describe('admin form conversion', () => {
       visible: true,
     });
     const saved = profileSchema.parse(draftToProfile(draft));
+    expect(saved.resumeUpdatedAt).toBe('2026-03-04');
     expect(profileSchema.parse(draftToProfile(profileToDraft(saved)))).toEqual(saved);
+    // The date belongs to the file, so removing the résumé drops it too.
+    draft.resume = '';
+    expect(draftToProfile(draft).resumeUpdatedAt).toBeUndefined();
   });
   it('saves editable card and research copy while retaining old profiles', () => {
     expect(profileJourney(profile).title).toBe(profile.displayName);

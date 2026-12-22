@@ -157,9 +157,9 @@ test('an uploaded workbook can use a native embed and revert to its local previe
     await save(page);
     await page.getByRole('link', { name: 'Preview', exact: true }).click();
     await expect(page.locator('.sheet-embed')).toHaveCount(1);
-    await expect(page.locator('.workbook-card')).toHaveCount(0);
+    await expect(page.locator('.workbook-window')).toHaveCount(0);
     const href = await page
-      .getByRole('link', { name: 'Download uploaded Excel', exact: true })
+      .getByRole('link', { name: 'Download workbook', exact: true })
       .getAttribute('href');
     expect((await (await request.get(href!)).body()).equals(originalBytes)).toBe(true);
     await page.goto('/admin/research/note-01/');
@@ -167,8 +167,7 @@ test('an uploaded workbook can use a native embed and revert to its local previe
     await save(page);
     await page.getByRole('link', { name: 'Preview', exact: true }).click();
     await expect(page.locator('iframe')).toHaveCount(0);
-    await page.locator('.workbook-card summary').click();
-    await expect(page.getByRole('cell', { name: 'Revenue', exact: true })).toBeVisible();
+    await expect(page.getByRole('rowheader', { name: 'Revenue', exact: true })).toBeVisible();
   } finally {
     fs.writeFileSync(file, before);
   }

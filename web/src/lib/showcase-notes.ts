@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { parseResearch, researchSchema, type Research } from './content-schema';
-import { heroPatterns } from './artwork';
 import type { RichNode, RichMark } from './rich-content';
 
 export const showcaseSlugs = [
@@ -16,7 +15,8 @@ export const showcaseImageIds = [
   '90f3fe01-a1b2-4c33-8d44-e55500000001',
   '90f3fe01-a1b2-4c33-8d44-e55500000002',
 ] as const;
-const currentChange = 'Revamp the public portfolio in the Working Papers style.';
+const currentChange =
+  'Refresh Working Papers with one-bit artwork, revised page layouts and interactive model tabs.';
 const text = (value: string, marks?: RichMark[]): RichNode => ({
   type: 'text',
   text: value,
@@ -92,7 +92,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'Overview keeps the blue grid visible, shows real published, draft and release counts, and lists compact research rows with usable order, edit and preview controls. Sample notes stay labelled as examples.',
       ),
       item(
-        'In Overview, the Evidence in pictures pattern thumbnail shows repeated puzzle pieces at compact size rather than a cropped fragment. Its full research cover keeps the saved pattern appearance.',
+        'Compare the Evidence in pictures dithered cover in Overview, the research archive and the article. The same crop and tone settings should carry through.',
       ),
       item(
         'Check the cool paper background, navy headings, cobalt links, ruled margins and one-bit illustrations on home, the research index, a note and a missing page.',
@@ -140,13 +140,13 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'After an operator updates both private admin accounts, sign in with each updated email and password. Earlier sessions and pending recovery links should no longer grant access. Keep real credentials out of sample notes and test fixtures.',
       ),
       item(
-        'The header badge, admin Logo option and browser tab icon show the blackletter A⁽ⁿ⁾ mark by default: navy, no badge, crisp on high-density screens, with no tile behind the tab icon. In Profile, choose Monogram under Logo, save, then reload a public page: both should show your initials; choose the A⁽ⁿ⁾ mark again to restore it. Rebuild the static preview to check its icon too.',
+        'The header badge, admin Logo option and browser tab icon show the blackletter A⁽ⁿ⁾ mark by default: on a blue badge, crisp on high-density screens. In Profile, choose Monogram under Logo, save, then reload a public page: both should show your initials; choose the A⁽ⁿ⁾ mark again to restore it. Rebuild the static preview to check its icon too.',
       ),
       item(
         'Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin home hero preview updates before saving; after saving, reload home to see the title in the header and hero heading, the role and description beneath it, and the two research lines under Selected research.',
       ),
       item(
-        'On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the separate example model, choose a discount rate and select Recalculate. The formula and present value should update together, including with reduced motion enabled.',
+        'On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the example model, select Inputs and change the discount rate. Compare all three rates on Sensitivity, then return to DCF and check that the formula and present value reflect your selection. Recalculate replays the animation when motion is allowed.',
       ),
       item(
         'In the archive, filter by category, search by title, try Cards and List, and clear a search with no matches. In a note, use In this note to jump to the question, a body section and any attached sheets. On a phone, open its disclosure first.',
@@ -180,7 +180,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
       summary:
         'A living example of bold and italic text, subheadings, visible bullets and nested numbered or lettered points.',
       theme: 'forest',
-      cover: { type: 'theme', preset: 'forest', word: 'Clarity', color: '#dbe3d5', variation: 0 },
+      cover: { type: 'scene', scene: 'books' },
       question: 'How can a note make its structure easy to follow?',
       sections: [
         section(
@@ -275,13 +275,10 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'Centered landscape and portrait images at every available width, with descriptions, captions and text on either side.',
       theme: 'blue',
       cover: {
-        type: 'hero',
-        hero: heroPatterns[0].id,
-        word: 'Evidence',
-        color: '#dce3e6',
-        foregroundColor: '#365553',
-        foregroundOpacity: 0.35,
-        variation: 0,
+        type: 'image',
+        imageId: showcaseImageIds[0],
+        crop: { x: 0.5, y: 0.5, zoom: 1 },
+        dither: { enabled: true, brightness: 0, contrast: 0 },
       },
       question: 'Can images support the story without interrupting the reading order?',
       sections: [
@@ -337,19 +334,21 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
             item(
               'Import a file as well as pasting it. Unsupported or oversized images should show a useful error.',
             ),
-            item('Theme artwork keeps its default word and colour, both editable after selection.'),
             item(
-              'Browse all Hero Patterns and change the foreground colour, background colour and opacity.',
+              'Choose one of the nine scenes, save and reload. The scene appears on the card and the shared banner appears under the article title.',
+            ),
+            item(
+              'For an upload or an Unsplash image, toggle the one-bit effect and change brightness and contrast. Save and check the card, article banner and grayscale fallback with JavaScript disabled.',
             ),
             item('Import a cover image and adjust its crop. Article image originals stay private.'),
             item(
               'When hosted media is enabled, only published image crops and downloads should be public; originals and draft media stay private.',
             ),
             item(
-              'The navy admin controls must not recolour theme artwork, Hero Patterns, imported images or the saved article preview.',
+              'Check that the preview keeps the saved crop and dither settings when switching between artwork tabs.',
             ),
             item(
-              'Every cover type shows FIELD NOTES followed by the automatic note number. Cover types are not printed as labels.',
+              'Remove the cover and verify that the card shows the numbered tile and the article shows the shared banner.',
             ),
             item(
               'Enter a Note number override, save and reload; clear it to return to automatic numbering. Changing designs, crops and variations must keep that choice.',
@@ -367,7 +366,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
       summary:
         'A repeatable checklist for profile editing, contact links, research saves, sheets and responsive navigation.',
       theme: 'clay',
-      cover: { type: 'theme', preset: 'clay', word: 'Review', color: '#eee0ce', variation: 0 },
+      cover: { type: 'scene', scene: 'hourglass' },
       question: 'Does the whole journey work from editing a note to contacting its author?',
       sections: [
         section(
@@ -383,7 +382,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
               'Add an HTTPS or mailto contact link, save, and check the compact public contact area after the research. Invalid and credential-bearing URLs should be rejected.',
             ),
             item(
-              'Upload a PDF résumé, set its link label and visibility, save, then open it from the home-page credentials section above Certifications. Reject a non-PDF or file over 5 MB; hiding or removing the link should remove it from the public home page.',
+              'Upload a PDF résumé, check its updated date, then edit the date, link label and visibility, save, then open it from the home-page credentials section above Certifications. Reject a non-PDF or file over 5 MB; hiding or removing the link should remove it from the public home page.',
             ),
             item(
               'Add, reorder and hide certifications. Visible entries show the name, issuer, issue date and optional verification link; invalid dates and URLs should block saving.',

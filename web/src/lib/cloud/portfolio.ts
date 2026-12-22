@@ -1,12 +1,14 @@
 // Validates D1 rows before they enter the public portfolio renderer.
 import {
+  legacyCoverIds,
   parseResearch,
   profileSchema,
+  suggestLegacyCovers,
   visibleResearch,
   type Profile,
   type Research,
 } from '../content-schema';
-import { researchOrderSchema } from '../research-order';
+import { noteNumber, researchOrderSchema } from '../research-order';
 
 export type ProfileRow = { id: number; body: unknown; version: number };
 export type ResearchRow = {
@@ -33,7 +35,8 @@ export function parsePublicPortfolio(
   if (profile.isPlaceholder) throw new Error('Public profile is not approved.');
   // D1 has no row-level security, so drop anything unpublished even if a query returned it.
   const publishedRows = researchRows.filter((row) => row.status === 'published');
-  const records = parseResearch(publishedRows.map((row) => jsonColumn(row.body)));
+  const stored = publishedRows.map((row) => jsonColumn(row.body));
+  const records = parseResearch(stored);
   for (const row of publishedRows) {
     const record = records.find((entry) => entry.id === row.id);
     if (!record || record.slug !== row.slug || record.status !== row.status)
@@ -45,5 +48,10 @@ export function parsePublicPortfolio(
         .parse({ ids: jsonColumn(orderRow.note_ids) })
         .ids.filter((id) => published.has(id))
     : [];
-  return { profile, research: visibleResearch(records, 'production', order), mode: 'production' };
+  const research = suggestLegacyCovers(
+    visibleResearch(records, 'production', order),
+    legacyCoverIds(stored),
+    (note, index) => Number(noteNumber(note, index + 1)),
+  );
+  return { profile, research, mode: 'production' };
 }

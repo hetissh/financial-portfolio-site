@@ -67,6 +67,8 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
               <input
                 ref={searchInput}
                 type="search"
+                name="q"
+                autoComplete="off"
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
@@ -101,7 +103,8 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
             {category && ` in ${category}`}
           </p>
           {matches.length ? (
-            <ul className={view === 'cards' ? 'research-grid' : 'research-list'}>
+            // An ordered list: notebook order is meaningful, as on the design's list view.
+            <ol className={view === 'cards' ? 'research-grid' : 'research-list'}>
               {matches.map((entry, index) => (
                 <li
                   key={entry.id}
@@ -120,7 +123,7 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
                   )}
                 </li>
               ))}
-            </ul>
+            </ol>
           ) : (
             <div className="empty-state">
               <h2>No matching notes</h2>

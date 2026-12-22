@@ -3,10 +3,11 @@ import { noteNumber } from '@/lib/research-order';
 import { RichContent } from './RichContent';
 import { ResearchAttachments } from './ResearchAttachments';
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import type { Research } from '@/lib/content-schema';
-import { formatDate, readingTime } from '@/lib/content';
+import { formatNoteDate } from '@/lib/content';
 import { ResearchArt } from './ResearchArt';
+import { ArticleContents } from './ArticleContents';
 import { visitorAssetUrl } from '@/lib/cloud/assets';
 
 export function ResearchArticle({
@@ -32,17 +33,6 @@ export function ResearchArticle({
     ...(note.attachments.length ? [{ id: 'sheets', label: 'Sheets & models' }] : []),
     ...(note.sources.length ? [{ id: 'sources', label: 'Sources' }] : []),
   ];
-  const onThisPage = (
-    <nav aria-label="On this page">
-      <ol>
-        {contents.map((item) => (
-          <li key={item.id}>
-            <a href={`#${item.id}`}>{item.label}</a>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
 
   return (
     <main className="public-page article-page" id="main">
@@ -58,54 +48,36 @@ export function ResearchArticle({
           <p>{note.summary}</p>
           <div className="article-meta">
             <span>
-              {created} <time dateTime={note.publishedAt}>{formatDate(note.publishedAt)}</time>
+              {created} <time dateTime={note.publishedAt}>{formatNoteDate(note.publishedAt)}</time>
             </span>
             {note.updatedAt && note.updatedAt !== note.publishedAt && (
               <span>
-                Updated <time dateTime={note.updatedAt}>{formatDate(note.updatedAt)}</time>
+                Updated <time dateTime={note.updatedAt}>{formatNoteDate(note.updatedAt)}</time>
               </span>
             )}
-            <span>{note.category}</span>
-            <span>{readingTime(note)} min read</span>
+            <span className="article-meta-category">{note.category}</span>
           </div>
         </header>
       </div>
-      <div className="public-section">
-        <div className="public-frame article-cover">
-          <div className="art-frame">
-            <ResearchArt
-              theme={note.theme}
-              cover={note.cover}
-              large
-              number={noteNumber(note, number)}
-            />
-          </div>
-          {note.cover?.type === 'image' && note.cover.unsplash && (
-            <p className="image-credit">
-              Photo by{' '}
-              <a href={note.cover.unsplash.photographerUrl} target="_blank" rel="noreferrer">
-                {note.cover.unsplash.photographer}
-              </a>{' '}
-              on{' '}
-              <a href={note.cover.unsplash.photoUrl} target="_blank" rel="noreferrer">
-                Unsplash
-              </a>
-            </p>
-          )}
-        </div>
+      {/* Full bleed: the band spans the page (or the admin preview pane), outside the frame. */}
+      <div className="public-section article-cover">
+        <ResearchArt cover={note.cover} surface="band" number={noteNumber(note, number)} />
+        {note.cover?.type === 'image' && note.cover.unsplash && (
+          <p className="public-wide image-credit article-cover-credit">
+            Photo by{' '}
+            <a href={note.cover.unsplash.photographerUrl} target="_blank" rel="noreferrer">
+              {note.cover.unsplash.photographer}
+            </a>{' '}
+            on{' '}
+            <a href={note.cover.unsplash.photoUrl} target="_blank" rel="noreferrer">
+              Unsplash
+            </a>
+          </p>
+        )}
       </div>
       <div className="public-frame article-layout">
         <aside className="article-aside">
-          <div className="article-toc">
-            <h2>In this note</h2>
-            {onThisPage}
-          </div>
-          <details className="article-toc-mobile">
-            <summary>
-              In this note <ChevronDown size={18} aria-hidden="true" />
-            </summary>
-            {onThisPage}
-          </details>
+          <ArticleContents items={contents} />
         </aside>
         <article className="article-body">
           {note.status === 'sample' && (
@@ -142,9 +114,7 @@ export function ResearchArticle({
               <ol>
                 {note.sources.map((source, index) => (
                   <li key={`${source.url}-${index}`}>
-                    <a href={source.url}>
-                      {source.title} <ArrowUpRight size={15} aria-hidden="true" />
-                    </a>
+                    <a href={source.url}>{source.title}</a>
                   </li>
                 ))}
               </ol>
@@ -165,17 +135,13 @@ export function ResearchArticle({
           {next && (
             <Link className="next-note" href={`/research/${next.note.slug}/`}>
               <div className="next-note-art">
-                <ResearchArt
-                  theme={next.note.theme}
-                  cover={next.note.cover}
-                  number={noteNumber(next.note, next.number)}
-                />
+                <ResearchArt cover={next.note.cover} number={noteNumber(next.note, next.number)} />
               </div>
-              <span>
+              <span className="next-note-text">
                 <small>Next note, {noteNumber(next.note, next.number)}</small>
-                {next.note.title}
+                <span className="next-note-title">{next.note.title}</span>
               </span>
-              <ArrowRight size={22} aria-hidden="true" />
+              <ArrowUpRight size={18} strokeWidth={1.8} aria-hidden="true" />
             </Link>
           )}
         </article>

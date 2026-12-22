@@ -1,13 +1,17 @@
-// Introduces the portfolio owner and orders the latest visible notes by publication date.
+// Introduces the portfolio owner over the School of Athens band and lists the latest notes.
 import Link from 'next/link';
 import type { Profile, Research } from '@/lib/content-schema';
 import { formatDate } from '@/lib/content';
 import { noteNumber } from '@/lib/research-order';
 import { profileJourney } from '@/lib/profile-sections';
 import { visitorAssetUrl } from '@/lib/cloud/assets';
-import Image from 'next/image';
 
 const latestCount = 4;
+// About this many characters of the 148 px title fit one line of the band; longer titles
+// (portfolioTitle allows 70) switch to a smaller size so they stay on the dense middle band.
+export const longHeroTitle = 24;
+const wideSprite = '/images/working-papers/school-of-athens.png';
+const portraitSprite = '/images/working-papers/school-of-athens-portrait.png';
 
 export function HomeHero({ profile, research }: { profile: Profile; research: Research[] }) {
   const { title, description } = profileJourney(profile);
@@ -20,12 +24,37 @@ export function HomeHero({ profile, research }: { profile: Profile; research: Re
 
   return (
     <section className="home-hero public-section" aria-labelledby="top">
+      {/* The art is a CSS sprite, which the browser would find late. React hoists these into
+          <head>; media keeps each device to the one sprite it draws. */}
+      <link
+        rel="preload"
+        as="image"
+        href={wideSprite}
+        media="(min-width: 641px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href={portraitSprite}
+        media="(max-width: 640px)"
+        fetchPriority="high"
+      />
+      <div className={`home-hero-art${title.length > longHeroTitle ? ' is-long' : ''}`}>
+        {/* Back to top focuses #top, so the heading stays programmatically focusable. */}
+        <h1 id="top" tabIndex={-1}>
+          {title}
+        </h1>
+        <p className="home-hero-role">{profile.role}</p>
+        {/* After the heading so screen readers announce the title before the artwork. */}
+        <span
+          className="home-hero-art-label"
+          role="img"
+          aria-label="One-bit dithered detail of Raphael’s School of Athens: philosophers gathered on the steps beneath arches, its top and bottom edges breaking into pixel blocks."
+        />
+      </div>
       <div className="public-frame home-hero-inner">
         <div className="home-hero-copy">
-          <h1 id="top" tabIndex={-1}>
-            {title}
-          </h1>
-          <p className="home-hero-role">{profile.role}</p>
           <p className="home-hero-intro">{description}</p>
           <div className="home-hero-actions">
             <Link className="button-primary" href="/research/">
@@ -42,22 +71,11 @@ export function HomeHero({ profile, research }: { profile: Profile; research: Re
               </a>
             )}
           </div>
+          <p className="home-hero-credit">
+            Background: after Raphael’s <cite>The School of Athens</cite> (1509–1511), dithered to
+            one bit.
+          </p>
         </div>
-        <figure className="hero-illustration">
-          <div className="art-frame">
-            <Image
-              src="/images/working-papers/still-life.png"
-              width={280}
-              height={320}
-              alt="A dithered still life with a balance, a magic square and geometric solids."
-              preload
-            />
-          </div>
-          <figcaption>
-            Still life with polyhedron, sphere and magic square, after Dürer’s{' '}
-            <cite>Melencolia I</cite> (1514).
-          </figcaption>
-        </figure>
         {latest.length > 0 && (
           <nav className="home-ledger" aria-labelledby="ledger-title">
             <h2 id="ledger-title">Latest notes</h2>

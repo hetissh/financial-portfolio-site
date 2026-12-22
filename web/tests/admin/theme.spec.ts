@@ -124,8 +124,10 @@ test('research card and saved article previews retain the public colours and cov
 }) => {
   await page.goto('/admin/research/qa-images/');
   const editorArt = page.locator('aside .research-art');
+  // Cover art is ink on paper, so the admin chrome must not tint it.
   const colour = await editorArt.evaluate((el) => getComputedStyle(el).backgroundColor);
-  const word = await editorArt.getAttribute('data-cover-word');
+  expect(colour).toBe('rgb(247, 248, 251)');
+  const coverType = await editorArt.getAttribute('data-cover-type');
   await expect(page.locator('aside .research-card h3')).toHaveCSS('color', 'rgb(15, 23, 48)');
   await expect(page.locator('aside .research-card p')).toHaveCSS('color', 'rgb(95, 103, 128)');
   await accessible(page);
@@ -136,7 +138,9 @@ test('research card and saved article previews retain the public colours and cov
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(45, 53, 197)');
   const previewArt = page.locator('.article-cover .research-art');
   await expect(previewArt).toHaveCSS('background-color', colour);
-  await expect(previewArt).toHaveAttribute('data-cover-word', word!);
+  // The note band shows the saved image cover, or the shared banner for scenes and no cover.
+  if (coverType === 'image') await expect(previewArt).toHaveAttribute('data-cover-type', 'image');
+  else await expect(previewArt).toHaveClass(/art-banner/);
   await expect(page.locator('.article-question')).toHaveCSS(
     'border-bottom-color',
     'rgb(221, 226, 236)',

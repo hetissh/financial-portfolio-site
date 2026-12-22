@@ -64,12 +64,16 @@ inside the admin, saved notebook order, and related workflows. The optional
 `research-order.json` stores note IDs; missing/new entries fall back to
 `featuredOrder`, date, then ID. Drafts never render publicly. Preview renders
 `sample` and `published` notes; production renders only `published` notes.
-The optional profile `logo` field chooses the header badge and browser icon:
-absent or `mark` draws the default A⁽ⁿ⁾ mark (geometry in `lib/logo-mark.ts`),
-and `monogram` draws the saved initials. Root metadata builds the SVG tab icon
-from that choice, so it updates on the combined server after a profile save and
-on static export when the site is rebuilt. `public/favicon.ico` is a static
-fallback showing the default mark and does not follow the saved choice.
+The optional profile `logo` field chooses the emblem inside the header badge and
+browser icon. The badge is one inline SVG (blue tile, grey shield, navy rim;
+geometry in `lib/monogram-icon.ts`): absent or `mark` draws the A⁽ⁿ⁾ outline from
+`lib/logo-mark.json` (via `lib/logo-mark.ts`), and `monogram` draws the saved
+initials. Root metadata builds the SVG tab icon from that choice, so it updates
+on the combined server after a profile save and on static export when the site
+is rebuilt. The default mark's tab icon (`public/images/brand/logo-icon.png`)
+and `public/favicon.ico` are static renders of the badge, produced by
+`npx tsx scripts/generate-brand-icons.ts`; the favicon does not follow the
+saved choice.
 The optional `portfolioTitle`, `researchLead`, and `researchAccent` profile
 fields control the home hero title and the introduction under Selected
 research. Existing profiles fall back to `displayName` and the default research
@@ -111,14 +115,30 @@ downloads. Do not use generated output as the source of truth.
 
 ## Main flows
 
-The server-rendered `HomeHero` reads the saved profile and lists up to four
-visible notes in publication-date order, with numbers resolved from the saved
-notebook order. `HomeModel` calculates a five-year valuation from fixed
-illustrative cash flows. Its discount-rate control changes local browser state.
-The example is independent of attached workbooks, whose previews still show
-cached values. Selected research uses the existing rail and notebook ordering.
-The home shows résumé and certification rows only when visible, with a native
-disclosure for longer certification lists.
+The server-rendered `HomeHero` sets the title and role over a full-bleed School
+of Athens band: a 10-frame CSS sprite that plays twice (4 s, within WCAG 2.2.2)
+and then holds its first frame, and stays still under reduced motion. Each
+viewport preloads only its own sprite with a media-scoped `<link rel="preload">`.
+Titles over 24 characters are set smaller. Below the band, the intro row holds
+the lede, calls to action, the art credit and up to four visible notes in
+publication-date order, with numbers resolved from the saved notebook order.
+`HomeModel` is a small client component that shows a fictional five-year
+discounted-cash-flow workbook with DCF, Inputs and Sensitivity sheets (WAI-ARIA
+tabs). The fixed cash flows and exact NPV maths live in `lib/home-model.ts`. The
+Inputs sheet keeps an 11/12/13% rate select that recalculates the DCF sheet;
+Recalculate (hidden on phones, as on the board) replays a row-by-row reveal,
+which also plays once when the model first scrolls into view. Server and
+no-script renders show the complete DCF sheet. The example is independent of
+attached workbooks, whose previews still show cached values. Selected research
+reuses the shared card in a wrapping grid on wide screens and a swipe rail
+without arrow buttons on phones, in notebook order. Credentials show the still
+life beside the visible résumé and certification rows, with a native disclosure
+for longer certification lists. The optional `profile.resumeUpdatedAt` date is
+stamped with the editor's local date when a résumé is uploaded in admin,
+editable there, dropped when the résumé is removed, and shown as "PDF, updated
+Month YYYY"; profiles without it show "PDF". It is part of the profile JSON in
+both the local file and D1, so it needs no migration and older backups restore
+unchanged.
 
 The archive server renders the cards and provides searchable metadata for
 visitor-visible notes to `ResearchArchive`. Category, search, and view choices
@@ -126,13 +146,50 @@ are local to the browser. The archive loads without JavaScript, and its results
 remain in saved notebook order. Both a public note and its saved admin preview
 render through `ResearchArticle`. The article places the table of contents
 alongside the reading column on desktop, in a disclosure on phones, and links
-to attachments and sources where present. The existing cover renderer retains
-saved artwork. Public cards without a saved cover show a numbered tile.
+to attachments and sources where present. The contents are the `ArticleContents`
+client island: the server HTML marks the first section current, and after
+hydration a throttled scroll listener moves `aria-current="location"` to the
+section being read (the links work without JavaScript). An uploaded Excel
+attachment renders open, as a `WorkbookViewer` window with sheet tabs, an fx
+formula bar and a real table; the first row is styled as headings and a closing
+"Total" row is highlighted, derived from the preview values in
+`lib/workbook-view.ts`. `WorkbookPanel` adds Download workbook and an Expand
+toggle that widens the reading column on desktop. Hosted Google/Microsoft
+embeds use the same window frame.
+
+A note's optional `cover` is either a one-bit scene (`{ type: 'scene', scene }`)
+or an image (`{ type: 'image', imageId | unsplash, crop?, dither? }`).
+`ResearchArt` renders it on every surface: the nine scene bitmaps in
+`public/images/working-papers/scenes/` (catalogue in `lib/artwork.ts`) are
+scaled by whole numbers only, 2x in cards and 1x in thumbnails, through a
+container query. A note without a cover shows its numbered tile, labelled
+"No cover image" on public cards only. The note band (`surface="band"`) shows
+the shared `note-banner.png` unless the cover is an image. An image cover's
+optional dither (`enabled`, `brightness`, `contrast`) is applied in the browser
+by the `DitheredImage` client component, because the Worker has no image
+runtime: it reads the image's pixels on a canvas (`crossOrigin="anonymous"`, so
+Unsplash's CORS headers allow it), reduces them with its own box filter to a
+fixed grid (180x112 for cards, 720x180 for the band) and Atkinson-dithers them
+in ink and paper (`lib/dither.ts`). The same input and settings give the same
+pixels in every browser, and the admin preview uses the same code. Without
+JavaScript, or if the pixels cannot be read, the plain image stays in the same
+fixed box. Theme drawings, Hero Patterns and generated word covers were
+removed. Older notes, D1 rows and backups may still hold them, so
+`researchSchema` replaces any legacy cover on read with
+`suggestedScene(category, noteNumber)` (a keyword map, else rotation by number).
+A single record cannot see its notebook position, so the schema first uses a
+stable hash of the id; the public and admin collection readers then re-suggest
+those covers by the note's displayed number (`suggestLegacyCovers`), which is
+also the number the admin picker's "Suggested" caption uses. Stored data is not
+rewritten; the next admin save writes the new shape. New notes start with the
+scene suggested for their category until the author picks artwork.
 
 `working-papers.css` provides the public palette and responsive layout. The
-shared header includes a native mobile menu. The illustrated contact panel
-appears on content pages when contact information is available, and the contact
-navigation link points to the home panel. The protected editor keeps its own
+shared header includes a native mobile menu. A full-bleed blue contact band
+with the armillary sprite (played once when scrolled into view, still under
+reduced motion) appears on content pages when contact information is available,
+and the contact navigation link points to it. The footer shares the band's
+blue and fills the rest of short pages. The protected editor keeps its own
 palette while rendering public surfaces for the saved article preview. The
 design illustrations in `public/images/working-papers/` are static site assets
 separate from uploaded content and generated media.

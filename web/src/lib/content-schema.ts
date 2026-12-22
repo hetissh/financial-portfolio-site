@@ -9,7 +9,7 @@ import {
 export { googleSheetUrl } from './sheet-embed';
 import { releaseReadiness } from './release-readiness';
 import { richDocumentSchema } from './rich-content';
-import { themeArtwork, heroPatterns } from './artwork';
+import { sceneIds, stableNoteNumber, suggestedScene, DITHER_RANGE } from './artwork';
 export const cropSchema = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
@@ -49,35 +49,20 @@ const localAsset = z
 export const logoStyles = ['mark', 'monogram'] as const;
 export type LogoStyle = (typeof logoStyles)[number];
 export const researchStatuses = ['draft', 'sample', 'published'] as const;
-export const researchThemes = ['forest', 'clay', 'blue'] as const;
-export const wordCoverSchema = z
+export const sceneCoverSchema = z.object({
+  type: z.literal('scene'),
+  scene: z.enum(sceneIds, { message: 'Choose a scene' }),
+});
+const ditherLevel = z.number().int().min(DITHER_RANGE.min).max(DITHER_RANGE.max).default(0);
+/** Absent on an image cover means the dither is off, which is how older image covers load. */
+export const ditherSchema = z.object({
+  enabled: z.boolean(),
+  brightness: ditherLevel,
+  contrast: ditherLevel,
+});
+export const imageCoverSchema = z
   .object({
-    word: z
-      .string()
-      .trim()
-      .min(1, 'Enter a word')
-      .max(32, 'Use at most 32 characters')
-      .regex(/^[\p{L}\p{N}][\p{L}\p{N}\p{M}'’\-]*$/u, 'Use a single word with letters or numbers'),
-    color: z
-      .string()
-      .regex(/^#[0-9a-fA-F]{6}$/, 'Choose a colour or enter a six-digit hex colour')
-      .transform((value) => value.toLowerCase()),
-    foregroundColor: z
-      .string()
-      .regex(/^#[0-9a-fA-F]{6}$/, 'Choose a six-digit foreground colour')
-      .transform((value) => value.toLowerCase())
-      .optional(),
-    foregroundOpacity: z.number().min(0).max(1).optional(),
-    variation: z.number().int().min(0).max(999).default(0),
-    type: z.enum(['theme', 'hero', 'image', 'generated']).optional(),
-    preset: z
-      .string()
-      .refine((id) => themeArtwork.some((p) => p.id === id), 'Choose a theme artwork')
-      .optional(),
-    hero: z
-      .string()
-      .refine((id) => heroPatterns.some((p) => p.id === id), 'Choose a Hero Pattern')
-      .optional(),
+    type: z.literal('image'),
     imageId: z.string().uuid().optional(),
     unsplash: z
       .object({
@@ -91,26 +76,50 @@ export const wordCoverSchema = z
       })
       .optional(),
     crop: cropSchema.optional(),
-    seed: z.string().uuid().optional(),
-    generatorVersion: z.literal(1).optional(),
+    dither: ditherSchema.optional(),
   })
   .superRefine((cover, ctx) => {
-    for (const [type, field] of [
-      ['theme', 'preset'],
-      ['hero', 'hero'],
-      ['image', 'imageId'],
-    ] as const) {
-      if (cover.type === type && !cover[field] && !(type === 'image' && cover.unsplash))
-        ctx.addIssue({ code: 'custom', path: [field], message: `Choose ${type} artwork` });
-    }
-    if (cover.type === 'image' && cover.imageId && !cover.crop)
+    if (!cover.imageId && !cover.unsplash)
+      ctx.addIssue({ code: 'custom', path: ['imageId'], message: 'Choose an image' });
+    if (cover.imageId && !cover.crop)
       ctx.addIssue({ code: 'custom', path: ['crop'], message: 'Crop the image before saving' });
-  })
-  .refine((cover) => !cover.seed || cover.generatorVersion === 1, {
-    message: 'Seeded covers need a supported generator version',
-    path: ['generatorVersion'],
   });
-export type WordCover = z.infer<typeof wordCoverSchema>;
+/** A cover is a one-bit scene or an image; a note without one shows its numbered tile. */
+export const coverSchema = z.discriminatedUnion('type', [sceneCoverSchema, imageCoverSchema]);
+export type Cover = z.infer<typeof coverSchema>;
+export type SceneCover = z.infer<typeof sceneCoverSchema>;
+export type ImageCover = z.infer<typeof imageCoverSchema>;
+export type Dither = z.infer<typeof ditherSchema>;
+
+// Theme drawings, Hero Patterns and generated word covers were retired. Saved notes, cloud
+// rows and backups may still hold them, so every read swaps them for the suggested scene
+// instead of failing validation. Stored data is not rewritten; the next admin save persists it.
+const legacyCoverTypes = new Set([undefined, 'theme', 'hero', 'generated']);
+/** Whether a stored (unparsed) note holds a retired cover that reading swaps for a scene. */
+export function hasLegacyCover(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const cover = (value as Record<string, unknown>).cover;
+  if (!cover || typeof cover !== 'object' || Array.isArray(cover)) return false;
+  return legacyCoverTypes.has((cover as { type?: unknown }).type as string | undefined);
+}
+/** Ids of the stored notes whose legacy cover was swapped on read. */
+export function legacyCoverIds(values: unknown[]): Set<string> {
+  return new Set(
+    values.filter(hasLegacyCover).map((value) => String((value as { id?: unknown }).id).trim()),
+  );
+}
+// A single record does not know its notebook position, so the schema falls back to a hash of
+// the id; collection readers then call suggestLegacyCovers with the real note number.
+function normaliseLegacyCover(value: unknown) {
+  if (!hasLegacyCover(value)) return value;
+  const record = value as Record<string, unknown>;
+  const number =
+    typeof record.noteNumber === 'number' && Number.isInteger(record.noteNumber)
+      ? record.noteNumber
+      : stableNoteNumber(String(record.id ?? record.slug ?? ''));
+  const category = typeof record.category === 'string' ? record.category : '';
+  return { ...record, cover: { type: 'scene', scene: suggestedScene(category, number).id } };
+}
 
 export const profileSchema = z.object({
   displayName: text,
@@ -130,6 +139,9 @@ export const profileSchema = z.object({
   resume: localAsset.optional(),
   resumeLabel: text.max(80).optional(),
   resumeVisible: z.boolean().default(false),
+  // Stamped by the admin when a résumé is uploaded and editable there; shown as
+  // "PDF, updated March 2026". Older profiles without it simply show "PDF".
+  resumeUpdatedAt: isoDate.optional(),
   certifications: z
     .array(
       z
@@ -200,45 +212,47 @@ export const attachmentSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 export type Attachment = z.infer<typeof attachmentSchema>;
-export const researchSchema = z
-  .object({
-    id: text,
-    slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-    title: text,
-    summary: text,
-    category: text,
-    tags: z.array(text),
-    publishedAt: isoDate,
-    updatedAt: isoDate.optional(),
-    status: z.enum(researchStatuses),
-    featuredOrder: z.number().int().nonnegative().optional(),
-    noteNumber: z.number().int().min(1).max(9999).optional(),
-    theme: z.enum(researchThemes),
-    cover: wordCoverSchema.optional(),
-    question: text,
-    sections: z
-      .array(
-        z
-          .object({
-            heading: text,
-            paragraphs: z.array(text).default([]),
-            body: richDocumentSchema.optional(),
-            prompts: z.array(text).optional(),
-          })
-          .refine((section) => Boolean(section.body || section.paragraphs.length), {
-            message: 'Add some content to this section',
-            path: ['paragraphs'],
-          }),
-      )
-      .min(1),
-    sources: z.array(z.object({ title: text, url: publicUrl })).default([]),
-    download: localAsset.optional(),
-    attachments: z.array(attachmentSchema).max(12).default([]),
-  })
-  .refine((item) => !item.updatedAt || item.updatedAt >= item.publishedAt, {
-    message: 'Update date must not precede publication',
-    path: ['updatedAt'],
-  });
+export const researchSchema = z.preprocess(
+  normaliseLegacyCover,
+  z
+    .object({
+      id: text,
+      slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      title: text,
+      summary: text,
+      category: text,
+      tags: z.array(text),
+      publishedAt: isoDate,
+      updatedAt: isoDate.optional(),
+      status: z.enum(researchStatuses),
+      featuredOrder: z.number().int().nonnegative().optional(),
+      noteNumber: z.number().int().min(1).max(9999).optional(),
+      cover: coverSchema.optional(),
+      question: text,
+      sections: z
+        .array(
+          z
+            .object({
+              heading: text,
+              paragraphs: z.array(text).default([]),
+              body: richDocumentSchema.optional(),
+              prompts: z.array(text).optional(),
+            })
+            .refine((section) => Boolean(section.body || section.paragraphs.length), {
+              message: 'Add some content to this section',
+              path: ['paragraphs'],
+            }),
+        )
+        .min(1),
+      sources: z.array(z.object({ title: text, url: publicUrl })).default([]),
+      download: localAsset.optional(),
+      attachments: z.array(attachmentSchema).max(12).default([]),
+    })
+    .refine((item) => !item.updatedAt || item.updatedAt >= item.publishedAt, {
+      message: 'Update date must not precede publication',
+      path: ['updatedAt'],
+    }),
+);
 
 export type Profile = z.infer<typeof profileSchema>;
 export type Research = z.infer<typeof researchSchema>;
@@ -260,6 +274,29 @@ export function sortResearch<T extends Research>(records: T[], order: readonly s
       (a.featuredOrder ?? Number.MAX_SAFE_INTEGER) - (b.featuredOrder ?? Number.MAX_SAFE_INTEGER) ||
       b.publishedAt.localeCompare(a.publishedAt) ||
       a.id.localeCompare(b.id),
+  );
+}
+/**
+ * Re-suggests swapped legacy covers by each note's displayed number, as decided ("rotation by
+ * note number"), once a reader knows the notebook order. The admin picker's "Suggested"
+ * caption uses the same number, so it marks the scene the note actually shows.
+ */
+export function suggestLegacyCovers<T extends Research>(
+  records: T[],
+  legacyIds: ReadonlySet<string>,
+  numberOf: (record: T, index: number) => number,
+): T[] {
+  if (!legacyIds.size) return records;
+  return records.map((record, index) =>
+    legacyIds.has(record.id)
+      ? {
+          ...record,
+          cover: {
+            type: 'scene' as const,
+            scene: suggestedScene(record.category, numberOf(record, index)).id,
+          },
+        }
+      : record,
   );
 }
 export function visibleResearch(

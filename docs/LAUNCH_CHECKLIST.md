@@ -32,6 +32,7 @@ These are optional beyond the requested combined site and admin release:
 - **Email sent directly from the site:** a contact form, server/provider integration, delivery handling and spam controls. The current email link opens the visitor's email app with the saved recipient and subject; the profile email needs to be supplied.
 - **Guided releases in admin:** add a guided build/release action to the shared profile/publication/domain checks. The existing release process is documented CLI work.
 - **Saved version history and in-app trash restore:** current reset restores unsaved changes; saved versions need Git/backups and deleted notes can be restored from the local trash files.
+- **LinkedIn posting (planned next):** opt-in posting of research notes to the owner's LinkedIn profile, kept in sync with the site, with OAuth connection only after it is switched on in admin. Starts after the Final design redesign is complete; see [the LinkedIn plan](../plans/LINKEDIN_INTEGRATION.md).
 - **Larger-library discovery and operations:** research search/tag filters, analytics or uptime monitoring if wanted. Search/filtering was excluded from the initial small-collection scope. These need a separate feature request.
 
 No hosting account, domain, repository or third-party service was inspected remotely in this audit; external provisioning must be confirmed during launch.

@@ -73,7 +73,10 @@ for (const method of ['pointer', 'keyboard', 'buttons'] as const) {
       await expect
         .poll(() => arrangement(page))
         .toEqual([original[1], original[0], ...original.slice(2)]);
-      await expect(cards(page).first().locator('.art-corner')).toHaveText('FIELD NOTES / 01');
+      await expect(cards(page).first().locator('.research-art')).toHaveAttribute(
+        'data-note-number',
+        '01',
+      );
       await page.getByRole('button', { name: 'Save order', exact: true }).click();
       await expect(status(page)).toHaveText('Order saved');
       await page.reload();
@@ -88,19 +91,23 @@ for (const method of ['pointer', 'keyboard', 'buttons'] as const) {
         .locator('.research-grid .card-link')
         .evaluateAll((elements) => elements.map((el) => el.getAttribute('href')));
       const firstHref = links[0];
-      await expect(page.locator('.research-grid .art-corner').first()).toHaveText(
-        'FIELD NOTES / 01',
+      await expect(page.locator('.research-grid .research-art').first()).toHaveAttribute(
+        'data-note-number',
+        '01',
       );
-      await expect(page.locator('.research-grid .art-corner').nth(1)).toHaveText(
-        'FIELD NOTES / 02',
+      await expect(page.locator('.research-grid .research-art').nth(1)).toHaveAttribute(
+        'data-note-number',
+        '02',
       );
       await page.goto(firstHref!);
-      await expect(page.locator('.article-cover .research-art .art-corner')).toHaveText(
-        'FIELD NOTES / 01',
+      await expect(page.locator('.article-cover .research-art')).toHaveAttribute(
+        'data-note-number',
+        '01',
       );
       await page.goto('/');
-      await expect(page.locator('.research-rail .art-corner').first()).toHaveText(
-        'FIELD NOTES / 01',
+      await expect(page.locator('.research-rail .research-art').first()).toHaveAttribute(
+        'data-note-number',
+        '01',
       );
       expect(hydrationErrors).toEqual([]);
     } finally {
@@ -230,7 +237,7 @@ test('a manual note number persists across design choices, and clearing it retur
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await field.fill('24');
     await home.setChecked(!selected);
-    await expect(page.locator('aside .art-corner')).toHaveText('FIELD NOTES / 24');
+    await expect(page.locator('aside .research-art')).toHaveAttribute('data-note-number', '24');
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Saved to');
     await page.reload();
@@ -243,24 +250,23 @@ test('a manual note number persists across design choices, and clearing it retur
     await expect(home).toBeEnabled();
     await page.reload();
     automatic = (await field.getAttribute('placeholder'))!.match(/\d+/)![0];
-    await expect(page.locator('aside .art-corner')).toHaveText('FIELD NOTES / 24');
-    await page.getByRole('button', { name: 'Hero Patterns', exact: true }).click();
-    await page
-      .getByRole('button', { name: /Choose .* pattern/ })
-      .first()
-      .click();
-    await expect(page.locator('aside .art-corner')).toHaveText('FIELD NOTES / 24');
+    await expect(page.locator('aside .research-art')).toHaveAttribute('data-note-number', '24');
+    await page.getByRole('button', { name: 'One-bit scenes', exact: true }).click();
+    await page.getByRole('button', { name: 'Choose Hourglass scene', exact: true }).click();
+    await expect(page.locator('aside .research-art')).toHaveAttribute('data-note-number', '24');
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Reset edits', exact: true }).click();
     await page.getByRole('link', { name: /^Preview(?: last saved version)?$/ }).click();
-    await expect(page.locator('.article-cover .research-art .art-corner')).toHaveText(
-      'FIELD NOTES / 24',
+    await expect(page.locator('.article-cover .research-art')).toHaveAttribute(
+      'data-note-number',
+      '24',
     );
     await page.getByRole('link', { name: 'Open public page', exact: true }).click();
     await expect(page).toHaveURL(/\/research\/the-assumptions-underneath\/$/);
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(247, 248, 251)');
-    await expect(page.locator('.article-cover .research-art .art-corner')).toHaveText(
-      'FIELD NOTES / 24',
+    await expect(page.locator('.article-cover .research-art')).toHaveAttribute(
+      'data-note-number',
+      '24',
     );
     await page.goto('/admin/research/note-02/');
     await field.fill('');
@@ -268,7 +274,10 @@ test('a manual note number persists across design choices, and clearing it retur
     await expect(page.getByRole('status')).toContainText('Saved to');
     await page.reload();
     await expect(field).toHaveValue('');
-    await expect(page.locator('aside .art-corner')).toHaveText(`FIELD NOTES / ${automatic}`);
+    await expect(page.locator('aside .research-art')).toHaveAttribute(
+      'data-note-number',
+      `${automatic}`,
+    );
   } finally {
     await page.goto('/admin/research/note-02/');
     await field.fill(original);

@@ -19,7 +19,6 @@ export function ResearchCard({
     <article className="research-card">
       <Link className="card-link" href={`/research/${item.slug}/`}>
         <ResearchArt
-          theme={item.theme}
           cover={item.cover}
           number={noteNumber(item, number)}
           privatePreview={privatePreview}

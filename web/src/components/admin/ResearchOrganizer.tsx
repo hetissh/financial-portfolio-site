@@ -14,7 +14,7 @@ import styles from './admin.module.css';
 
 export type OrganizerNote = Pick<
   Research,
-  'id' | 'slug' | 'title' | 'category' | 'status' | 'theme' | 'cover' | 'noteNumber'
+  'id' | 'slug' | 'title' | 'category' | 'status' | 'cover' | 'noteNumber'
 >;
 const labels = { draft: 'Draft', sample: 'Example', published: 'Published' };
 const ids = (notes: OrganizerNote[]) => notes.map((note) => note.id);
@@ -317,7 +317,6 @@ export function ResearchOrganizer({ notes, version }: { notes: OrganizerNote[]; 
             </div>
             <div className={styles.organizerArt}>
               <ResearchArt
-                theme={note.theme}
                 cover={note.cover}
                 number={noteNumber(note, automaticNoteNumber(draft, note.id))}
                 privatePreview

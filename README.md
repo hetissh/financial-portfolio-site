@@ -95,7 +95,7 @@ The admin Overview shows published and draft counts, release blockers, and compa
 
 On the admin Overview, drag a card's handle to arrange the notebook, then click **Save order**. On mobile, drag the same handle. Arrow buttons and keyboard arrow keys are available too; Home/End move a focused handle to the first/last position. Escape cancels a drag and **Reset order** discards an unsaved arrangement. Older tabs cannot overwrite a newer saved order.
 
-Every cover shows **FIELD NOTES / 01**, **02**, etc., following the visible notebook order. The same note keeps its number on the home rail, archive and article. Artwork type labels are omitted. In a note's Cover section, leave **Note number** empty for automatic numbering, or enter a whole number from 1 to 9999 to override it. The main cover word and colour remain editable. In Publishing, **Show on home page** selects notes for the home rail; the saved notebook order also arranges those selected cards. If no visible notes are selected, the home rail shows all visible notes.
+Every note has a number (**01**, **02**, etc.) following the visible notebook order, shown in the card's meta row and on a note without a cover. The same note keeps its number on the home rail, archive and article. Cover art never carries text. In a note's Cover section, leave **Note number** empty for automatic numbering, or enter a whole number from 1 to 9999 to override it. In Publishing, **Show on home page** selects notes for the home rail; the saved notebook order also arranges those selected cards. If no visible notes are selected, the home rail shows all visible notes.
 
 The arrangement is stored in `web/src/content/research-order.json` when you save it. Keep this file with content backups. Rebuild the static preview after saving an arrangement or changing a note number.
 
@@ -103,21 +103,21 @@ The arrangement is stored in `web/src/content/research-order.json` when you save
 
 Open a research editor and select **Cover** in the editor shortcuts. The **Cover artwork** section offers:
 
-- **Theme artwork:** the three original illustrations plus ten fixed geometric designs. Each has a default word and colour. Choose a thumbnail, then edit **Cover word** and **Cover colour**; the preview updates immediately while the fixed shape stays the same.
-- **Hero Patterns:** a separate catalogue of 87 patterns by Steve Schoger. All 87 patterns are shown by default; search by name to filter them. Every pattern has a default word and background colour. After choosing, customise its word, foreground colour, background colour and foreground opacity. The preview updates immediately, and these settings persist when you save the note. These SVG patterns are bundled locally; no API key or network request is needed. Attribution is included in the picker and site footer; see [third-party notices](web/THIRD_PARTY_NOTICES.md).
-- **Import image:** upload a JPEG, PNG or WebP up to 10 MB and 40 megapixels. Drag, zoom, or use position sliders to choose the crop. **Use this crop** applies it to the preview; **Adjust image crop** reopens the original. Cancelling preserves the current cover. Image covers start with “Image” and a neutral caption colour; both remain editable.
+- **One-bit scenes:** nine ink-on-paper still lifes (balance, hourglass, polyhedron, coins, dividers, steps, books, magic square, bank). The scene suggested for the note's category is marked; new notes start with it until you choose.
+- **Upload image:** upload a JPEG, PNG or WebP up to 10 MB and 40 megapixels. Drag, zoom, or use position sliders to choose the crop. **Use this crop** applies it to the preview; **Adjust image crop** reopens the original. Cancelling preserves the current cover.
+- **Unsplash:** search and choose a photo (needs `UNSPLASH_ACCESS_KEY`); the photographer is credited on the note.
 
-Click **Save changes** to keep the cover on the home card, research index and article. **Reset edits** returns to the last saved cover. Existing saved covers keep their appearance.
+For an image, **Show this image in ink and paper** turns on the one-bit dither, and **Brightness** and **Contrast** adjust it with a live preview. **Remove cover** leaves the note with its numbered tile. The note page band shows the shared one-bit banner unless the cover is an image.
 
-**Generate geometric variations** still offers the seeded generator: **Generate cover** and **Try another variation** create fresh designs using the word and colour above. Saved seeds remain stable across reloads and builds. Colours choose readable black or white artwork automatically.
+Click **Save changes** to keep the cover on the home card, research index and article. **Reset edits** returns to the last saved cover. Notes saved with the retired theme drawings, Hero Patterns or generated covers show their suggested scene; saving them keeps it.
 
-Imported originals and crop metadata are stored privately in `web/src/content/images/`. Builds regenerate `public/images/covers/` with only cropped images used by visible notes. Draft images, originals and unattached uploads are excluded. Production also excludes sample covers. Keep the private source folder with your content backups so crops can be adjusted later. Image crops use the same 1.55 aspect ratio on cards and articles.
+Imported originals and crop metadata are stored privately in `web/src/content/images/`. Builds regenerate `public/images/covers/` with only cropped images used by visible notes. Draft images, originals and unattached uploads are excluded. Production also excludes sample covers. Keep the private source folder with your content backups so crops can be adjusted later. Image crops are saved at a 1.55 aspect ratio; cards show them at 16:10 and the note band at its own height, both centre-cropped.
 
 ### Research sheets
 
 Open a research editor and use the **Sheets & models** shortcut:
 
-- Upload an `.xlsx` workbook up to 5 MB. The viewer offers sheet selection, cached values, formulas, and a download of the original workbook. It does not recalculate Excel formulas. Save your workbook in Excel before uploading.
+- Upload an `.xlsx` workbook up to 5 MB. The note shows it as an open workbook window: sheet tabs, cached values, an fx bar that shows the formula of the selected cell, and a Download workbook button for the original. The first row is styled as column headings and a last row labelled "Total" is highlighted. It does not recalculate Excel formulas. Save your workbook in Excel before uploading.
 - Attach a Google Sheets sharing link, and optionally its published embed link. Published sheets appear inline with Expand and Open original; ordinary sharing links stay available as external links. Access follows the provider’s settings.
 - Attach an Excel embed from OneDrive or SharePoint, or add a hosted embed link to an uploaded workbook. The hosted viewer appears inline, while the uploaded original remains downloadable.
 - Save the note after adding, renaming, or removing an attachment. Drafts can be previewed from the admin.
@@ -140,7 +140,7 @@ Edits appear on the admin server immediately. To update the static preview on po
 
 ## Edit the content
 
-Change `web/src/content/profile.json` for name, monogram, headline, biography, and contact links. The browser tab icon uses the selected A⁽ⁿ⁾ mark or monogram; reload the combined site after saving it, or rebuild the static site to update its icon. Each contact link has a `label` and an HTTPS or `mailto:` `href`. In Admin → Profile, you can upload a PDF résumé or a PDF for each certification (up to 5 MB per file), set their visibility, and add certification dates, IDs, and HTTPS verification links. The existing `resume` path remains supported for files already in `web/public/`. Local uploads are private under `src/content/resumes/` and `src/content/certifications/`; saving visible entries copies only their PDFs into generated public download directories. Hiding an entry removes its public copy. Content backups retain the private sources. In cloud mode, managed PDFs are stored in the private R2 bucket and served only while their profile entries are visible.
+Change `web/src/content/profile.json` for name, monogram, headline, biography, and contact links. The browser tab icon uses the selected A⁽ⁿ⁾ mark or monogram; reload the combined site after saving it, or rebuild the static site to update its icon. Each contact link has a `label` and an HTTPS or `mailto:` `href`. In Admin → Profile, you can upload a PDF résumé or a PDF for each certification (up to 5 MB per file), set their visibility, and add certification dates, IDs, and HTTPS verification links. Uploading a résumé sets its **Résumé updated** date (shown on the home page as “PDF, updated Month YYYY”); you can change or clear it. The existing `resume` path remains supported for files already in `web/public/`. Local uploads are private under `src/content/resumes/` and `src/content/certifications/`; saving visible entries copies only their PDFs into generated public download directories. Hiding an entry removes its public copy. Content backups retain the private sources. In cloud mode, managed PDFs are stored in the private R2 bucket and served only while their profile entries are visible.
 
 Research lives in `web/src/content/research/*.json`. Use one record per note, with a unique `id` and `slug`, a summary, body sections, and optional source links. Citations are optional for published notes and production releases. An optional `download` uses a local public-file path. Three statuses are supported:
 
@@ -150,7 +150,7 @@ Research lives in `web/src/content/research/*.json`. Use one record per note, wi
 | `sample` | Visible with example labels | Excluded |
 | `published` | Visible | Visible |
 
-A note's `theme` is `forest`, `clay`, or `blue`. `featuredOrder` marks selection for the home rail and supplies the original sorting fallback until an arrangement is saved. The saved `research-order.json` arrangement takes precedence. If no visible records have `featuredOrder`, the home shows all visible notes. Optional `noteNumber` overrides the automatic cover number. Dates use `YYYY-MM-DD`.
+A note's optional `cover` is a scene (`{ "type": "scene", "scene": "books" }`) or an image cover. `featuredOrder` marks selection for the home rail and supplies the original sorting fallback until an arrangement is saved. The saved `research-order.json` arrangement takes precedence. If no visible records have `featuredOrder`, the home shows all visible notes. Optional `noteNumber` overrides the automatic cover number. Dates use `YYYY-MM-DD`.
 
 After editing, run `npm run validate:content` and build again. Save the `src/content` folder, including workbook files, in your backups. Invalid dates, duplicate slugs, unsafe URLs, and missing local downloads stop the build. Research rendering escapes text rather than injecting HTML.
 

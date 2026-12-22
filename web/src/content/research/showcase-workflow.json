@@ -9,15 +9,11 @@
     "testing"
   ],
   "publishedAt": "2026-09-28",
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2026-12-22",
   "status": "sample",
-  "theme": "clay",
   "cover": {
-    "word": "Review",
-    "color": "#eee0ce",
-    "variation": 0,
-    "type": "theme",
-    "preset": "clay"
+    "type": "scene",
+    "scene": "hourglass"
   },
   "question": "Does the whole journey work from editing a note to contacting its author?",
   "sections": [
@@ -110,7 +106,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Upload a PDF résumé, set its link label and visibility, save, then open it from the home-page credentials section above Certifications. Reject a non-PDF or file over 5 MB; hiding or removing the link should remove it from the public home page."
+                          "text": "Upload a PDF résumé, check its updated date, then edit the date, link label and visibility, save, then open it from the home-page credentials section above Certifications. Reject a non-PDF or file over 5 MB; hiding or removing the link should remove it from the public home page."
                         }
                       ]
                     }
@@ -1106,7 +1102,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Revamp the public portfolio in the Working Papers style."
+                  "text": "Refresh Working Papers with one-bit artwork, revised page layouts and interactive model tabs."
                 }
               ]
             },
@@ -1200,7 +1196,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "In Overview, the Evidence in pictures pattern thumbnail shows repeated puzzle pieces at compact size rather than a cropped fragment. Its full research cover keeps the saved pattern appearance."
+                          "text": "Compare the Evidence in pictures dithered cover in Overview, the research archive and the article. The same crop and tone settings should carry through."
                         }
                       ]
                     }
@@ -1424,7 +1420,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "The header badge, admin Logo option and browser tab icon show the blackletter A⁽ⁿ⁾ mark by default: navy, no badge, crisp on high-density screens, with no tile behind the tab icon. In Profile, choose Monogram under Logo, save, then reload a public page: both should show your initials; choose the A⁽ⁿ⁾ mark again to restore it. Rebuild the static preview to check its icon too."
+                          "text": "The header badge, admin Logo option and browser tab icon show the blackletter A⁽ⁿ⁾ mark by default: on a blue badge, crisp on high-density screens. In Profile, choose Monogram under Logo, save, then reload a public page: both should show your initials; choose the A⁽ⁿ⁾ mark again to restore it. Rebuild the static preview to check its icon too."
                         }
                       ]
                     }
@@ -1452,7 +1448,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the separate example model, choose a discount rate and select Recalculate. The formula and present value should update together, including with reduced motion enabled."
+                          "text": "On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the example model, select Inputs and change the discount rate. Compare all three rates on Sensitivity, then return to DCF and check that the formula and present value reflect your selection. Recalculate replays the animation when motion is allowed."
                         }
                       ]
                     }

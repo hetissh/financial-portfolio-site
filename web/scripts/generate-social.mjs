@@ -52,8 +52,8 @@ const titleImage = await sharp({
   .toBuffer();
 await sharp(Buffer.from(svg))
   .composite([
-    // Native 80×72 size keeps the one-bit edges crisp; it sits where the text mark did.
-    ...(useMark ? [{ input: 'public/images/brand/logo-mark.png', top: 36, left: 70 }] : []),
+    // Use the blue badge at its native size so its edges stay crisp.
+    ...(useMark ? [{ input: 'public/images/brand/logo-icon.png', top: 40, left: 76 }] : []),
     { input: artwork, top: 82, left: 713 },
     { input: titleImage, top: 172, left: 76 },
   ])

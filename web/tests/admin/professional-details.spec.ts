@@ -70,6 +70,7 @@ test('PDF résumé stays private until publication and is removed when unlinked'
   page,
 }) => {
   await page.goto('/admin/profile/');
+  await page.clock.setFixedTime(new Date(2026, 11, 10, 12));
   let uploaded: string | undefined;
   const previous = await page.locator('#field-resume').inputValue();
   try {
@@ -80,6 +81,9 @@ test('PDF résumé stays private until publication and is removed when unlinked'
     });
     await expect.poll(() => page.locator('#field-resume').inputValue()).not.toBe(previous);
     await expect(page.locator('#field-resume')).toHaveValue(/\/downloads\/resumes\/.*\.pdf/);
+    const updated = page.locator('#field-resumeUpdatedAt');
+    await expect(updated).toHaveValue('2026-12-10');
+    await updated.fill('2026-03-04');
     uploaded = await page.locator('#field-resume').inputValue();
     expect((await page.request.get(uploaded)).status()).toBe(404);
     const preview = await page.request.get(
@@ -97,6 +101,7 @@ test('PDF résumé stays private until publication and is removed when unlinked'
     expect(readFileSync(publishedFile).subarray(0, 5).toString()).toBe('%PDF-');
     await page.goto('/');
     await expect(page.locator('#credentials')).toContainText('View résumé');
+    await expect(page.locator('#credentials')).toContainText('PDF, updated March 2026');
     await page.goto('/admin/profile/');
     await page.getByRole('button', { name: 'Remove from profile' }).click();
     await page.getByRole('button', { name: 'Save profile' }).click();

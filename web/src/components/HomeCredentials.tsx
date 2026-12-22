@@ -1,14 +1,17 @@
-// Shows only the résumé and certifications the owner has made visible.
-import { ArrowUpRight, FileText } from 'lucide-react';
+// Shows only the résumé and certifications the owner has made visible, beside the still life.
+import Image from 'next/image';
 import type { Profile } from '@/lib/content-schema';
 import { visitorAssetUrl } from '@/lib/cloud/assets';
 
 const previewCount = 3;
 
-function monthYear(value: string) {
-  return new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${value}T00:00:00Z`),
-  );
+/** Long month and year in UTC, e.g. "March 2026", so the stored date never shifts a day. */
+export function monthYear(value: string) {
+  return new Intl.DateTimeFormat('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T00:00:00Z`));
 }
 
 function CertificationRows({ entries }: { entries: Profile['certifications'] }) {
@@ -21,25 +24,28 @@ function CertificationRows({ entries }: { entries: Profile['certifications'] }) 
             <span>{item.issuer}</span>
             <div className="credential-meta">
               {item.issuedAt && <span>Issued {monthYear(item.issuedAt)}</span>}
-              {item.credentialId && <span>ID {item.credentialId}</span>}
+              {item.credentialId && <span>Credential ID {item.credentialId}</span>}
               {item.expiresAt && <span>Expires {monthYear(item.expiresAt)}</span>}
             </div>
           </div>
           {(item.url || item.pdf) && (
             <div className="professional-certificate-actions">
+              {/* Each label starts with the visible text (WCAG 2.5.3) and names the row, so a
+                  list of links stays unambiguous. */}
               {item.pdf && (
                 <a
                   className="text-link"
                   href={visitorAssetUrl(item.pdf)}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`View certificate for ${item.name}`}
                 >
-                  PDF <FileText size={16} aria-hidden="true" />
+                  View certificate
                 </a>
               )}
               {item.url && (
                 <a className="text-link" href={item.url} aria-label={`Verify ${item.name}`}>
-                  Verify <ArrowUpRight size={16} aria-hidden="true" />
+                  Verify
                 </a>
               )}
             </div>
@@ -57,24 +63,30 @@ export function HomeCredentials({ profile }: { profile: Profile }) {
 
   return (
     <section id="credentials" className="public-section" aria-labelledby="credentials-title">
-      <div className="professional-details home-credentials public-frame">
-        <div className="professional-heading">
-          <h2 id="credentials-title">Credentials</h2>
-          <p>
-            {certifications.length && resume
-              ? 'Résumé and professional certifications.'
-              : certifications.length
-                ? 'Professional certifications and verification links.'
-                : 'Education, experience and skills in one document.'}
-          </p>
-        </div>
-        <div className="home-credential-items">
+      {/* The list comes first in the DOM, so the heading is read first and phones show the
+          list before the art; wide screens place the figure on the left with CSS. */}
+      <div className="public-frame home-credentials">
+        <div className="credentials-body">
+          <div className="credentials-heading">
+            <h2 id="credentials-title">Credentials</h2>
+            <p>
+              {certifications.length && resume
+                ? 'Résumé and certifications, with links to check each one.'
+                : certifications.length
+                  ? 'Professional certifications and verification links.'
+                  : 'Education, experience and skills in one document.'}
+            </p>
+          </div>
           <div className="credential-panel">
             {resume && (
               <div className="credential-row">
                 <div>
                   <strong>Résumé</strong>
-                  <span>PDF</span>
+                  <span>
+                    {profile.resumeUpdatedAt
+                      ? `PDF, updated ${monthYear(profile.resumeUpdatedAt)}`
+                      : 'PDF'}
+                  </span>
                 </div>
                 <a
                   className="button-secondary"
@@ -102,6 +114,21 @@ export function HomeCredentials({ profile }: { profile: Profile }) {
             </details>
           )}
         </div>
+        <figure className="credentials-art">
+          <div className="credentials-art-frame">
+            <Image
+              src="/images/working-papers/still-life.png"
+              width={280}
+              height={320}
+              alt="A one-bit dithered still life: an arched window, a magic square, an hourglass, a balance, a polyhedron, a sphere and dividers on a chequered floor."
+              loading="lazy"
+            />
+          </div>
+          <figcaption>
+            Still life after Dürer’s <cite>Melencolia I</cite> (1514), an original render dithered
+            to one bit.
+          </figcaption>
+        </figure>
       </div>
     </section>
   );

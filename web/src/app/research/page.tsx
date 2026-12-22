@@ -1,10 +1,10 @@
 // Presents the public research archive in saved notebook order.
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { formatDate, loadPublicContent } from '@/lib/content';
 import { ResearchArchive } from '@/components/ResearchArchive';
 import { ResearchCard } from '@/components/ResearchCard';
+import { SceneArt } from '@/components/SceneArt';
 import { noteNumber } from '@/lib/research-order';
 import { runtimeSetting } from '@/lib/runtime-env';
 import { canonicalPath } from '@/lib/metadata-url';
@@ -39,8 +39,9 @@ export default async function ResearchIndex() {
             </p>
           </div>
           <div className="index-illustration">
+            {/* Fixed design chrome, not content: the hero always shows the magic square. */}
             <div className="art-frame">
-              <Image src="/images/working-papers/archive.png" width={180} height={112} alt="" />
+              <SceneArt scene="magic-square" eager />
             </div>
           </div>
         </div>

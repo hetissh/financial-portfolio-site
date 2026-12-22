@@ -1,4 +1,4 @@
-// Checks artwork contracts and deterministic cover rendering.
+// Checks the scene catalogue, cover contract, legacy normalisation, cover rendering and image storage.
 import { describe, it, expect, afterEach } from 'vitest';
 import { mkdtempSync, rmSync, symlinkSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -7,8 +7,15 @@ import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
-import { themeArtwork, heroPatterns } from '../../src/lib/artwork';
-import { researchSchema, wordCoverSchema } from '../../src/lib/content-schema';
+import {
+  SCENE_HEIGHT,
+  SCENE_WIDTH,
+  sceneArtwork,
+  sceneImage,
+  stableNoteNumber,
+  suggestedScene,
+} from '../../src/lib/artwork';
+import { coverSchema, researchSchema } from '../../src/lib/content-schema';
 import { draftToResearch, researchToDraft } from '../../src/lib/admin/form';
 import { ResearchArt } from '../../src/components/ResearchArt';
 import { cropRectangle, centeredCrop } from '../../src/lib/image-crop';
@@ -24,104 +31,183 @@ afterEach(() => {
   for (const p of roots) rmSync(p, { recursive: true, force: true });
   roots = [];
 });
-describe('artwork catalogues', () => {
-  it('gives every fixed design and pattern a valid default word and colour', () => {
-    expect(themeArtwork.length).toBe(13);
-    expect(heroPatterns.length).toBe(87);
-    for (const p of themeArtwork)
-      expect(
-        wordCoverSchema.safeParse({ word: p.word, color: p.color, type: 'theme', preset: p.id })
-          .success,
-      ).toBe(true);
-    for (const p of heroPatterns)
-      expect(wordCoverSchema.safeParse({ ...p, type: 'hero', hero: p.id }).success).toBe(true);
-    for (const type of ['theme', 'hero', 'image'])
-      expect(wordCoverSchema.safeParse({ word: 'Growth', color: '#123456', type }).success).toBe(
-        false,
-      );
+const base = () => JSON.parse(readFileSync('tests/fixtures/research-note.json', 'utf8'));
+const unsplash = {
+  imageUrl: 'https://images.unsplash.com/photo-1?w=1080',
+  photoUrl: 'https://unsplash.com/photos/1',
+  photographer: 'A Photographer',
+  photographerUrl: 'https://unsplash.com/@someone',
+};
+describe('one-bit scene catalogue', () => {
+  it('lists the nine design scenes in order, each a crisp 180x112 two-colour bitmap', async () => {
+    expect(sceneArtwork.map((scene) => scene.id)).toEqual([
+      'balance',
+      'hourglass',
+      'polyhedron',
+      'coins',
+      'dividers',
+      'steps',
+      'books',
+      'magic-square',
+      'bank',
+    ]);
+    for (const scene of sceneArtwork) {
+      const file = path.join('public', sceneImage(scene.id));
+      const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
+      expect([info.width, info.height]).toEqual([SCENE_WIDTH, SCENE_HEIGHT]);
+      const colours = new Set<string>();
+      for (let i = 0; i < data.length; i += info.channels)
+        colours.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+      expect([...colours].sort()).toEqual(['15,23,48', '247,248,251']);
+    }
+  });
+  it('suggests a scene by category keyword, else rotates by note number', () => {
+    expect(suggestedScene('Banking', 1).id).toBe('bank');
+    expect(suggestedScene('Capital allocation', 1).id).toBe('magic-square');
+    expect(suggestedScene('Sector notes', 1).id).toBe('books');
+    expect(suggestedScene('Personal finance', 1).id).toBe('steps');
+    expect(suggestedScene('Corporate finance', 1).id).toBe('coins');
+    expect(suggestedScene('Valuation', 1).id).toBe('polyhedron');
+    expect(suggestedScene('Accounting', 1).id).toBe('hourglass');
+    expect(suggestedScene('Equity research', 5).id).toBe('balance');
+    expect(suggestedScene('Showcase', 1).id).toBe('balance');
+    expect(suggestedScene('Showcase', 9).id).toBe('bank');
+    expect(suggestedScene('', 10).id).toBe('balance');
+    expect(suggestedScene('', Number.NaN).id).toBe('balance');
+  });
+  it('matches keywords as words, not inside other words', () => {
+    // Rotation by note number 4 gives coins, so any other scene would be a false keyword.
+    expect(suggestedScene('Chemicals', 4).id).toBe('coins');
+    expect(suggestedScene('Calendar effects', 4).id).toBe('coins');
+    expect(suggestedScene('Premium brands', 4).id).toBe('coins');
+    expect(suggestedScene('Livestock', 4).id).toBe('coins');
+    expect(suggestedScene('Home loans and EMIs', 4).id).toBe('steps');
+    expect(suggestedScene('Lending', 4).id).toBe('bank');
+    expect(suggestedScene('Stock picks', 4).id).toBe('balance');
+  });
+});
+describe('cover contract', () => {
+  it('accepts scenes and image covers and rejects unknown or incomplete covers', () => {
+    for (const scene of sceneArtwork)
+      expect(coverSchema.safeParse({ type: 'scene', scene: scene.id }).success).toBe(true);
+    expect(coverSchema.safeParse({ type: 'scene', scene: 'forest' }).success).toBe(false);
+    expect(coverSchema.safeParse({ type: 'image' }).success).toBe(false);
+    expect(coverSchema.safeParse({ type: 'image', imageId: randomUUID() }).success).toBe(false);
+    expect(coverSchema.safeParse({ type: 'image', unsplash }).success).toBe(true);
     expect(
-      wordCoverSchema.safeParse({
-        word: 'Growth',
-        color: '#123456',
-        type: 'hero',
-        hero: 'external-script',
+      coverSchema.safeParse({
+        type: 'image',
+        unsplash: { ...unsplash, imageUrl: 'https://attacker.test/x.jpg' },
       }).success,
     ).toBe(false);
   });
-  it('persists and validates independent foreground colour and opacity settings', () => {
-    const input = {
-      type: 'hero',
-      hero: 'hexagons',
-      word: 'Growth',
-      color: '#E4DAEF',
-      foregroundColor: '#7141A6',
-      foregroundOpacity: 0.73,
-    };
-    const cover = wordCoverSchema.parse(input);
-    expect(cover.color).toBe('#e4daef');
-    expect(cover.foregroundColor).toBe('#7141a6');
-    const base = JSON.parse(readFileSync('tests/fixtures/research-note.json', 'utf8'));
-    expect(
-      researchSchema.parse(
-        draftToResearch(researchToDraft(researchSchema.parse({ ...base, cover }))),
-      ).cover,
-    ).toEqual(cover);
-    for (const foregroundColor of ['red', '#123', 'url(https://attacker.test)'])
-      expect(wordCoverSchema.safeParse({ ...input, foregroundColor }).success).toBe(false);
-    for (const foregroundOpacity of [-0.01, 1.01, NaN])
-      expect(wordCoverSchema.safeParse({ ...input, foregroundOpacity }).success).toBe(false);
-  });
-  it('renders custom pattern colours and opacity in static HTML while preserving legacy defaults', () => {
-    const cover = wordCoverSchema.parse({
-      type: 'hero',
-      hero: 'hexagons',
-      word: 'Growth',
-      color: '#e4daef',
-      foregroundColor: '#7141a6',
-      foregroundOpacity: 0.73,
+  it('validates dither settings and fills missing levels with zero', () => {
+    const parse = (dither: unknown) => coverSchema.safeParse({ type: 'image', unsplash, dither });
+    expect(parse({ enabled: true }).data).toMatchObject({
+      dither: { enabled: true, brightness: 0, contrast: 0 },
     });
-    const html = renderToStaticMarkup(createElement(ResearchArt, { theme: 'forest', cover }));
-    expect(html).toContain('opacity:0.73');
-    expect(html).toContain('data-pattern-foreground="#7141a6"');
-    expect(html).toContain('%237141a6');
-    const legacy = renderToStaticMarkup(
+    expect(parse({ enabled: false, brightness: -100, contrast: 100 }).success).toBe(true);
+    for (const bad of [{}, { enabled: true, brightness: 101 }, { enabled: true, contrast: 2.5 }])
+      expect(parse(bad).success).toBe(false);
+  });
+  it('replaces legacy covers on read with the suggested scene, without failing validation', () => {
+    const legacy = [
+      { type: 'theme', preset: 'forest', word: 'Clarity', color: '#dbe3d5', variation: 0 },
+      { type: 'theme', preset: 'grid', word: 'Grid', color: '#123456' },
+      { type: 'hero', hero: 'jigsaw', word: 'Evidence', color: '#dce3e6' },
+      { word: 'Growth', color: '#123456', variation: 2 },
+      { type: 'generated', word: 'Growth', color: '#123456', seed: randomUUID() },
+    ];
+    for (const cover of legacy) {
+      expect(researchSchema.parse({ ...base(), category: 'Banking', cover }).cover).toEqual({
+        type: 'scene',
+        scene: 'bank',
+      });
+      expect(
+        researchSchema.parse({ ...base(), category: 'Misc', noteNumber: 3, cover }).cover,
+      ).toEqual({ type: 'scene', scene: 'polyhedron' });
+      // Without a saved number the rotation is stable for the note's id.
+      const first = researchSchema.parse({ ...base(), category: 'Misc', cover }).cover;
+      expect(researchSchema.parse({ ...base(), category: 'Misc', cover }).cover).toEqual(first);
+      expect(first).toEqual({
+        type: 'scene',
+        scene: sceneArtwork[stableNoteNumber(base().id) - 1].id,
+      });
+    }
+    expect(researchSchema.safeParse({ ...base(), cover: { type: 'video' } }).success).toBe(false);
+    expect(researchSchema.parse(base()).cover).toBeUndefined();
+  });
+  it('keeps older image covers working with the dither off', () => {
+    const cover = { type: 'image', unsplash, word: 'Image', color: '#f2eee3', variation: 0 };
+    const parsed = researchSchema.parse({ ...base(), cover }).cover;
+    expect(parsed).toEqual({ type: 'image', unsplash });
+    const html = renderToStaticMarkup(createElement(ResearchArt, { cover: parsed }));
+    expect(html).toContain('data-dither="off"');
+    expect(html).toContain(`src="${unsplash.imageUrl}"`);
+    expect(html).not.toContain('<canvas');
+  });
+  it('round-trips scene and dithered image covers through the admin draft', () => {
+    for (const cover of [
+      { type: 'scene', scene: 'books' },
+      { type: 'image', unsplash, dither: { enabled: true, brightness: 15, contrast: -20 } },
+    ]) {
+      const record = researchSchema.parse({ ...base(), cover });
+      expect(researchSchema.parse(draftToResearch(researchToDraft(record))).cover).toEqual(cover);
+    }
+  });
+  it('starts new notes with the scene suggested for their number', () => {
+    expect(researchToDraft(undefined, 3).cover).toEqual({ type: 'scene', scene: 'polyhedron' });
+    expect(researchToDraft(researchSchema.parse(base())).cover).toBeUndefined();
+  });
+});
+describe('cover rendering', () => {
+  it('renders a scene as a decorative integer-sized bitmap with no text on the art', () => {
+    const html = renderToStaticMarkup(
+      createElement(ResearchArt, { cover: { type: 'scene', scene: 'balance' }, number: '07' }),
+    );
+    expect(html).toContain('class="research-art art-scene"');
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain('data-note-number="07"');
+    expect(html).toContain('src="/images/working-papers/scenes/balance.png"');
+    expect(html).toContain('width="180" height="112" alt=""');
+    expect(html).not.toMatch(/FIELD NOTES|No cover image|07<\/span>/);
+  });
+  it('shows the numbered tile, labelled for public cards, when a note has no cover', () => {
+    const html = renderToStaticMarkup(createElement(ResearchArt, { number: '12' }));
+    expect(html).toContain('class="research-art art-fallback"');
+    expect(html).toContain('<span class="art-number">12</span>');
+    expect(html).toContain('<span class="art-empty">No cover image</span>');
+  });
+  it('paints dithered image covers on a canvas over a plain image fallback', () => {
+    const html = renderToStaticMarkup(
       createElement(ResearchArt, {
-        theme: 'forest',
-        cover: { ...cover, foregroundColor: undefined, foregroundOpacity: undefined },
+        cover: { type: 'image', unsplash, dither: { enabled: true, brightness: 0, contrast: 0 } },
       }),
     );
-    expect(legacy).toContain('opacity:0.18');
-    expect(legacy).toContain('data-pattern-foreground="#000000"');
-    for (const foregroundOpacity of [0, 1])
-      expect(
-        renderToStaticMarkup(
-          createElement(ResearchArt, { theme: 'forest', cover: { ...cover, foregroundOpacity } }),
-        ),
-      ).toContain(`opacity:${foregroundOpacity}`);
+    expect(html).toContain('art-dithered');
+    expect(html).toContain('data-dither="on"');
+    expect(html).toMatch(
+      /<canvas class="cover-dither" width="180" height="112" aria-hidden="true">/,
+    );
+    // The fallback stays in the server HTML, and is requested with CORS so the canvas can read it.
+    expect(html).toMatch(/<img class="cover-image" crossorigin="anonymous" src="[^"]+unsplash/);
+    expect(html).not.toContain('data-ready');
   });
-  it('keeps fixed geometry when its word and colour are customised', () => {
-    const signatures = new Set<string>();
-    for (const p of themeArtwork) {
-      const cover = wordCoverSchema.parse({
-        word: p.word,
-        color: p.color,
-        type: 'theme',
-        preset: p.id,
-      });
-      const first = renderToStaticMarkup(createElement(ResearchArt, { theme: 'forest', cover }));
-      const custom = renderToStaticMarkup(
-        createElement(ResearchArt, {
-          theme: 'forest',
-          cover: { ...cover, word: 'Energy', color: '#193b5c' },
-        }),
-      );
-      const svg = (html: string) => html.match(/<svg[\s\S]*?<\/svg>/)![0];
-      expect(svg(first)).toBe(svg(custom));
-      signatures.add(svg(first));
-      expect(custom).toContain('data-cover-word="Energy"');
-      expect(custom).toContain('background-color:#193b5c');
+  it('fills the note band with the shared banner unless the cover is an image', () => {
+    for (const cover of [undefined, { type: 'scene', scene: 'coins' } as const]) {
+      const html = renderToStaticMarkup(createElement(ResearchArt, { cover, surface: 'band' }));
+      expect(html).toContain('art-band art-banner');
+      expect(html).toContain('src="/images/working-papers/note-banner.png"');
     }
-    expect(signatures.size).toBe(themeArtwork.length);
+    const image = renderToStaticMarkup(
+      createElement(ResearchArt, {
+        surface: 'band',
+        cover: { type: 'image', unsplash, dither: { enabled: true, brightness: 0, contrast: 0 } },
+      }),
+    );
+    expect(image).toContain('art-image art-band art-dithered');
+    expect(image).toContain('width="720" height="180"');
+    expect(image).toContain('loading="eager"');
   });
 });
 describe('image crop and storage', () => {
@@ -207,20 +293,13 @@ describe('image crop and storage', () => {
     await expect(
       storeCoverImage(Buffer.alloc(10 * 1024 * 1024 + 1), 'Huge.png', centeredCrop, root),
     ).rejects.toThrow();
-    const base = JSON.parse(readFileSync('tests/fixtures/research-note.json', 'utf8'));
     expect(() =>
       createResearch(
         {
-          ...base,
+          ...base(),
           slug: 'missing-image',
           attachments: [],
-          cover: {
-            type: 'image',
-            imageId: randomUUID(),
-            word: 'Image',
-            color: '#123456',
-            crop: centeredCrop,
-          },
+          cover: { type: 'image', imageId: randomUUID(), crop: centeredCrop },
         },
         { root },
       ),

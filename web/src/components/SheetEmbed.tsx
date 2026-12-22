@@ -80,7 +80,13 @@ export function SheetEmbed({
       }}
     >
       <header className="sheet-embed-head">
-        <div>
+        {/* The same file-window bar as the inline workbook preview. */}
+        <span className="window-dots" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+        <div className="sheet-embed-title">
           <span className="sheet-embed-provider">{provider}</span>
           <h3 id={`${id}-heading`}>{label}</h3>
         </div>

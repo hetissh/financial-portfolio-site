@@ -1,51 +1,19 @@
-// Provides accessible scrolling controls for the selected-research rail.
+// Lists the selected research: a grid on wide screens and a swipe rail on phones.
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+
+/**
+ * The phone rail has no arrow buttons (as on the boards): touch users swipe, pointer users
+ * scroll, and keyboard focus scrolls the focused card fully into view. `data-ready` marks
+ * hydration, after which that focus handling is active.
+ */
 export function ResearchRail({ children, count }: { children: ReactNode; count: number }) {
   const rail = useRef<HTMLUListElement>(null);
-  const [bounds, setBounds] = useState({ start: true, end: count <= 1, overflow: false });
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    const element = rail.current;
-    if (!element) return;
-    const update = () =>
-      setBounds({
-        start: element.scrollLeft <= 2,
-        end: element.scrollLeft >= element.scrollWidth - element.clientWidth - 2,
-        overflow: element.scrollWidth > element.clientWidth + 2,
-      });
-    const frame = requestAnimationFrame(update);
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    for (const child of element.children) observer.observe(child);
-    element.addEventListener('scroll', update, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      element.removeEventListener('scroll', update);
-    };
-  }, [count]);
-  function move(direction: -1 | 1) {
-    const element = rail.current;
-    if (!element) return;
-    const left = element.scrollLeft;
-    const start = element.getBoundingClientRect().left;
-    const padding = parseFloat(getComputedStyle(element).paddingLeft);
-    const offsets = Array.from(element.children).map(
-      (child) => child.getBoundingClientRect().left - start + left - padding,
-    );
-    const next =
-      direction === 1
-        ? offsets.find((offset) => offset > left + 3)
-        : offsets.findLast((offset) => offset < left - 3);
-    const target = next ?? (direction === 1 ? element.scrollWidth : 0);
-    element.scrollTo({
-      left: Math.max(0, Math.min(target, element.scrollWidth - element.clientWidth)),
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
-    });
-  }
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   return (
     <div className="rail-shell">
       <ul
@@ -53,6 +21,7 @@ export function ResearchRail({ children, count }: { children: ReactNode; count: 
         id="research-rail"
         className="research-rail"
         data-count={Math.min(count, 4)}
+        data-ready={ready ? '' : undefined}
         aria-label="Selected research"
         onFocusCapture={(event) => {
           const element = rail.current;
@@ -60,6 +29,7 @@ export function ResearchRail({ children, count }: { children: ReactNode; count: 
           if (!element || !item) return;
           const box = item.getBoundingClientRect();
           const viewport = element.getBoundingClientRect();
+          // Scroll snapping can leave a focused card half outside the rail; align it instead.
           if (box.left < viewport.left || box.right > viewport.right) {
             element.scrollTo({
               left:
@@ -74,28 +44,6 @@ export function ResearchRail({ children, count }: { children: ReactNode; count: 
       >
         {children}
       </ul>
-      {bounds.overflow && (
-        <div className="rail-toolbar">
-          <div className="rail-buttons">
-            <button
-              aria-label="Previous research"
-              aria-controls="research-rail"
-              disabled={bounds.start}
-              onClick={() => move(-1)}
-            >
-              <ArrowLeft size={19} aria-hidden="true" />
-            </button>
-            <button
-              aria-label="Next research"
-              aria-controls="research-rail"
-              disabled={bounds.end}
-              onClick={() => move(1)}
-            >
-              <ArrowRight size={19} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,21 +1,15 @@
-// Edits theme, generated, and imported cover artwork for a draft note.
+// Edits a draft note's cover: a one-bit scene, an uploaded or Unsplash image with optional dither, or none.
 /* eslint-disable @next/next/no-img-element -- Unsplash requires using its returned hotlink URLs directly. */
 'use client';
 import { noteNumber } from '@/lib/research-order';
 import { useState } from 'react';
-import {
-  themeArtwork,
-  heroPatterns,
-  heroAppearanceDefaults,
-  legacyHeroOpacity,
-  imageDefault,
-} from '@/lib/artwork';
-import { coverInk } from '@/lib/word-cover';
-import type { ResearchDraft } from '@/lib/admin/form';
-import type { WordCover } from '@/lib/content-schema';
+import { DITHER_RANGE, ditherDefaults, sceneArtwork, sceneFor } from '@/lib/artwork';
+import { draftSuggestedScene, type ResearchDraft } from '@/lib/admin/form';
+import type { Cover, Dither, ImageCover } from '@/lib/content-schema';
 import type { ImageCrop } from '@/lib/image-crop';
 import { coverUploadSchema, responseMessage } from '@/lib/admin/client-response';
 import { ResearchArt } from '@/components/ResearchArt';
+import { SceneArt } from '@/components/SceneArt';
 import { Field } from './fields';
 import { ImageCropDialog } from './ImageCropDialog';
 import styles from './admin.module.css';
@@ -29,30 +23,44 @@ type UnsplashPhoto = {
   photographer: string;
   photographerUrl: string;
 };
+type Picker = 'scene' | 'image' | 'unsplash';
+const pickerLabels: Record<Picker, string> = {
+  scene: 'One-bit scenes',
+  image: 'Upload image',
+  unsplash: 'Unsplash',
+};
+
+function describeCover(cover: Cover | undefined) {
+  if (!cover) return 'No cover. Cards show the note number on a plain panel.';
+  if (cover.type === 'scene') return `${sceneFor(cover.scene)?.label ?? 'Scene'} scene.`;
+  const source = cover.unsplash
+    ? `Unsplash photo by ${cover.unsplash.photographer}`
+    : 'Uploaded image';
+  return `${source}, one-bit dither ${cover.dither?.enabled ? 'on' : 'off'}.`;
+}
 
 export function ArtworkEditor({
   draft,
   setDraft,
   issues,
   onBusy,
-  generate,
-  error,
-  onEdited,
+  onCoverChosen,
   number,
+  followsSuggestion = false,
 }: {
   number: number;
+  /** A new note whose author has not picked artwork re-suggests its scene as the number changes. */
+  followsSuggestion?: boolean;
   draft: ResearchDraft;
   setDraft: React.Dispatch<React.SetStateAction<ResearchDraft>>;
   issues: Map<string, string[]>;
   onBusy: (busy: boolean) => void;
-  generate: () => void;
-  error?: string;
-  onEdited: () => void;
+  onCoverChosen: () => void;
 }) {
-  const [picker, setPicker] = useState<'theme' | 'hero' | 'image' | 'unsplash'>(
-    draft.cover?.type === 'hero' ? 'hero' : draft.cover?.type === 'image' ? 'image' : 'theme',
+  const selected = draft.cover;
+  const [picker, setPicker] = useState<Picker>(
+    selected?.type === 'image' ? (selected.unsplash ? 'unsplash' : 'image') : 'scene',
   );
-  const [query, setQuery] = useState('');
   const [imageError, setImageError] = useState<string>();
   const [cropFile, setCropFile] = useState<File>();
   const [initialCrop, setInitialCrop] = useState<ImageCrop>();
@@ -60,42 +68,38 @@ export function ArtworkEditor({
   const [photoQuery, setPhotoQuery] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string>();
-  const selected = draft.cover;
-  const isHero = selected?.type === 'hero';
-  // Older saved covers may not have explicit ink or opacity settings.
-  const backgroundColor = /^#[0-9a-fA-F]{6}$/.test(draft.coverColor) ? draft.coverColor : '#dce3e6';
-  const foregroundColor = selected?.foregroundColor ?? coverInk(backgroundColor);
-  const foregroundOpacity = selected?.foregroundOpacity ?? legacyHeroOpacity;
-  function setAppearance(patch: Partial<WordCover>) {
-    onEdited();
+  const displayNumber = noteNumber(
+    { noteNumber: draft.noteNumber.trim() ? Number(draft.noteNumber) : undefined },
+    number,
+  );
+  const suggestion = draftSuggestedScene(draft, number);
+  const image = selected?.type === 'image' ? selected : undefined;
+  const dither: Dither = image?.dither ?? ditherDefaults;
+
+  function choose(cover: Cover | undefined) {
+    onCoverChosen();
+    setDraft((current) => ({ ...current, cover }));
+  }
+  // A new image keeps the dither settings of the image it replaces.
+  const imageCover = (patch: Omit<ImageCover, 'type' | 'dither'>): ImageCover => ({
+    type: 'image',
+    ...patch,
+    ...(image?.dither ? { dither: image.dither } : {}),
+  });
+  function setDither(patch: Partial<Dither>) {
+    onCoverChosen();
     setDraft((current) =>
-      current.cover?.type === 'hero'
-        ? { ...current, cover: { ...current.cover, ...patch } }
+      current.cover?.type === 'image'
+        ? {
+            ...current,
+            cover: {
+              ...current.cover,
+              dither: { ...ditherDefaults, ...current.cover.dither, ...patch },
+            },
+          }
         : current,
     );
   }
-  function choose(cover: WordCover) {
-    onEdited();
-    setDraft((c) => ({ ...c, cover, coverWord: cover.word, coverColor: cover.color }));
-  }
-  function customize(field: 'word' | 'color', value: string) {
-    onEdited();
-    setDraft((c) => ({
-      ...c,
-      [field === 'word' ? 'coverWord' : 'coverColor']: value,
-      cover: {
-        ...(c.cover ?? {
-          type: 'theme',
-          preset: c.theme,
-          variation: 0,
-          word: c.coverWord,
-          color: c.coverColor,
-        }),
-        [field]: value,
-      },
-    }));
-  }
-  const filtered = heroPatterns.filter((p) => p.label.toLowerCase().includes(query.toLowerCase()));
   function importFile(file?: File) {
     if (!file) return;
     setImageError(undefined);
@@ -125,13 +129,41 @@ export function ArtworkEditor({
       setPhotoBusy(false);
     }
   }
+  async function choosePhoto(photo: UnsplashPhoto) {
+    setPhotoError(undefined);
+    setPhotoBusy(true);
+    try {
+      // Unsplash requires the download event to be recorded when a photo is used.
+      const response = await fetch('/admin/api/unsplash/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Portfolio-Admin': '1' },
+        body: JSON.stringify({ downloadLocation: photo.downloadLocation }),
+      });
+      const payload = (await response.json()) as { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? 'Could not select photo.');
+      choose(
+        imageCover({
+          unsplash: {
+            imageUrl: photo.imageUrl,
+            photoUrl: photo.photoUrl,
+            photographer: photo.photographer,
+            photographerUrl: photo.photographerUrl,
+          },
+        }),
+      );
+    } catch (cause) {
+      setPhotoError(cause instanceof Error ? cause.message : 'Could not select photo.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
   async function recrop() {
     setImageError(undefined);
     onBusy(true);
     try {
-      const response = await fetch(`/admin/api/images/${selected?.imageId}/?original=1`);
+      const response = await fetch(`/admin/api/images/${image?.imageId}/?original=1`);
       if (!response.ok) throw new Error('Original image is missing. Import it again.');
-      setInitialCrop(selected?.crop);
+      setInitialCrop(image?.crop);
       setCropFile(new File([await response.blob()], 'cover.webp', { type: 'image/webp' }));
     } catch (e) {
       setImageError(e instanceof Error ? e.message : 'Could not open image.');
@@ -167,14 +199,7 @@ export function ArtworkEditor({
       const result = coverUploadSchema.safeParse(responseBody);
       if (!result.success)
         throw new Error('The admin returned an invalid image response. Try again.');
-      choose({
-        type: 'image',
-        imageId: result.data.id,
-        crop: result.data.crop,
-        variation: 0,
-        word: selected?.type === 'image' ? draft.coverWord : imageDefault.word,
-        color: selected?.type === 'image' ? draft.coverColor : imageDefault.color,
-      });
+      choose(imageCover({ imageId: result.data.id, crop: result.data.crop }));
       setCropFile(undefined);
     } finally {
       onBusy(false);
@@ -184,34 +209,18 @@ export function ArtworkEditor({
     <fieldset className={styles.fieldset} id="editor-cover">
       <legend className={styles.legend}>Cover artwork</legend>
       <p className={styles.intro}>
-        Choose a design, then make its word and colour your own. Your selection appears immediately
-        in the card preview.
+        Choose a one-bit scene, or use your own image or an Unsplash photo. Images can take the same
+        ink-on-paper look with the dither. The preview updates as you choose.
       </p>
-      <div className={styles.artworkTabs} aria-label="Artwork sources">
-        {(['theme', 'hero', 'image', 'unsplash'] as const).map((p) => (
-          <button type="button" key={p} aria-pressed={picker === p} onClick={() => setPicker(p)}>
-            {p === 'theme'
-              ? 'Theme artwork'
-              : p === 'hero'
-                ? 'Hero Patterns'
-                : p === 'image'
-                  ? 'Import image'
-                  : 'Unsplash'}
-          </button>
-        ))}
-      </div>
       <div className={styles.artworkCustomize} id="artwork-customize">
         <div className={styles.artworkPreview}>
           <span className={styles.label}>Selected artwork</span>
-          <ResearchArt
-            theme={draft.theme}
-            cover={selected}
-            privatePreview
-            number={noteNumber(
-              { noteNumber: draft.noteNumber.trim() ? Number(draft.noteNumber) : undefined },
-              number,
-            )}
-          />
+          <ResearchArt cover={selected} privatePreview number={displayNumber} />
+          {selected && (
+            <button type="button" className={styles.sheetAction} onClick={() => choose(undefined)}>
+              Remove cover
+            </button>
+          )}
         </div>
         <div>
           <Field
@@ -233,228 +242,109 @@ export function ArtworkEditor({
                 placeholder={`Automatic (${String(number).padStart(2, '0')})`}
                 value={draft.noteNumber}
                 onChange={(e) => {
-                  onEdited();
-                  setDraft((current) => ({ ...current, noteNumber: e.target.value }));
+                  const value = e.target.value;
+                  setDraft((current) => {
+                    const next = { ...current, noteNumber: value };
+                    if (!followsSuggestion) return next;
+                    const scene = draftSuggestedScene(next, number).id;
+                    return { ...next, cover: { type: 'scene', scene } };
+                  });
                 }}
               />
             )}
           </Field>
-          <Field
-            field="cover.word"
-            label="Cover word"
-            hint="One word, up to 32 characters."
-            issues={issues}
-          >
-            {(props) => (
-              <input
-                {...props}
-                className={styles.input}
-                maxLength={32}
-                value={draft.coverWord}
-                onChange={(e) => customize('word', e.target.value)}
-              />
-            )}
-          </Field>
-          {picker !== 'hero' && (
-            <Field field="cover.color" label="Cover colour" issues={issues}>
-              {(props) => (
-                <div className={styles.coverColour}>
-                  <input
-                    aria-label="Pick cover colour"
-                    type="color"
-                    value={
-                      /^#[0-9a-fA-F]{6}$/.test(draft.coverColor) ? draft.coverColor : '#dbe3d5'
-                    }
-                    onChange={(e) => customize('color', e.target.value)}
-                  />
-                  <input
-                    {...props}
-                    className={styles.input}
-                    autoComplete="off"
-                    value={draft.coverColor}
-                    maxLength={7}
-                    spellCheck={false}
-                    onChange={(e) => customize('color', e.target.value)}
-                  />
-                </div>
-              )}
-            </Field>
+          {image ? (
+            <fieldset className={styles.ditherControls}>
+              <legend className={styles.label}>One-bit dither</legend>
+              <label className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={dither.enabled}
+                  onChange={(e) => setDither({ enabled: e.target.checked })}
+                />
+                <span>
+                  Show this image in ink and paper
+                  <small>
+                    Renders the image as one-bit dots, like the scenes. Visitors without JavaScript
+                    see the plain image.
+                  </small>
+                </span>
+              </label>
+              {(['brightness', 'contrast'] as const).map((level) => (
+                <Field
+                  key={level}
+                  field={`cover.dither.${level}`}
+                  label={level === 'brightness' ? 'Brightness' : 'Contrast'}
+                  issues={issues}
+                >
+                  {(props) => (
+                    <div className={styles.ditherLevel}>
+                      <input
+                        {...props}
+                        type="range"
+                        min={DITHER_RANGE.min}
+                        max={DITHER_RANGE.max}
+                        step={DITHER_RANGE.step}
+                        disabled={!dither.enabled}
+                        value={dither[level]}
+                        aria-valuetext={`${dither[level] > 0 ? '+' : ''}${dither[level]}`}
+                        onChange={(e) => setDither({ [level]: Number(e.target.value) })}
+                      />
+                      <output aria-hidden="true">
+                        {dither[level] > 0 ? '+' : ''}
+                        {dither[level]}
+                      </output>
+                    </div>
+                  )}
+                </Field>
+              ))}
+              <button
+                type="button"
+                className={styles.sheetAction}
+                disabled={!dither.enabled || (!dither.brightness && !dither.contrast)}
+                onClick={() => setDither({ brightness: 0, contrast: 0 })}
+              >
+                Reset levels
+              </button>
+            </fieldset>
+          ) : (
+            <p className={styles.hint}>
+              Scenes use the site’s ink and paper colours. Upload an image or choose an Unsplash
+              photo to set a one-bit dither.
+            </p>
           )}
         </div>
       </div>
-      {picker === 'hero' && (
-        <fieldset className={styles.patternControls} disabled={!isHero}>
-          <legend className={styles.srOnly}>Pattern appearance</legend>
-          <Field field="cover.foregroundColor" label="Foreground colour" issues={issues}>
-            {(props) => (
-              <div className={styles.coverColour}>
-                <input
-                  type="color"
-                  aria-label="Pick foreground colour"
-                  value={/^#[0-9a-fA-F]{6}$/.test(foregroundColor) ? foregroundColor : '#000000'}
-                  onChange={(e) => setAppearance({ foregroundColor: e.target.value })}
-                />
-                <input
-                  {...props}
-                  className={styles.input}
-                  autoComplete="off"
-                  value={foregroundColor}
-                  maxLength={7}
-                  spellCheck={false}
-                  onChange={(e) => setAppearance({ foregroundColor: e.target.value })}
-                />
-              </div>
-            )}
-          </Field>
-          <Field field="cover.color" label="Background colour" issues={issues}>
-            {(props) => (
-              <div className={styles.coverColour}>
-                <input
-                  type="color"
-                  aria-label="Pick background colour"
-                  value={backgroundColor}
-                  onChange={(e) => customize('color', e.target.value)}
-                />
-                <input
-                  {...props}
-                  className={styles.input}
-                  autoComplete="off"
-                  value={draft.coverColor}
-                  maxLength={7}
-                  spellCheck={false}
-                  onChange={(e) => customize('color', e.target.value)}
-                />
-              </div>
-            )}
-          </Field>
-          <Field field="cover.foregroundOpacity" label="Foreground opacity" issues={issues}>
-            {(props) => (
-              <div className={styles.patternOpacity}>
-                <input
-                  {...props}
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  value={foregroundOpacity}
-                  aria-valuetext={`${Math.round(foregroundOpacity * 100)} percent`}
-                  onChange={(e) => setAppearance({ foregroundOpacity: Number(e.target.value) })}
-                />
-                <span>{Math.round(foregroundOpacity * 100)}%</span>
-              </div>
-            )}
-          </Field>
-        </fieldset>
-      )}
-      {picker === 'hero' && !isHero && (
-        <p className={styles.hint}>Choose a pattern below to edit its appearance.</p>
-      )}
-      {picker === 'theme' && (
-        <div className={styles.artworkGrid} aria-label="Theme artwork choices">
-          {themeArtwork.map((p) => {
-            const cover: WordCover = {
-              type: 'theme',
-              preset: p.id,
-              word: p.word,
-              color: p.color,
-              variation: 0,
-            };
-            return (
-              <button
-                type="button"
-                className={styles.artworkChoice}
-                key={p.id}
-                aria-label={`Choose ${p.label} artwork`}
-                aria-pressed={
-                  selected?.type === 'theme'
-                    ? selected.preset === p.id
-                    : !selected && draft.theme === p.id
-                }
-                onClick={() => choose(cover)}
-              >
-                <ResearchArt
-                  theme="forest"
-                  cover={cover}
-                  number={noteNumber(
-                    { noteNumber: draft.noteNumber.trim() ? Number(draft.noteNumber) : undefined },
-                    number,
-                  )}
-                />
-                <span>{p.label}</span>
-              </button>
-            );
-          })}
+      <div className={styles.artworkTabs} role="group" aria-label="Artwork sources">
+        {(Object.keys(pickerLabels) as Picker[]).map((p) => (
+          <button type="button" key={p} aria-pressed={picker === p} onClick={() => setPicker(p)}>
+            {pickerLabels[p]}
+          </button>
+        ))}
+      </div>
+      {picker === 'scene' && (
+        <div className={styles.artworkGrid} role="group" aria-label="Scene choices">
+          {sceneArtwork.map((scene) => (
+            <button
+              type="button"
+              className={styles.artworkChoice}
+              key={scene.id}
+              aria-label={`Choose ${scene.label} scene`}
+              aria-pressed={selected?.type === 'scene' && selected.scene === scene.id}
+              onClick={() => choose({ type: 'scene', scene: scene.id })}
+            >
+              <SceneArt scene={scene.id} />
+              <span>{scene.label}</span>
+              {scene.id === suggestion.id && (
+                <small>
+                  {draft.category.trim()
+                    ? `Suggested for ${draft.category.trim()}`
+                    : 'Suggested for this note number'}
+                </small>
+              )}
+            </button>
+          ))}
         </div>
-      )}
-      {picker === 'hero' && (
-        <>
-          <label className={styles.group}>
-            <span className={styles.label}>Find a pattern</span>
-            <input
-              className={styles.input}
-              type="search"
-              value={query}
-              placeholder="Try circles, waves or hexagons"
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-          <p className={styles.hint}>
-            {filtered.length} of {heroPatterns.length} patterns
-          </p>
-          <div className={styles.artworkGrid} aria-label="Hero Pattern choices">
-            {filtered.map((p) => {
-              const cover: WordCover = {
-                type: 'hero',
-                hero: p.id,
-                word: p.word,
-                color: p.color,
-                variation: 0,
-                ...heroAppearanceDefaults,
-              };
-              return (
-                <button
-                  type="button"
-                  className={styles.artworkChoice}
-                  key={p.id}
-                  aria-label={`Choose ${p.label} pattern`}
-                  aria-pressed={selected?.type === 'hero' && selected.hero === p.id}
-                  onClick={() => {
-                    choose(cover);
-                    document
-                      .getElementById('artwork-customize')
-                      ?.scrollIntoView({ block: 'start' });
-                  }}
-                >
-                  <ResearchArt
-                    theme="forest"
-                    cover={cover}
-                    number={noteNumber(
-                      {
-                        noteNumber: draft.noteNumber.trim() ? Number(draft.noteNumber) : undefined,
-                      },
-                      number,
-                    )}
-                  />
-                  <span>{p.label}</span>
-                </button>
-              );
-            })}
-          </div>
-          {!filtered.length && (
-            <p className={styles.hint}>No matching patterns. Try another name.</p>
-          )}
-          <p className={styles.hint}>
-            Patterns by{' '}
-            <a href="https://heropatterns.com/" target="_blank" rel="noreferrer">
-              Steve Schoger / Hero Patterns
-            </a>
-            ,{' '}
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-              CC BY 4.0
-            </a>
-            . Colours adapted to your selection.
-          </p>
-        </>
       )}
       {picker === 'image' && (
         <div className={styles.imageImport}>
@@ -474,7 +364,7 @@ export function ArtworkEditor({
           <p className={styles.hint}>
             JPEG, PNG or WebP · up to 10 MB. Choose a crop before applying.
           </p>
-          {selected?.type === 'image' && selected.imageId && (
+          {image?.imageId && (
             <button type="button" className={styles.addButton} onClick={() => void recrop()}>
               Adjust image crop
             </button>
@@ -532,37 +422,7 @@ export function ArtworkEditor({
                 type="button"
                 className={styles.unsplashChoice}
                 disabled={photoBusy}
-                onClick={async () => {
-                  setPhotoError(undefined);
-                  setPhotoBusy(true);
-                  try {
-                    const response = await fetch('/admin/api/unsplash/', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json', 'X-Portfolio-Admin': '1' },
-                      body: JSON.stringify({ downloadLocation: photo.downloadLocation }),
-                    });
-                    const payload = (await response.json()) as { message?: string };
-                    if (!response.ok) throw new Error(payload.message ?? 'Could not select photo.');
-                    choose({
-                      type: 'image',
-                      unsplash: {
-                        imageUrl: photo.imageUrl,
-                        photoUrl: photo.photoUrl,
-                        photographer: photo.photographer,
-                        photographerUrl: photo.photographerUrl,
-                      },
-                      variation: 0,
-                      word: selected?.type === 'image' ? draft.coverWord : imageDefault.word,
-                      color: selected?.type === 'image' ? draft.coverColor : imageDefault.color,
-                    });
-                  } catch (cause) {
-                    setPhotoError(
-                      cause instanceof Error ? cause.message : 'Could not select photo.',
-                    );
-                  } finally {
-                    setPhotoBusy(false);
-                  }
-                }}
+                onClick={() => void choosePhoto(photo)}
               >
                 <img src={photo.thumbnailUrl} alt="" />
                 <span>{photo.description}</span>
@@ -582,41 +442,8 @@ export function ArtworkEditor({
           </p>
         </div>
       )}
-      <details className={styles.generateDetails}>
-        <summary>Generate geometric variations</summary>
-        <p className={styles.hint}>Create a fresh composition using the word and colour above.</p>
-        <div className={styles.actions}>
-          <button type="button" className={styles.addButton} onClick={generate}>
-            Generate cover
-          </button>
-          {selected && (
-            <button type="button" className={styles.addButton} onClick={generate}>
-              Try another variation
-            </button>
-          )}
-          <button
-            type="button"
-            className={styles.sheetAction}
-            onClick={() => {
-              onEdited();
-              const p = themeArtwork.find((p) => p.id === draft.theme)!;
-              setDraft((c) => ({ ...c, cover: undefined, coverWord: p.word, coverColor: p.color }));
-              setPicker('theme');
-            }}
-          >
-            Use theme artwork
-          </button>
-        </div>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
-      </details>
       <p className={styles.hint} aria-live="polite">
-        {selected
-          ? `Selected: ${selected.word || 'Untitled'} · ${selected.color}. Save the note to keep it.`
-          : 'Choose a design to customise its artwork.'}
+        Selected: {describeCover(selected)} Save the note to keep it.
       </p>
       {cropFile && (
         <ImageCropDialog

@@ -12,10 +12,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { z } from 'zod';
 import {
+  hasLegacyCover,
   parseResearch,
   profileSchema,
   researchSchema,
   sortResearch,
+  suggestLegacyCovers,
   type Profile,
   type Research,
 } from '@/lib/content-schema';
@@ -26,7 +28,7 @@ import {
   readResearchFiles,
   readResearchOrder,
 } from '@/lib/content';
-import { researchOrderSchema } from '../research-order';
+import { automaticNoteNumber, noteNumber, researchOrderSchema } from '../research-order';
 import type { ContentIssue } from './form';
 
 export class ContentValidationError extends Error {
@@ -49,7 +51,8 @@ function checkVersion(record: unknown, expected?: string) {
 export class RecordNotFoundError extends Error {}
 
 type StoreOptions = { root?: string; trashDir?: string; expectedVersion?: string };
-type StoredResearch = { file: string; record: Research };
+// `legacy` marks a stored retired cover that reading swapped for a scene.
+type StoredResearch = { file: string; record: Research; legacy?: boolean };
 
 function friendlyMessage(issue: z.core.$ZodIssue) {
   const key = String(issue.path.at(-1) ?? '');
@@ -108,7 +111,7 @@ function readStoredResearch(root: string): StoredResearch[] {
           .map((issue) => `${issue.path} ${issue.message}`)
           .join('; ')}`,
       );
-    return { file, record: parsed.data };
+    return { file, record: parsed.data, legacy: hasLegacyCover(data) };
   });
   parseResearch(entries.map((entry) => entry.record));
   return entries;
@@ -122,15 +125,28 @@ export function readAdminContent({ root = contentRoot() }: StoreOptions = {}) {
     profile,
     profileVersion: recordVersion(profile),
     orderVersion: collectionVersion(research, ids),
-    research: sortResearch(
-      research.map((entry) => ({
-        ...entry.record,
-        file: entry.file,
-        version: recordVersion(entry.record),
-      })),
-      ids,
+    research: numberLegacyCovers(
+      sortResearch(
+        research.map((entry) => ({
+          ...entry.record,
+          file: entry.file,
+          version: recordVersion(entry.record),
+        })),
+        ids,
+      ),
+      new Set(research.filter((entry) => entry.legacy).map((entry) => entry.record.id)),
     ),
   };
+}
+
+/**
+ * Gives swapped legacy covers the scene for the number the editor shows. Versions are taken
+ * from the stored record first, so a save still matches it; the save then persists the scene.
+ */
+export function numberLegacyCovers<T extends Research>(sorted: T[], legacyIds: Set<string>) {
+  return suggestLegacyCovers(sorted, legacyIds, (note) =>
+    Number(noteNumber(note, automaticNoteNumber(sorted, note.id))),
+  );
 }
 export type AdminResearch = Research & { file: string; version: string };
 

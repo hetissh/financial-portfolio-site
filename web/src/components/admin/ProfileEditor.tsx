@@ -11,6 +11,7 @@ import {
   groupIssues,
   profileToDraft,
   splitParagraphs,
+  today,
   type ContentIssue,
   type ProfileDraft,
 } from '@/lib/admin/form';
@@ -30,7 +31,7 @@ const logoChoices = [
   {
     value: 'mark',
     label: 'A⁽ⁿ⁾ mark',
-    detail: 'The default logo in the header and browser tab.',
+    detail: 'The default badge in the header and browser tab.',
   },
   {
     value: 'monogram',
@@ -111,6 +112,8 @@ export function ProfileEditor({
             : 'Could not upload the résumé.',
         );
       update('resume', resume);
+      // A new file is a new version; the date stays editable below if the upload was older.
+      update('resumeUpdatedAt', today());
     } catch (error) {
       setResumeError(error instanceof Error ? error.message : 'Could not upload the résumé.');
     } finally {
@@ -194,6 +197,7 @@ export function ProfileEditor({
     <form
       ref={formRef}
       onSubmit={save}
+      autoComplete="off"
       noValidate
       className={mode === 'home' ? styles.homeMode : styles.profileMode}
     >
@@ -293,7 +297,7 @@ export function ProfileEditor({
               <Field
                 field="portfolioTitle"
                 label="Portfolio title"
-                hint="Shown in the header, the hero heading and the footer."
+                hint="Shown in the header, the hero heading and the footer. About 24 characters fit one line over the hero art; longer titles are set smaller."
                 issues={grouped}
               >
                 {(props) => (
@@ -932,6 +936,7 @@ export function ProfileEditor({
                       onClick={() => {
                         update('resume', '');
                         update('resumeVisible', false);
+                        update('resumeUpdatedAt', '');
                       }}
                     >
                       Remove from profile
@@ -946,6 +951,24 @@ export function ProfileEditor({
                       maxLength={80}
                       value={draft.resumeLabel}
                       onChange={(event) => update('resumeLabel', event.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field
+                  field="resumeUpdatedAt"
+                  label="Résumé updated"
+                  optional
+                  hint="Set when you upload a résumé. Shown as “PDF, updated Month YYYY”; leave empty to show “PDF”."
+                  issues={grouped}
+                >
+                  {(props) => (
+                    <input
+                      {...props}
+                      type="date"
+                      className={styles.input}
+                      disabled={!draft.resume}
+                      value={draft.resumeUpdatedAt}
+                      onChange={(event) => update('resumeUpdatedAt', event.target.value)}
                     />
                   )}
                 </Field>

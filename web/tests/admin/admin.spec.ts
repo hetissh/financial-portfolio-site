@@ -78,14 +78,16 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
   await expect(
     page.getByRole('heading', { name: `Workflow ${info.project.name}`, exact: true }),
   ).toBeVisible();
-  await page.locator('summary').filter({ hasText: 'Test model' }).click();
+  // The workbook window is open by default; the fx bar starts on the first formula.
   await expect(page.getByRole('cell', { name: '120', exact: true })).toBeVisible();
-  await page.getByLabel('Show formulas').check();
-  await expect(page.getByRole('cell', { name: '=B2*0.25', exact: true })).toBeVisible();
-  await page.getByLabel('Sheet', { exact: true }).selectOption({ label: 'Notes' });
-  await expect(page.getByRole('cell', { name: 'Growth', exact: true })).toBeVisible();
+  await expect(page.locator('.workbook-formula')).toContainText('=B2*0.25');
+  const notesTab = page.getByRole('tab', { name: 'Notes', exact: true });
+  await page.getByRole('tab', { name: 'Model', exact: true }).press('ArrowRight');
+  await expect(notesTab).toBeFocused();
+  await expect(notesTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('rowheader', { name: 'Growth', exact: true })).toBeVisible();
   const href = await page
-    .getByRole('link', { name: 'Download Excel', exact: true })
+    .getByRole('link', { name: 'Download workbook', exact: true })
     .getAttribute('href');
   const download = await request.get(href!);
   expect(download.status()).toBe(200);
@@ -287,92 +289,32 @@ test('local origin checks, upload errors, and admin navigation', async ({ page, 
   ).toEqual([]);
 });
 
-test('word and colour covers generate, vary, reset, persist and render throughout research', async ({
+test('a note saved without a cover shows its numbered tile throughout research', async ({
   page,
 }) => {
   await page.goto('/admin/research/note-01/');
   const preview = page.locator('aside .research-art');
-  await page.getByText('Generate geometric variations', { exact: true }).click();
-  await page.getByLabel('Cover word', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Generate cover', exact: true }).click();
-  await expect(page.locator('main [role=alert]')).toContainText('Enter a word');
-  await page.getByLabel('Cover word', { exact: true }).fill('two words');
-  await page.getByRole('button', { name: 'Generate cover', exact: true }).click();
-  await expect(page.locator('main [role=alert]')).toContainText('single word');
-  await page.getByLabel('Cover word', { exact: true }).fill('Growth');
-  await page.getByLabel('Cover colour', { exact: true }).fill('#183b5c');
-  await page.getByRole('button', { name: 'Generate cover', exact: true }).click();
-  await expect(preview).toHaveAttribute('data-cover-word', 'Growth');
-  await expect(preview).toHaveCSS('background-color', 'rgb(24, 59, 92)');
-  const first = await preview.locator('svg').innerHTML();
-  const firstSeed = await preview.getAttribute('data-cover-seed');
-  // Generate itself must also produce new artwork for unchanged inputs.
-  await page.getByRole('button', { name: 'Generate cover', exact: true }).click();
-  expect(await preview.getAttribute('data-cover-seed')).not.toBe(firstSeed);
-  expect(await preview.locator('svg').innerHTML()).not.toBe(first);
-  const seen = new Set<string>();
-  let previousFamily = await preview
-    .locator('[data-cover-family]')
-    .getAttribute('data-cover-family');
-  for (let click = 0; click < 12; click++) {
-    await page.getByRole('button', { name: 'Try another variation', exact: true }).click();
-    const art = await preview.locator('svg').innerHTML();
-    expect(seen.has(art)).toBe(false);
-    seen.add(art);
-    const family = await preview.locator('[data-cover-family]').getAttribute('data-cover-family');
-    expect(family).not.toBe(previousFamily);
-    previousFamily = family;
+  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  // The previous browser project can have already removed this fixture's cover.
+  if (!(await preview.getAttribute('data-cover-type'))) {
+    await page.getByRole('button', { name: 'One-bit scenes', exact: true }).click();
+    await page.getByRole('button', { name: 'Choose Books scene', exact: true }).click();
+    await save.click();
+    await expect(page.getByRole('status').filter({ hasText: 'Saved to' })).toBeVisible();
+    await page.reload();
   }
-  const savedSeed = await preview.getAttribute('data-cover-seed');
-  const savedArt = await preview.locator('svg').innerHTML();
-  expect(await preview.locator('svg').innerHTML()).not.toBe(first);
+  await page.getByRole('button', { name: 'Remove cover', exact: true }).click();
+  await expect(preview).toHaveClass(/art-fallback/);
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved to' })).toBeVisible();
   await page.reload();
-  await expect(preview).toHaveAttribute('data-cover-seed', savedSeed!);
-  expect(await preview.locator('svg').innerHTML()).toBe(savedArt);
-  await expect(page.getByLabel('Cover word', { exact: true })).toHaveValue('Growth');
-  await page.getByText('Generate geometric variations', { exact: true }).click();
-  await page.getByLabel('Cover colour', { exact: true }).fill('#fff4d6');
-  await page.getByRole('button', { name: 'Generate cover', exact: true }).click();
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Reset edits', exact: true }).click();
-  await expect(preview).toHaveAttribute('data-cover-color', '#183b5c');
-  await expect(page.getByLabel('Cover colour', { exact: true })).toHaveValue('#183b5c');
-  for (const width of [320, 390, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
-      true,
-    );
-  }
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-    ).violations,
-  ).toEqual([]);
-  await page.getByRole('link', { name: 'Preview', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/research\/note-01\/preview\/$/);
-  await expect(page.locator('.article-page .art-word')).toHaveAttribute(
-    'data-cover-word',
-    'Growth',
+  await expect(preview).toHaveClass(/art-fallback/);
+  await page.goto('/research/');
+  const card = page.locator('.card-link[href="/research/beyond-the-bottom-line/"] .research-art');
+  await expect(card.locator('.art-empty')).toHaveText('No cover image');
+  await expect(card.locator('.art-number')).toHaveText(
+    (await card.getAttribute('data-note-number'))!,
   );
   await page.goto('/research/beyond-the-bottom-line/');
-  await expect(page.locator('.article-cover .art-word')).toHaveAttribute(
-    'data-cover-color',
-    '#183b5c',
-  );
-  await page.goto('/research/');
-  await expect(
-    page.locator('.card-link[href="/research/beyond-the-bottom-line/"] .art-word'),
-  ).toHaveAttribute('data-cover-seed', savedSeed!);
-  await page.goto('/admin/research/note-01/');
-  await page.getByText('Generate geometric variations', { exact: true }).click();
-  await page.getByRole('button', { name: 'Use theme artwork', exact: true }).click();
-  await expect(page.locator('aside .art-word')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved to' })).toBeVisible();
-  await page.reload();
-  await expect(page.locator('aside .art-word')).toHaveCount(0);
+  await expect(page.locator('.article-cover .research-art')).toHaveClass(/art-banner/);
 });

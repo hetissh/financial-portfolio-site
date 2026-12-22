@@ -9,17 +9,21 @@
     "testing"
   ],
   "publishedAt": "2026-09-28",
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2026-12-22",
   "status": "sample",
-  "theme": "blue",
   "cover": {
-    "word": "Evidence",
-    "color": "#dce3e6",
-    "foregroundColor": "#365553",
-    "foregroundOpacity": 0.35,
-    "variation": 0,
-    "type": "hero",
-    "hero": "jigsaw"
+    "type": "image",
+    "imageId": "90f3fe01-a1b2-4c33-8d44-e55500000001",
+    "crop": {
+      "x": 0.5,
+      "y": 0.5,
+      "zoom": 1
+    },
+    "dither": {
+      "enabled": true,
+      "brightness": 0,
+      "contrast": 0
+    }
   },
   "question": "Can images support the story without interrupting the reading order?",
   "sections": [
@@ -315,7 +319,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Theme artwork keeps its default word and colour, both editable after selection."
+                          "text": "Choose one of the nine scenes, save and reload. The scene appears on the card and the shared banner appears under the article title."
                         }
                       ]
                     }
@@ -329,7 +333,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Browse all Hero Patterns and change the foreground colour, background colour and opacity."
+                          "text": "For an upload or an Unsplash image, toggle the one-bit effect and change brightness and contrast. Save and check the card, article banner and grayscale fallback with JavaScript disabled."
                         }
                       ]
                     }
@@ -371,7 +375,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "The navy admin controls must not recolour theme artwork, Hero Patterns, imported images or the saved article preview."
+                          "text": "Check that the preview keeps the saved crop and dither settings when switching between artwork tabs."
                         }
                       ]
                     }
@@ -385,7 +389,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Every cover type shows FIELD NOTES followed by the automatic note number. Cover types are not printed as labels."
+                          "text": "Remove the cover and verify that the card shows the numbered tile and the article shows the shared banner."
                         }
                       ]
                     }
@@ -424,7 +428,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Revamp the public portfolio in the Working Papers style."
+                  "text": "Refresh Working Papers with one-bit artwork, revised page layouts and interactive model tabs."
                 }
               ]
             },
@@ -518,7 +522,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "In Overview, the Evidence in pictures pattern thumbnail shows repeated puzzle pieces at compact size rather than a cropped fragment. Its full research cover keeps the saved pattern appearance."
+                          "text": "Compare the Evidence in pictures dithered cover in Overview, the research archive and the article. The same crop and tone settings should carry through."
                         }
                       ]
                     }
@@ -742,7 +746,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "The header badge, admin Logo option and browser tab icon show the blackletter A⁽ⁿ⁾ mark by default: navy, no badge, crisp on high-density screens, with no tile behind the tab icon. In Profile, choose Monogram under Logo, save, then reload a public page: both should show your initials; choose the A⁽ⁿ⁾ mark again to restore it. Rebuild the static preview to check its icon too."
+                          "text": "The header badge, admin Logo option and browser tab icon show the blackletter A⁽ⁿ⁾ mark by default: on a blue badge, crisp on high-density screens. In Profile, choose Monogram under Logo, save, then reload a public page: both should show your initials; choose the A⁽ⁿ⁾ mark again to restore it. Rebuild the static preview to check its icon too."
                         }
                       ]
                     }
@@ -770,7 +774,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the separate example model, choose a discount rate and select Recalculate. The formula and present value should update together, including with reduced motion enabled."
+                          "text": "On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the example model, select Inputs and change the discount rate. Compare all three rates on Sensitivity, then return to DCF and check that the formula and present value reflect your selection. Recalculate replays the animation when motion is allowed."
                         }
                       ]
                     }

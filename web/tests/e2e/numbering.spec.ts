@@ -7,7 +7,6 @@ type Note = {
   id: string;
   slug: string;
   status: string;
-  cover?: { word: string };
   noteNumber?: number;
   featuredOrder?: number;
 };
@@ -39,9 +38,6 @@ test('archive, selected home cards and every article share the note numbers in e
     );
   const numbers = notes.map((note, index) => String(note.noteNumber ?? index + 1).padStart(2, '0'));
   for (const [index] of notes.entries()) {
-    await expect(cards.nth(index).locator('.art-corner')).toHaveText(
-      `FIELD NOTES / ${numbers[index]}`,
-    );
     await expect(cards.nth(index).locator('.research-art')).toHaveAttribute(
       'data-note-number',
       numbers[index],
@@ -52,15 +48,18 @@ test('archive, selected home cards and every article share the note numbers in e
   const selected = notes.filter((note) => note.featuredOrder !== undefined);
   const featured = selected.length ? selected : notes;
   for (const [index, note] of featured.entries()) {
-    await expect(page.locator('.research-rail .art-corner').nth(index)).toHaveText(
-      `FIELD NOTES / ${numbers[notes.indexOf(note)]}`,
+    // Art carries no text (the design keeps text off the art); the meta row shows the number.
+    const card = page.locator('.research-rail .research-card').nth(index);
+    await expect(card.locator('.research-art')).toHaveAttribute(
+      'data-note-number',
+      numbers[notes.indexOf(note)],
     );
+    await expect(card.locator('.card-meta > span').last()).toHaveText(numbers[notes.indexOf(note)]);
   }
   for (const [index, note] of notes.entries()) {
     await page.goto(`/research/${note.slug}/`);
     const art = page.locator('.article-cover .research-art');
-    await expect(art.locator('.art-corner')).toHaveText(`FIELD NOTES / ${numbers[index]}`);
-    if (note.cover) await expect(art).toHaveAttribute('data-cover-word', note.cover.word);
+    await expect(art).toHaveAttribute('data-note-number', numbers[index]);
   }
 });
 
@@ -74,8 +73,9 @@ test('cover numbering works without JavaScript and private order metadata and AP
   });
   const page = await context.newPage();
   await page.goto('/research/');
-  await expect(page.locator('.research-grid .art-corner').first()).toHaveText(
-    /^FIELD NOTES \/ \d{2,4}$/,
+  await expect(page.locator('.research-grid .research-art').first()).toHaveAttribute(
+    'data-note-number',
+    /^\d{2,4}$/,
   );
   for (const url of [
     '/admin/',

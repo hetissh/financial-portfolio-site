@@ -88,18 +88,15 @@ export default async function AdminOverview() {
           </p>
           {notes.length ? (
             <ResearchOrganizer
-              notes={notes.map(
-                ({ id, slug, title, category, status, theme, cover, noteNumber }) => ({
-                  id,
-                  slug,
-                  title,
-                  category,
-                  status,
-                  theme,
-                  cover,
-                  noteNumber,
-                }),
-              )}
+              notes={notes.map(({ id, slug, title, category, status, cover, noteNumber }) => ({
+                id,
+                slug,
+                title,
+                category,
+                status,
+                cover,
+                noteNumber,
+              }))}
               version={orderVersion}
             />
           ) : (

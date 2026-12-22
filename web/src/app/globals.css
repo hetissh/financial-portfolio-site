@@ -1,5 +1,5 @@
 /* Defines the shared document defaults, cover artwork and embedded spreadsheets. */
-@import '../styles/tokens.css';
+@import '../styles/theme.css';
 * {
   box-sizing: border-box;
 }
@@ -113,6 +113,12 @@ body {
   font-family: var(--wp-sans);
   font-variant-numeric: tabular-nums;
 }
+/* Public pages stack as a column so the blue footer fills any space left on short pages. */
+body:not(:has([data-admin-shell])) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
 body:has([data-admin-shell]) {
   background-color: var(--portfolio-blue);
   background-image:
@@ -202,73 +208,152 @@ body:has([data-admin-shell]) {
   text-decoration-color: var(--portfolio-brass);
   text-underline-offset: 2px;
 }
+/* Cover art is pixel art: every bitmap and dither canvas is scaled by whole numbers only,
+   centred on paper and cropped by its box, so the dots stay even. */
 .research-art {
   position: relative;
-  aspect-ratio: 1.55;
+  container: art / inline-size;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 2px;
+  border-radius: 6px;
+  background: var(--wp-paper);
+  color: var(--wp-ink);
 }
-.research-art > svg {
+.art-scene img,
+.art-banner img,
+.cover-dither {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+}
+.art-scene img,
+.research-art:not(.art-band) .cover-dither {
+  width: 360px;
+  height: 224px;
+}
+/* Thumbnails (next note, admin pickers) use the 1x bitmap; cards keep 2x down to phone rails. */
+@container art (max-width: 239px) {
+  .art-scene img,
+  .research-art:not(.art-band) .cover-dither {
+    width: 180px;
+    height: 112px;
+  }
+}
+/* The index hero shrinks below 240 px on tablets; it stays at 2x and crops rather than
+   dropping to a 1x stamp inside a larger paper box. */
+.index-illustration .art-scene img,
+.index-illustration .research-art:not(.art-band) .cover-dither {
+  width: 360px;
+  height: 224px;
+}
+/* Cards and the index hero grow with their column, so they step up by whole scales once the
+   16:10 box outgrows the 2x bitmap; each step covers the box until the next one starts,
+   so the art always bleeds to the edge instead of floating on paper. */
+@container art (min-width: 358px) {
+  :is(.card-link, .index-illustration) .art-scene img,
+  :is(.card-link, .index-illustration) .research-art:not(.art-band) .cover-dither {
+    width: 540px;
+    height: 336px;
+  }
+}
+@container art (min-width: 537px) {
+  :is(.card-link, .index-illustration) .art-scene img,
+  :is(.card-link, .index-illustration) .research-art:not(.art-band) .cover-dither {
+    width: 720px;
+    height: 448px;
+  }
+}
+@container art (min-width: 716px) {
+  :is(.card-link, .index-illustration) .art-scene img,
+  :is(.card-link, .index-illustration) .research-art:not(.art-band) .cover-dither {
+    width: 900px;
+    height: 560px;
+  }
+}
+.art-band {
+  aspect-ratio: auto;
+  width: 100%;
+  height: 360px;
+  border-radius: 0;
+}
+.art-banner img,
+.art-band .cover-dither {
+  width: 1440px;
+  height: 360px;
+}
+/* Phone bands are 180px tall and show the banner grid at 1x, as on the phone board. */
+@media (max-width: 720px) {
+  .art-band {
+    height: 180px;
+  }
+}
+@container art (max-width: 720px) {
+  .art-banner img,
+  .art-band .cover-dither {
+    width: 720px;
+    height: 180px;
+  }
+}
+/* The ring sits above the image; an inset shadow on the box would be painted underneath. */
+.research-art::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--wp-line);
+  content: '';
+  pointer-events: none;
+}
+.art-band::after {
+  content: none;
+}
+.cover-image {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  transition: transform 0.4s;
+  object-fit: cover;
 }
-.card-link:hover .research-art > svg {
-  transform: scale(1.025);
+/* Until the dither is painted (or without JavaScript) the plain image stands in, in grey. */
+.art-dithered .cover-image {
+  filter: grayscale(1);
 }
-.art-forest {
-  background: #dbe3d5;
-  color: #4c6550;
-}
-.art-clay {
-  background: #eee0ce;
-  color: #8c664b;
-}
-.art-blue {
-  background: #dce3e6;
-  color: #526775;
-}
-.art-corner,
-.art-bottom {
-  position: absolute;
-  left: 18px;
+.cover-dither {
   z-index: 1;
-  font: 8px var(--mono);
-  letter-spacing: 0.11em;
+  display: none;
+  background: var(--wp-paper);
 }
-.art-corner {
-  top: 17px;
+.cover-dither[data-ready] {
+  display: block;
 }
-.art-bottom {
-  bottom: 17px;
+.cover-dither[data-ready] + .cover-image {
+  visibility: hidden;
 }
-.art-plus {
-  position: absolute;
-  bottom: 10px;
-  right: 18px;
-  font-size: 20px;
-  font-weight: 400;
+/* The numbered tile for a note without a cover; the label is shown on public cards only. */
+.art-fallback {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
 }
-.art-large {
-  aspect-ratio: 3.1;
-  width: 100%;
+.art-number {
+  font: 88px/0.8 var(--wp-serif);
 }
-.art-large > svg {
-  width: 58%;
+.art-empty {
+  display: none;
+  color: var(--wp-muted);
+  font-size: 14px;
 }
-.art-large .art-corner,
-.art-large .art-bottom {
-  left: 30px;
-  font-size: 10px;
-}
-.art-large .art-corner {
-  top: 24px;
-}
-.art-large .art-bottom {
-  bottom: 24px;
+@container art (max-width: 239px) {
+  .art-fallback {
+    padding: 10px 12px;
+  }
+  .art-number {
+    font-size: 40px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -289,292 +374,262 @@ body:has([data-admin-shell]) {
   white-space: nowrap;
   border: 0;
 }
-.research-attachments {
-  margin: 0 0 60px;
+/* Workbook previews and hosted sheets share one window look: a paper file bar with three
+   dots, then the sheet. They appear in articles, the admin preview and the sheet editor, so
+   they live here on the --wp-* tokens. The window clips its corners (overflow: hidden), so
+   focus rings inside it are drawn inset. */
+.workbook-window,
+.sheet-embed {
+  --window-dot: #cdd3e0;
+  --sheet-head: #f2f4f9;
 }
-.research-attachments h2 {
-  font-size: clamp(36px, 4vw, 48px);
+.workbook-window {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
+  box-shadow: var(--wp-shadow-window);
+  color: var(--wp-ink);
+  font-family: var(--wp-sans);
 }
-.workbook-card {
-  border: 1px solid #bec8b7;
-  border-radius: 3px;
-  margin-bottom: 18px;
-  background: #fcfcf6;
-}
-.workbook-card summary {
+.workbook-titlebar {
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 20px 24px;
-  cursor: pointer;
-  list-style: none;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--wp-line);
+  background: var(--wp-paper);
 }
-.workbook-card summary::-webkit-details-marker {
-  display: none;
+.window-dots {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
 }
-.workbook-card summary::after {
-  content: '+';
-  color: var(--green);
-  font-size: 24px;
+.window-dots > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--window-dot);
 }
-.workbook-card[open] summary::after {
-  content: '−';
-}
-.workbook-card summary > span:first-of-type {
-  font-size: 17px;
-  overflow-wrap: anywhere;
+.workbook-filename {
   min-width: 0;
-}
-.workbook-card summary small {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 4px;
-}
-.workbook-card summary .preview-prompt {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--green);
+  overflow: hidden;
+  color: var(--wp-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.workbook-content {
-  padding: 0 24px 24px;
-}
-.workbook-download {
+.workbook-tabs {
   display: flex;
-  justify-content: flex-end;
-  border-top: 1px solid var(--line);
-}
-.sheet-toolbar {
-  display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  align-items: center;
-  padding: 14px 0;
   flex-wrap: wrap;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--wp-line);
+  font-size: 14px;
 }
-.sheet-toolbar label {
+.workbook-tabs [role='tab'] {
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 transparent;
+  color: var(--wp-muted);
+  font: inherit;
+  line-height: 1.3;
+}
+.workbook-tabs [role='tab']:hover,
+.workbook-tabs [aria-selected='true'] {
+  color: var(--wp-ink);
+}
+.workbook-tabs [aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--wp-blue);
+}
+/* Specific enough to beat the public page's outward ring, which the window would clip. */
+.workbook-window .workbook-tabs [role='tab']:focus-visible,
+.workbook-window [role='tabpanel'] .workbook-scroll:focus-visible {
+  outline: 3px solid var(--wp-blue);
+  outline-offset: -3px;
+}
+.workbook-formula {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--wp-line);
+  font-size: 13px;
 }
-.sheet-toolbar select {
-  max-width: 280px;
-  padding: 8px;
-  border: 1px solid #b8c3b0;
-  background: #fffefa;
-  color: var(--ink);
-  font: inherit;
-  border-radius: 3px;
+.workbook-formula em {
+  color: var(--wp-muted);
+  font-family: var(--wp-serif);
+  font-weight: 600;
 }
-.sheet-toolbar input[type='checkbox'] {
-  accent-color: var(--green);
-}
-.sheet-scroll {
-  max-height: 450px;
-  overflow: auto;
-  border: 1px solid #c5cebe;
-  background: #fffefa;
-  overscroll-behavior-x: contain;
-}
-.sheet-scroll:focus-visible,
-summary:focus-visible,
-.sheet-toolbar :is(select, input):focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 3px;
-}
-.sheet-table {
-  border-collapse: separate;
-  border-spacing: 0;
-  font: 12px/1.6 var(--mono);
-  min-width: 100%;
-}
-.sheet-table caption {
-  text-align: left;
-  padding: 8px 12px;
-  background: #eef2e7;
-  font-family: var(--sans);
-  font-weight: 500;
-}
-.sheet-table td,
-.sheet-table th {
-  border-right: 1px solid #e2e6dc;
-  border-bottom: 1px solid #e2e6dc;
-  padding: 8px 12px;
-  min-width: 120px;
-  max-width: 380px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  text-align: left;
-  vertical-align: top;
-}
-.sheet-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: #e9eee2;
-  color: #3d5940;
-  text-align: center;
-  font-weight: 500;
-}
-.sheet-table tbody th {
-  position: sticky;
-  left: 0;
-  background: #f0f2ea;
-  color: var(--muted);
-  text-align: center;
-  font-weight: 400;
-}
-.sheet-table tr > th:first-child {
-  min-width: 42px;
-  width: 42px;
-}
-.sheet-table .formula-cell {
-  color: #245c43;
-  background: #f3f7ef;
-}
-.sheet-footnote {
-  font-size: 11px;
-  color: var(--muted);
-  padding-top: 12px;
-}
-.sheet-link-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  border: 1px solid var(--line);
-  padding: 24px;
-  margin-bottom: 18px;
-  background: #f2f4eb;
-  border-radius: 3px;
-}
-.sheet-link-card h3 {
-  font-family: var(--serif);
-  font-size: 28px;
-  margin: 7px 0;
-}
-.sheet-link-card p {
-  font-size: 12px;
-  color: var(--muted);
-}
-.sheet-link-card .button-secondary {
-  flex-shrink: 0;
-}
-@media (max-width: 600px) {
-  .workbook-card summary {
-    padding: 16px;
-    gap: 10px;
-  }
-  .workbook-card summary .preview-prompt {
-    display: none;
-  }
-  .workbook-card summary::after {
-    margin-left: auto;
-  }
-  .workbook-content {
-    padding: 0 12px 16px;
-  }
-  .sheet-toolbar select {
-    max-width: 205px;
-  }
-  .sheet-link-card {
-    flex-wrap: wrap;
-    padding: 20px;
-  }
-  .sheet-toolbar .check-label {
-    font-size: 11px;
-  }
-}
-
-.art-word .art-bottom {
-  max-width: calc(100% - 64px);
+.workbook-formula-text {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-transform: uppercase;
 }
-.art-word > svg {
-  padding: 16px 0;
+/* Previews reach 200 x 30 cells, so the sheet scrolls inside the window under a sticky header.
+   Positioned so the cells' screen-reader text is clipped here instead of widening the page. */
+.workbook-scroll {
+  position: relative;
+  max-height: 480px;
+  overflow: auto;
+  padding: 14px;
+  overscroll-behavior-x: contain;
 }
-
-.hero-pattern-layer,
-/* Artwork variants use saved content metadata rather than runtime fetching. */
-.cover-image {
-  position: absolute;
-  inset: 0;
+.workbook-table {
   width: 100%;
-  height: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
-.hero-pattern-layer {
-  opacity: 0.18;
+.workbook-table :is(th, td) {
+  padding: 8px 10px;
+  border: 1px solid var(--wp-line);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: normal;
+  cursor: default;
 }
-.cover-image {
-  object-fit: cover;
+.workbook-table tr > :first-child {
+  text-align: left;
 }
-.art-selected .art-corner,
-.art-selected .art-bottom {
-  background: inherit;
-  padding: 5px 7px;
-  border-radius: 2px;
+/* Sticky offsets count from the scroller's content box, so -14px cancels its padding and the
+   header meets the top edge; the inset shadow redraws the bottom rule that border-collapse
+   leaves behind while the header is stuck. */
+.workbook-table thead th {
+  position: sticky;
+  top: -14px;
+  z-index: 1;
+  background: var(--sheet-head);
+  box-shadow: inset 0 -1px 0 var(--wp-line);
+  font-weight: 600;
 }
-.art-selected.art-image .art-plus {
-  display: none;
+.workbook-table .is-gain {
+  color: var(--wp-gain);
 }
-.art-selected.art-image.art-large {
-  aspect-ratio: 1.55;
-  max-width: 760px;
-  margin-inline: auto;
+.workbook-table .is-loss {
+  color: var(--wp-loss);
 }
-.art-selected.art-image {
-  aspect-ratio: 1.55;
+.workbook-table .is-total > * {
+  background: var(--wp-tint);
+  color: var(--wp-link);
+  font-weight: 600;
 }
-
-.monogram-text {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+.workbook-table .is-selected {
+  box-shadow: inset 0 0 0 2px var(--wp-blue);
 }
-.monogram-text text {
-  fill: currentColor;
-  font-family: inherit;
-  font-style: normal;
-  letter-spacing: 0;
+.workbook-empty,
+.workbook-unavailable {
+  margin: 0;
+  padding: 24px;
+  color: var(--wp-muted);
+  font-size: 15px;
 }
-/* The A⁽ⁿ⁾ artwork keeps its 10:9 shape inside whichever square badge holds it. */
-.logo-mark {
-  display: block;
-  width: 100%;
-  height: auto;
+.workbook-empty {
+  padding: 10px 0;
+}
+.workbook-note {
+  margin: 10px 0 0;
+  color: var(--wp-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.workbook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+/* The label column wraps inside itself so Open sheet stays on the right, as on the phone board. */
+.sheet-link-card {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-card);
+  background: var(--wp-paper);
+  font: 16px/1.5 var(--wp-sans);
+}
+.sheet-link-card > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sheet-link-card p {
+  margin: 0;
+  color: var(--wp-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.sheet-link-card .sheet-link-title {
+  color: var(--wp-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.sheet-link-card a {
+  flex-shrink: 0;
+  padding: 12px 0;
+  color: var(--wp-link);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .workbook-table {
+    min-width: 460px;
+  }
 }
 
 .editable-heading {
   white-space: pre-line;
 }
+/* Rich-content headings sit below the 30px section heading. */
 .article-body h3 {
-  font: 30px var(--serif);
-  margin: 32px 0 16px;
-  color: var(--green);
+  margin: 32px 0 12px;
+  color: var(--wp-ink);
+  font: 24px/1.25 var(--serif);
 }
 .article-body h4 {
-  font-size: 18px;
-  margin: 24px 0 12px;
+  margin: 24px 0 8px;
+  color: var(--wp-ink);
+  font: 600 18px/1.5 var(--sans);
 }
 .article-body ul,
 .article-body ol {
-  padding-left: 1.5em;
-  margin: 20px 0;
+  margin: 0 0 18px;
+  padding-left: 22px;
+}
+.article-body ol {
+  padding-left: 26px;
 }
 .article-body li {
-  padding-left: 0.2em;
-  margin: 8px 0;
+  margin: 6px 0;
+  padding-left: 0;
 }
-.article-body li p {
-  margin: 8px 0;
+/* Rich list items wrap their text in a paragraph; the item spacing already separates them. */
+.article-body li > p {
+  margin: 0;
+}
+.article-body li > :is(ul, ol) {
+  margin: 4px 0;
+  padding-left: 22px;
 }
 .article-body strong {
+  color: var(--wp-ink);
   font-weight: 700;
 }
 /* Rich-content figures are block-level even when older source placed images inline. */
@@ -592,21 +647,22 @@ summary:focus-visible,
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 3px;
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-panel);
 }
 .article-image figcaption,
 .article-inline-image small {
   display: block;
-  font: 13px/1.6 var(--sans);
-  color: var(--muted);
-  margin: 8px 0;
+  margin: 10px 0 0;
+  color: var(--wp-muted);
+  font: 14px/1.5 var(--sans);
+  text-align: left;
   overflow-wrap: anywhere;
 }
 
-.article-body a {
-  display: inline-block;
-  min-height: 28px;
-  max-width: 100%;
+/* Long URLs in prose may wrap anywhere. Prose links stay inline (WCAG 2.5.8 exempts inline
+   targets); styled links such as the next-note card keep their own display. */
+.article-body a:not([class]) {
   overflow-wrap: anywhere;
 }
 
@@ -628,14 +684,10 @@ summary:focus-visible,
 .article-body ol[data-list-style='upper-alpha'] {
   list-style-type: upper-alpha;
 }
-.article-image figcaption,
-.article-inline-image small {
-  text-align: center;
-}
 
-/* Provider-hosted worksheets keep the public palette in admin previews too. */
+/* Provider-hosted worksheets use the workbook window: file bar, then the frame. */
 .sheet-embed-attachment {
-  margin-bottom: 22px;
+  margin-bottom: 0;
 }
 .sheet-embed {
   position: static;
@@ -645,60 +697,76 @@ summary:focus-visible,
   max-height: none;
   margin: 0;
   padding: 0;
-  color: var(--portfolio-ink);
-  background: #fff;
-  border: 1px solid #bec8b7;
-  border-radius: 4px;
+  color: var(--wp-ink);
+  background: var(--wp-surface);
+  border: 0;
+  border-radius: var(--wp-radius-window);
+  box-shadow: var(--wp-shadow-window);
   min-width: 0;
   overflow: hidden;
-  font-family: var(--sans);
+  font-family: var(--wp-sans);
 }
 .sheet-embed-head {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--portfolio-line);
-  background: var(--portfolio-paper);
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--wp-line);
+  background: var(--wp-paper);
 }
-.sheet-embed-head > div:first-child {
+.sheet-embed-title {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
   min-width: 0;
 }
-.sheet-embed-head h3 {
-  font: 29px/1.15 var(--serif);
-  margin: 5px 0 0;
+/* The article selector outranks the phone prose size for headings in the note body. */
+.sheet-embed-head h3,
+.article-body .sheet-embed-head h3 {
+  order: -1;
+  margin: 0;
+  color: var(--wp-ink);
+  font: 400 13px/1.4 var(--wp-sans);
+  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 .sheet-embed-provider {
-  font: 10px/1.5 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--portfolio-muted);
+  color: var(--wp-muted);
+  font: 13px/1.4 var(--wp-sans);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .sheet-embed-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
-.sheet-embed .button-secondary {
-  font-family: var(--sans);
-  color: #116249;
-  background: transparent;
-  border-color: #aeb9ab;
-  font-size: 11px;
+/* Three classes so the compact title-bar buttons win over the public page's 44px buttons. */
+.sheet-embed .sheet-embed-actions .button-secondary {
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--wp-control);
+  border-radius: 6px;
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 600 13px/1.2 var(--wp-sans);
   cursor: pointer;
 }
-.sheet-embed .button-secondary:hover {
-  background: var(--portfolio-green-light);
+.sheet-embed .sheet-embed-actions .button-secondary:hover {
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
 }
-.sheet-embed .button-secondary:focus-visible,
+.sheet-embed .sheet-embed-actions .button-secondary:focus-visible,
 .sheet-embed-foot a:focus-visible {
-  outline: 2px solid var(--portfolio-green);
-  outline-offset: 3px;
+  outline: 3px solid var(--wp-blue);
+  outline-offset: -3px;
 }
-.sheet-embed .button-secondary:disabled {
+.sheet-embed .sheet-embed-actions .button-secondary:disabled {
   opacity: 0.5;
   cursor: default;
 }
@@ -710,22 +778,18 @@ summary:focus-visible,
   background: white;
 }
 .sheet-embed-foot {
-  padding: 12px 20px;
-  border-top: 1px solid var(--portfolio-line);
-  color: var(--portfolio-muted);
-  background: var(--portfolio-paper);
-  font-size: 11px;
-  line-height: 1.7;
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--wp-line);
+  color: var(--wp-muted);
+  background: var(--wp-paper);
+  font-size: 14px;
+  line-height: 1.5;
 }
 .sheet-embed-foot a {
-  color: #116249;
+  color: var(--wp-link);
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.sheet-embed-download {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 10px;
 }
 .sheet-embed:modal {
   position: fixed;
@@ -738,10 +802,9 @@ summary:focus-visible,
   max-height: calc(100dvh - 64px);
   margin: auto;
   border: 0;
-  box-shadow: 0 20px 100px #14291b66;
 }
 .sheet-embed:modal::backdrop {
-  background: #23352ec9;
+  background: rgb(15 23 48 / 0.6);
   backdrop-filter: blur(3px);
 }
 .sheet-embed:modal .sheet-embed-head,
@@ -755,27 +818,18 @@ summary:focus-visible,
 }
 @media (max-width: 760px) {
   .sheet-embed-head {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 16px;
-    gap: 14px;
+    flex-wrap: wrap;
+    padding: 8px 14px;
   }
-  .sheet-embed-head h3 {
-    font-size: 25px;
+  .sheet-embed-title {
+    flex-basis: calc(100% - 66px);
   }
   .sheet-embed-actions {
     flex-shrink: 1;
     width: 100%;
-    gap: 6px;
-  }
-  .sheet-embed .button-secondary {
-    padding: 8px 11px;
   }
   .sheet-embed-frame {
     height: 420px;
-  }
-  .sheet-embed-foot {
-    padding: 11px 16px;
   }
   .sheet-embed:modal {
     width: 100%;

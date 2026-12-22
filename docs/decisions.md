@@ -56,6 +56,15 @@ Added Excel uploads parsed in a bounded worker using SheetJS 0.20.3 from its off
 
 Source workbooks stay inside src/content/workbooks. The export generator owns public/downloads/workbooks and includes only workbooks belonging to visible notes. Publishing in the editor changes source files; deployment remains a separate release step.
 
+## 22 December 2026: one-bit scene covers replace the legacy artwork
+
+| Decision | Basis |
+| --- | --- |
+| Covers are a one-bit scene, an uploaded or Unsplash image, or none; theme drawings, Hero Patterns, procedural and word covers are removed with their admin UI and the footer credit | Owner's decision for the Working Papers redesign; every card stays in the design's ink-on-paper palette |
+| Normalise legacy covers on read to `suggestedScene(category, noteNumber)` instead of migrating stored data | Saved local JSON, D1 rows and backups must keep validating and rendering. The next admin save persists the new shape. Rolling the Worker back to an older build would fail to read notes saved with scene covers |
+| Dither image covers in the browser on a canvas, at a fixed grid, with a plain-image fallback | The Worker has no image runtime, so server rendering would differ between local and cloud. A fixed grid and an in-house box filter keep the result deterministic and integer-scaled; dither is optional and off for existing image covers |
+| Drop the research `theme` field | It only chose the removed theme drawings; Zod strips it from older records on read |
+
 ## 21 December 2026: move cloud mode from Supabase to Cloudflare
 
 | Decision | Basis |

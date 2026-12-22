@@ -1,4 +1,4 @@
-/* Defines shared public color, spacing, and typography tokens. */
+/* Defines shared public color, spacing, radius, shadow, focus and typography tokens. */
 :root {
   --portfolio-blue: #2d35c5;
   --portfolio-brass: #c4a45e;
@@ -19,7 +19,7 @@
   --button-on-accent: var(--paper);
   --button-hover: #252b56;
   --selection: #eadcb5;
-  --serif: var(--font-editorial), Georgia, serif;
+  --serif: var(--font-editorial-ext), var(--font-editorial), Georgia, serif;
   --sans: var(--font-body), system-ui, sans-serif;
   --mono: 'SFMono-Regular', Consolas, monospace;
 }
@@ -59,6 +59,46 @@
   --wp-link: #2442b8;
   --wp-tint: #e8eefc;
   --wp-surface: #fff;
+  /* Dotted panels and raised cells. */
+  --wp-panel: #eef1f7;
+  /* Card, art-frame and window hairline; deliberately one step darker than --wp-line. */
+  --wp-card-line: #c5ccdc;
+  --wp-mark: #8c95ad;
+  --wp-shield: #d9dee8;
+  /* Gain and loss colours are for table figures only, never for text links or states. */
+  --wp-gain: #13804b;
+  --wp-loss: #c2412d;
+  --wp-ink-hover: #26304f;
+  --wp-disabled: #c7ccda;
+  --wp-disabled-ink: #4a516a;
+  --wp-disabled-muted: #6b7189;
+  /* Text on the blue contact band and footer; each meets AA against --wp-blue. */
+  --wp-on-blue: #fff;
+  --wp-on-blue-copy: #e4e9ff;
+  --wp-on-blue-muted: #dce2ff;
+  --wp-on-blue-line: rgb(255 255 255 / 0.28);
   --wp-sans: 'Public Sans', system-ui, sans-serif;
+  --wp-serif: var(--serif);
   --wp-gutter: clamp(20px, 4vw, 48px);
+  --wp-frame-max: 1280px;
+  --wp-radius-control: 8px;
+  --wp-radius-window: 10px;
+  --wp-radius-card: 12px;
+  --wp-radius-band: 16px;
+  --wp-radius-pill: 999px;
+  --wp-shadow-card: 0 1px 2px rgb(15 23 48 / 0.06), 0 12px 28px -18px rgb(15 23 48 / 0.3);
+  --wp-shadow-card-hover: 0 0 0 1px var(--wp-blue), 0 14px 30px -18px rgb(15 23 48 / 0.35);
+  --wp-shadow-window: 0 24px 60px -20px rgb(15 23 48 / 0.22), 0 0 0 1px var(--wp-line);
+  --wp-focus-width: 3px;
+  --wp-focus-offset: 2px;
+  --wp-lift: 160ms;
+  --wp-space-1: 4px;
+  --wp-space-2: 8px;
+  --wp-space-3: 12px;
+  --wp-space-4: 16px;
+  --wp-space-5: 24px;
+  --wp-space-6: 32px;
+  --wp-space-7: 48px;
+  --wp-space-8: 64px;
+  --wp-space-9: 96px;
 }

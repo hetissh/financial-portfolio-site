@@ -8,12 +8,7 @@ import { useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, Eye, Plus, Trash2, X } from 'lucide-react';
-import {
-  researchSchema,
-  researchStatuses,
-  wordCoverSchema,
-  type Research,
-} from '@/lib/content-schema';
+import { researchSchema, researchStatuses, type Research } from '@/lib/content-schema';
 import {
   draftToResearch,
   splitParagraphs,
@@ -21,12 +16,12 @@ import {
   emptySource,
   groupIssues,
   researchToDraft,
+  draftSuggestedScene,
   slugify,
   type ContentIssue,
   type ResearchDraft,
   type SectionDraft,
 } from '@/lib/admin/form';
-import { proceduralMotif } from '@/lib/procedural-cover';
 import { ResearchCard } from '@/components/ResearchCard';
 import {
   ErrorSummary,
@@ -66,7 +61,7 @@ export function ResearchEditor({
   const [refreshing, startRefresh] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
   const { draft, setDraft, update, dirty, markSaved, reset, ready } = useEditorState<ResearchDraft>(
-    researchToDraft(record),
+    researchToDraft(record, number),
     draftToResearch,
     formRef,
   );
@@ -76,7 +71,8 @@ export function ResearchEditor({
   const [slugEdited, setSlugEdited] = useState(Boolean(record));
   const [issues, setIssues] = useState<ContentIssue[]>([]);
   const [failure, setFailure] = useState<string>();
-  const [coverError, setCoverError] = useState<string>();
+  // A new note follows its category's suggested scene until the author picks artwork.
+  const [coverChosen, setCoverChosen] = useState(Boolean(record));
   const [state, setState] = useState<SaveState>({
     tone: 'idle',
     text: record ? `Saved in src/content/research/${file}` : 'Not saved yet',
@@ -134,8 +130,6 @@ export function ResearchEditor({
       id: saved.data.id,
       slug: saved.data.slug,
       cover: saved.data.cover,
-      coverWord: saved.data.cover?.word ?? draft.coverWord,
-      coverColor: saved.data.cover?.color ?? draft.coverColor,
     };
     setVersion(nextVersion);
     setDraft(next);
@@ -169,39 +163,6 @@ export function ResearchEditor({
     markSaved(draft);
     router.push('/admin/');
     router.refresh();
-  }
-
-  function generateCover() {
-    const sameWord = draft.cover?.word === draft.coverWord.trim();
-    const variation = sameWord ? ((draft.cover?.variation ?? 0) + 1) % 1000 : 0;
-    const result = wordCoverSchema.safeParse({
-      word: draft.coverWord,
-      color: draft.coverColor,
-      variation,
-      seed: crypto.randomUUID(),
-      generatorVersion: 1,
-    });
-    if (!result.success) {
-      setCoverError(result.error.issues[0].message);
-      return;
-    }
-    // Avoid an immediate repeat of the main shape family, as well as its geometry.
-    const previous = draft.cover?.seed
-      ? proceduralMotif(draft.cover.word, draft.cover.seed)
-      : undefined;
-    for (
-      let attempts = 0;
-      attempts < 16 && proceduralMotif(result.data.word, result.data.seed!) === previous;
-      attempts++
-    )
-      result.data.seed = crypto.randomUUID();
-    setCoverError(undefined);
-    setDraft((current) => ({
-      ...current,
-      cover: result.data,
-      coverWord: result.data.word,
-      coverColor: result.data.color,
-    }));
   }
 
   // The live preview uses fallback text without writing those placeholders to disk.
@@ -306,7 +267,16 @@ export function ResearchEditor({
                       {...props}
                       className={styles.input}
                       value={draft.category}
-                      onChange={(event) => update('category', event.target.value)}
+                      onChange={(event) => {
+                        const category = event.target.value;
+                        if (coverChosen) update('category', category);
+                        else
+                          setDraft((current) => {
+                            const next = { ...current, category };
+                            const scene = draftSuggestedScene(next, number).id;
+                            return { ...next, cover: { type: 'scene', scene } };
+                          });
+                      }}
                     />
                   )}
                 </Field>
@@ -345,9 +315,8 @@ export function ResearchEditor({
               setDraft={setDraft}
               issues={grouped}
               onBusy={setUploading}
-              generate={generateCover}
-              error={coverError}
-              onEdited={() => setCoverError(undefined)}
+              onCoverChosen={() => setCoverChosen(true)}
+              followsSuggestion={!coverChosen}
             />
 
             <fieldset className={styles.fieldset} id="editor-sections">
@@ -672,8 +641,9 @@ export function ResearchEditor({
               onClick={() => {
                 if (window.confirm('Discard unsaved edits?')) {
                   reset();
+                  // The restored draft has its saved (or first suggested) cover again.
+                  setCoverChosen(Boolean(record));
                   setWritingReset((value) => value + 1);
-                  setCoverError(undefined);
                   setIssues([]);
                   setFailure(undefined);
                   setState({ tone: 'idle', text: 'Edits reset to the last saved version' });

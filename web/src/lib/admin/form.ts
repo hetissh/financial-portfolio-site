@@ -2,7 +2,8 @@
 // and mapping validation issues back to fields. No filesystem access here.
 import type { RichDocument } from '../rich-content';
 import { aboutDefaults, contactDefaults, profileAbout, profileContact } from '../profile-sections';
-import { themeArtwork } from '../artwork';
+import { suggestedScene } from '../artwork';
+import { noteNumber } from '../research-order';
 import type { Profile, Research, Attachment, LogoStyle } from '@/lib/content-schema';
 
 export type ContentIssue = { path: string; message: string };
@@ -37,10 +38,7 @@ export type ResearchDraft = {
   updatedAt: string;
   status: Research['status'];
   featuredOrder: string;
-  theme: Research['theme'];
   cover: Research['cover'];
-  coverWord: string;
-  coverColor: string;
   noteNumber: string;
   question: string;
   sections: SectionDraft[];
@@ -67,6 +65,7 @@ export type ProfileDraft = {
   resume: string;
   resumeLabel: string;
   resumeVisible: boolean;
+  resumeUpdatedAt: string;
   certifications: CertificationDraft[];
 };
 
@@ -101,7 +100,8 @@ export const splitTags = (value: string) =>
     .map((item) => item.trim())
     .filter(Boolean);
 const optional = (value: string) => value.trim() || undefined;
-const today = () => {
+/** The editor's local calendar date as YYYY-MM-DD (new notes, résumé upload stamps). */
+export const today = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 };
@@ -126,7 +126,21 @@ export const emptyCertification = (): CertificationDraft => ({
   visible: true,
 });
 
-export function researchToDraft(record?: Research): ResearchDraft {
+/** New notes start with the scene suggested for their (still empty) category and number. */
+/**
+ * The scene a draft suggests: from its category, else from the number it will show, which is
+ * the typed Note number when set and the automatic position otherwise. The picker's
+ * "Suggested" caption and a new note's default cover both use this, so they always agree.
+ */
+export function draftSuggestedScene(
+  draft: Pick<ResearchDraft, 'category' | 'noteNumber'>,
+  automatic: number,
+) {
+  const custom = draft.noteNumber.trim() ? Number(draft.noteNumber) : undefined;
+  return suggestedScene(draft.category, Number(noteNumber({ noteNumber: custom }, automatic)));
+}
+
+export function researchToDraft(record?: Research, number = 1): ResearchDraft {
   return {
     id: record?.id ?? '',
     slug: record?.slug ?? '',
@@ -138,13 +152,8 @@ export function researchToDraft(record?: Research): ResearchDraft {
     updatedAt: record?.updatedAt ?? '',
     status: record?.status ?? 'draft',
     featuredOrder: record?.featuredOrder?.toString() ?? '',
-    theme: record?.theme ?? 'forest',
     noteNumber: record?.noteNumber?.toString() ?? '',
-    cover: record?.cover,
-    coverWord:
-      record?.cover?.word ?? themeArtwork.find((p) => p.id === (record?.theme ?? 'forest'))!.word,
-    coverColor:
-      record?.cover?.color ?? themeArtwork.find((p) => p.id === (record?.theme ?? 'forest'))!.color,
+    cover: record ? record.cover : { type: 'scene', scene: suggestedScene('', number).id },
     question: record?.question ?? '',
     sections: record?.sections.map((section) => ({
       key: nextKey(),
@@ -172,7 +181,6 @@ export function draftToResearch(draft: ResearchDraft) {
     updatedAt: optional(draft.updatedAt),
     status: draft.status,
     featuredOrder: order === '' ? undefined : Number(order),
-    theme: draft.theme,
     cover: draft.cover,
     noteNumber: draft.noteNumber.trim() ? Number(draft.noteNumber) : undefined,
     question: draft.question,
@@ -212,6 +220,7 @@ export function profileToDraft(profile: Profile): ProfileDraft {
     resume: profile.resume ?? '',
     resumeLabel: profile.resumeLabel ?? 'View résumé',
     resumeVisible: profile.resumeVisible,
+    resumeUpdatedAt: profile.resumeUpdatedAt ?? '',
     certifications: profile.certifications.map((item) => ({
       key: nextKey(),
       ...item,
@@ -246,6 +255,8 @@ export function draftToProfile(draft: ProfileDraft) {
     resume: optional(draft.resume),
     resumeLabel: draft.resumeLabel === 'View résumé' ? undefined : optional(draft.resumeLabel),
     resumeVisible: draft.resumeVisible,
+    // The date describes the résumé, so it is dropped with it.
+    resumeUpdatedAt: optional(draft.resume) ? optional(draft.resumeUpdatedAt) : undefined,
     certifications: draft.certifications
       .filter((item) => item.name.trim() || item.issuer.trim())
       .map((item) => ({
@@ -299,7 +310,6 @@ const labels: Record<string, string> = {
   status: 'Status',
   noteNumber: 'Note number',
   featuredOrder: 'Home page selection',
-  theme: 'Illustration',
   question: 'Guiding question',
   sections: 'Sections',
   heading: 'Heading',
@@ -328,6 +338,7 @@ const labels: Record<string, string> = {
   href: 'Link',
   resume: 'Résumé',
   resumeLabel: 'Résumé link label',
+  resumeUpdatedAt: 'Résumé updated',
   certifications: 'Certifications',
   name: 'Name',
   issuer: 'Issuer',
@@ -336,6 +347,13 @@ const labels: Record<string, string> = {
   credentialId: 'Credential ID',
   pdf: 'Certification PDF',
   visible: 'Visible',
+};
+const coverLabels: Record<string, string> = {
+  scene: 'Scene',
+  imageId: 'Image',
+  crop: 'Image crop',
+  unsplash: 'Unsplash photo',
+  dither: 'Dither',
 };
 const listItems: Record<string, string> = {
   sections: 'Section',
@@ -349,7 +367,7 @@ export function describeField(field: string) {
   if (first === 'about' || first === 'contact')
     return `${first === 'about' ? 'About' : 'Contact'} · ${index === 'email' ? 'Email' : index === 'intro' ? 'Introduction' : index === 'principles' ? 'Principles' : index === 'accent' ? 'Heading accent' : index === 'emailLabel' ? 'Email link label' : index === 'emailSubject' ? 'Email subject' : (index ?? 'Section')}`;
   if (first === 'cover')
-    return `Card artwork${index ? ` · ${index === 'word' ? 'Word' : index === 'color' ? 'Background colour' : index === 'foregroundColor' ? 'Foreground colour' : index === 'foregroundOpacity' ? 'Foreground opacity' : 'Variation'}` : ''}`;
+    return `Cover artwork${index ? ` · ${coverLabels[index] ?? 'Image'}` : ''}`;
   if (listItems[first] && index !== undefined)
     return `${listItems[first]} ${Number(index) + 1}${child ? ` · ${labels[child] ?? child}` : ''}`;
   return labels[first] ?? (first || 'Record');

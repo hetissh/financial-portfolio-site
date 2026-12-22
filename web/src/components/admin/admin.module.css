@@ -769,12 +769,10 @@ textarea.tall {
   align-items: center;
   gap: 12px;
 }
+/* The badge draws its own blue tile, so the holder only sizes it (a fill would show at the corners). */
 .logoChoice > :global(.monogram) {
   width: 40px;
   height: 40px;
-  border-radius: 6px;
-  background: var(--portfolio-yellow);
-  color: var(--portfolio-blue);
 }
 .themes {
   display: grid;
@@ -1180,36 +1178,6 @@ textarea.tall {
 }
 
 /* Cover choices, import crop, and preview controls live only in the admin. */
-.coverControls {
-  border: 0;
-  border-top: 1px solid var(--line);
-  padding: 18px 0 0;
-  margin: 8px 0 22px;
-  min-width: 0;
-}
-.coverControls > legend {
-  margin-bottom: 8px;
-}
-.coverControls > p:first-of-type {
-  margin: 0 0 16px;
-}
-.coverColour {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-}
-.coverColour input[type='color'] {
-  display: block;
-  width: 48px;
-  height: 44px;
-  padding: 4px;
-  border: 1px solid var(--admin-control);
-  background: var(--admin-surface);
-  border-radius: 2px;
-  cursor: pointer;
-}
-
 .artworkTabs {
   display: flex;
   gap: 8px;
@@ -1255,6 +1223,12 @@ textarea.tall {
   font-size: 11px;
   padding: 8px 4px 3px;
 }
+.artworkChoice > small {
+  display: block;
+  padding: 0 4px 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
 .artworkChoice :global(.research-art) {
   pointer-events: none;
 }
@@ -1265,14 +1239,6 @@ textarea.tall {
   padding-top: 22px;
   margin-top: 22px;
   border-top: 1px solid var(--line);
-}
-.generateDetails {
-  padding-top: 14px;
-}
-.generateDetails summary {
-  cursor: pointer;
-  font-size: 12px;
-  padding: 12px 0;
 }
 .imageImport {
   padding: 18px;
@@ -1434,44 +1400,40 @@ textarea.tall {
 .identityRow {
   align-items: start;
 }
-.patternControls {
+.ditherControls {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 14px;
+  min-width: 0;
+  margin: 18px 0 0;
   padding: 0;
   border: 0;
-  margin: 20px 0;
-  min-width: 0;
 }
-.patternControls:disabled {
-  opacity: 0.6;
-}
-.patternOpacity {
+.ditherLevel {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 44px;
 }
-.patternOpacity input {
+.ditherLevel input {
   width: 100%;
   min-width: 0;
   min-height: 24px;
   accent-color: var(--green);
 }
-.patternOpacity span {
-  min-width: 36px;
+.ditherLevel input:disabled {
+  opacity: 0.5;
+}
+.ditherLevel output {
+  min-width: 40px;
   font-size: 12px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.ditherControls .sheetAction {
+  justify-self: start;
+}
 .artworkCustomize {
   scroll-margin-top: 20px;
-}
-@media (max-width: 700px) {
-  .patternControls {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
 }
 
 /* Tiptap content remains keyboard editable while image controls sit outside prose. */
@@ -1671,29 +1633,6 @@ textarea.tall {
   text-align: center;
 }
 
-.sheetPreview :global(.sheet-toolbar select) {
-  border-color: var(--admin-control);
-  background: var(--admin-surface);
-}
-.sheetPreview :global(.sheet-scroll) {
-  border-color: var(--line);
-  background: var(--admin-surface);
-}
-.sheetPreview :global(.sheet-table caption),
-.sheetPreview :global(.sheet-table thead th),
-.sheetPreview :global(.sheet-table tbody th) {
-  background: var(--admin-tint);
-  color: var(--ink);
-}
-.sheetPreview :global(.sheet-table td),
-.sheetPreview :global(.sheet-table th) {
-  border-color: var(--line);
-}
-.sheetPreview :global(.sheet-table .formula-cell) {
-  color: var(--admin-success);
-  background: var(--admin-success-tint);
-}
-
 .organizerHint {
   font-size: 12px;
   color: var(--muted);
@@ -1761,15 +1700,6 @@ textarea.tall {
 }
 .organizerArt :global(.research-art) {
   pointer-events: none;
-}
-.organizerArt :global([data-cover-pattern='jigsaw'] .hero-pattern-layer) {
-  background-size: 56px 56px;
-  background-position: center;
-}
-.organizerArt :global(.art-corner),
-.organizerArt :global(.art-bottom),
-.organizerArt :global(.art-plus) {
-  display: none;
 }
 .organizerCopy {
   min-width: 0;
@@ -1881,12 +1811,9 @@ textarea.tall {
     inset 0 0 0 2px #ffffffb0;
 }
 .overviewCardMark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 40px;
   height: 40px;
-  background: linear-gradient(135deg, #f5e7b9, #c4a45e 55%, #eee0b0);
-  font: 24px var(--serif);
 }
 .overviewCardBrand {
   align-self: start;

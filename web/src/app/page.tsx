@@ -26,15 +26,10 @@ export default async function Home() {
       <section id="research" className="public-section" aria-labelledby="research-title">
         <div className="public-frame selected-research">
           <div className="section-heading">
-            <div>
-              <h2 id="research-title">Selected research</h2>
-              <p className="section-intro">
-                {journey.researchLead} {journey.researchAccent}
-              </p>
-            </div>
-            <Link className="text-link" href="/research/">
-              View all research
-            </Link>
+            <h2 id="research-title">Selected research</h2>
+            <p className="section-intro">
+              {journey.researchLead} {journey.researchAccent}
+            </p>
           </div>
           {featured.length ? (
             <ResearchRail count={featured.length}>
@@ -54,6 +49,11 @@ export default async function Home() {
               <p>Research will appear here as it is published.</p>
             </div>
           )}
+          {/* One link, last in the DOM: grid areas place it top right on wide screens and
+              under the swipe rail on phones, as on the boards. */}
+          <Link className="text-link selected-research-all" href="/research/">
+            View all research
+          </Link>
         </div>
       </section>
       <HomeCredentials profile={profile} />

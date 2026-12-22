@@ -1,16 +1,18 @@
 // Loads validated source content and selects records for preview or production.
-import { richImageIds, richText, type RichDocument } from './rich-content';
+import { richImageIds } from './rich-content';
 import { imageExists } from './admin/images';
 import { workbookExists } from './admin/workbooks';
 import { isManagedResume, resumeExists } from './admin/resumes';
 import { certificationExists } from './admin/certifications';
-import { researchOrderSchema } from './research-order';
+import { noteNumber, researchOrderSchema } from './research-order';
 import fs from 'node:fs';
 import path from 'node:path';
 import { connection } from 'next/server';
 import {
+  legacyCoverIds,
   parseResearch,
   profileSchema,
+  suggestLegacyCovers,
   visibleResearch,
   validateRelease,
   type SiteMode,
@@ -62,7 +64,8 @@ export function assetExists(asset: string) {
 export function loadContent() {
   const root = contentRoot();
   const profile = profileSchema.parse(readProfileFile(root));
-  const records = parseResearch(readResearchFiles(root).map((entry) => entry.data));
+  const stored = readResearchFiles(root).map((entry) => entry.data);
+  const records = parseResearch(stored);
   if (
     profile.resume &&
     !(isManagedResume(profile.resume)
@@ -97,7 +100,12 @@ export function loadContent() {
             throw new Error(`Missing article image for ${record.slug}: ${id}`);
   const mode = getSiteMode();
   if (mode === 'production') validateRelease(profile, records, runtimeSetting('SITE_URL'));
-  return { profile, research: visibleResearch(records, mode, readResearchOrder(root)), mode };
+  const research = suggestLegacyCovers(
+    visibleResearch(records, mode, readResearchOrder(root)),
+    legacyCoverIds(stored),
+    (note, index) => Number(noteNumber(note, index + 1)),
+  );
+  return { profile, research, mode };
 }
 
 // Cloud requests read current published rows; local static builds keep their
@@ -117,12 +125,18 @@ export function formatDate(value: string) {
     timeZone: 'UTC',
   }).format(new Date(`${value}T00:00:00Z`));
 }
-export function readingTime(item: {
-  sections: { paragraphs: string[]; body?: RichDocument; prompts?: string[] }[];
-}) {
-  const words = item.sections
-    .flatMap((s) => [...(s.body ? [richText(s.body.doc)] : s.paragraphs), ...(s.prompts ?? [])])
-    .join(' ')
-    .split(/\s+/).length;
-  return Math.max(1, Math.ceil(words / 180));
+/**
+ * Note pages print dates as "12 Mar 2026". The parts are joined by hand because locale
+ * formats differ ('en' puts the month first; newer ICU writes 'Sept' for 'en-GB').
+ */
+export function formatNoteDate(value: string) {
+  const parts = new Intl.DateTimeFormat('en', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).formatToParts(new Date(`${value}T00:00:00Z`));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? '';
+  return `${part('day')} ${part('month')} ${part('year')}`;
 }
