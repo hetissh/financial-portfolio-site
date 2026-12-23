@@ -23,6 +23,18 @@ Project status, decisions and next steps, newest first. Detailed test evidence i
 2. Integrate LinkedIn sign-in and posting (`plans/LINKEDIN_INTEGRATION.md`). The OAuth client,
    its tests and migration `0002_linkedin_oauth.sql` exist locally and are not committed yet.
 
+## 23 December 2026: link preview
+
+**What happened.** Shared links still showed the old light design. The preview picture was a
+fixed file with the title drawn into it, and "Finance & research" in the page title was fixed
+text, so neither followed profile edits.
+
+**Fix.** The picture is now the School of Athens hero art with no words, under a new name
+(`share-card.png`) because messaging apps cache previews by address. The page title uses the
+saved Role; the title and description already came from the saved profile.
+
+**Open.** Apps such as WhatsApp may show a saved copy of the old preview for a while.
+
 ## 23 December 2026: live admin crash
 
 **What happened.** After the redesign, `/admin/` on the live site failed with React error 130.

@@ -5,6 +5,7 @@ import { loadContent, loadPublicContent } from '@/lib/content';
 import { ResearchArticle } from '@/components/ResearchArticle';
 import { runtimeSetting } from '@/lib/runtime-env';
 import { canonicalPath } from '@/lib/metadata-url';
+import { shareCard } from '@/lib/share-card';
 export function generateStaticParams() {
   if (runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare') return [];
   const research = loadContent().research;
@@ -30,7 +31,7 @@ export async function generateMetadata({
       description: note.summary,
       type: 'article',
       publishedTime: note.publishedAt,
-      images: [{ url: '/social.png', width: 1200, height: 630 }],
+      images: [shareCard],
     },
   };
 }

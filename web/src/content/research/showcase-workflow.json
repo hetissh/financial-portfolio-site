@@ -1102,7 +1102,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Open every public page on a navy one-bit stage, with capsule navigation, a note wall, ticket cards and a pause for motion."
+                  "text": "Preview shared links with the current hero art and the saved title and role."
                 }
               ]
             },
@@ -1434,7 +1434,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin home hero preview updates before saving; after saving, reload home to see the title in the header and hero heading, the role and description beneath it, and the two research lines under Selected research."
+                          "text": "Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin home hero preview updates before saving; after saving, reload home to see the title in the header and hero heading, the role and description beneath it, and the two research lines under Selected research. Shared links show the same title, role and description with the School of Athens picture; apps that saved an earlier preview may keep showing it for a while."
                         }
                       ]
                     }

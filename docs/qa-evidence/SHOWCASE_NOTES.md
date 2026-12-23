@@ -885,3 +885,14 @@ model slider, email row and Pause motion. They remain
 - Passed: type checks, lint, 254 unit tests and the Cloudflare build. Admin browser tests
   on the Next.js build: 8 skipped,118 passed.
 - Not tested: the signed-in admin on Cloudflare. Confirm it on the live site after deployment.
+
+## Fix: link preview picture and title — 23 December 2026
+
+Shared links showed the old light design. The picture is now `public/share-card.png`, the School
+of Athens hero art without words, and the page title uses the saved Role. The three sample notes
+were refreshed for this change, and the showcase browser test expects their new sentence.
+
+Passed locally: lint, public and admin type checks, 256 unit tests, the static build, the
+Cloudflare build and the public browser tests (118 passed, 12 skipped). Not run locally: the
+admin browser tests, which GitHub runs before deployment. Not verified: how WhatsApp shows the
+deployed link.

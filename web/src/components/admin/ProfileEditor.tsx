@@ -424,7 +424,7 @@ function IdentityCard() {
         <Field
           field="role"
           label="Role"
-          hint="Shown under the title in the header and hero. Short works best (about 40 characters)."
+          hint="Shown with the title in the hero, browser tab and link previews. Short works best (about 40 characters)."
           issues={issues}
         >
           {(props) => (

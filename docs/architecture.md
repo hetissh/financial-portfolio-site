@@ -275,8 +275,9 @@ and the cloud trash in the Worker).
 
 1. **Public build:** `npm run build` validates all JSON with Zod and checks
    referenced assets, selects notes for `SITE_MODE`, prepares visible downloads
-   and images, writes preview/production discovery files, generates the social
-   image, then runs `next build` into `web/out/`. Production validation also
+   and images, writes preview/production discovery files, generates the
+   link-preview picture (hero art only; its title and description come from the
+   saved profile at request time on Cloudflare), then runs `next build` into `web/out/`. Production validation also
    requires an approved profile, a published note, and a valid HTTPS `SITE_URL`.
    `generateStaticParams` creates article routes from visible slugs.
 2. **Admin access and save:** The two accounts are bootstrapped once from private
