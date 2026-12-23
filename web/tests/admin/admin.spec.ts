@@ -215,6 +215,8 @@ test('profile validation, connection failure recovery, stale-tab conflict and ke
   await expect(other.getByRole('status')).toContainText('Changes saved');
   await other.reload();
   await expect(other.getByLabel('Introduction', { exact: true })).toHaveValue(original);
+  // The saved value is in the server's HTML; scan only once the fields are ready to use.
+  await expect(other.getByLabel('Introduction', { exact: true })).toBeEnabled();
   expect(
     (
       await new AxeBuilder({ page: other })
