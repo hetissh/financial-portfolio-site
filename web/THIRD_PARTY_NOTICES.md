@@ -20,6 +20,10 @@ the dithered treatment of Jacques-Louis David’s *The Death of Socrates* (1787)
 behind the example model. The three original works are in the public domain. The School
 of Athens sprite (`school-of-athens.png`, 10 frames of 720x384) is copied unchanged
 from the design export; the photograph it was dithered from has not been recorded.
+`school-of-athens-full.png` (10 frames of 960x544), the home background, was dithered with
+`scripts/generate-hero-art.mjs` from a photograph of the fresco supplied by the site owner on
+23 December 2026. The fresco is in the public domain; the photograph's source has not been
+recorded. The earlier `school-of-athens.png` is kept but no longer shown.
 The contact band's
 armillary sphere sprite (`armillary.png`, 24 one-bit frames) is copied unchanged
 from the same design export; its original source has not been recorded. The nine

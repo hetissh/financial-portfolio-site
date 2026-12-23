@@ -12,19 +12,31 @@ Project status, decisions and next steps, newest first. Detailed test evidence i
 
 ### Open items
 
-- `web/tests/admin/auth.spec.ts` still expects a "Two accounts." heading (now "Admins") and,
-  on phones, presses Sign out without opening the menu. The admin test step fails until both
-  are updated, and the deployment waits for that step.
 - The home page's example workbook no longer says its figures are examples, and the site has
   no general "not investment advice" line. Decide whether to add short labels.
-- The source and licence of the sign-in painting are not recorded; confirm them before a
-  production release.
+- The sources of the sign-in painting and of the School of Athens photograph are not recorded;
+  confirm them before a production release.
 
 ### Next steps
 
-1. Update the two assertions in `auth.spec.ts`, then confirm the deployment.
+1. Confirm the deployment from `develop`.
 2. Integrate LinkedIn sign-in and posting (`plans/LINKEDIN_INTEGRATION.md`). The OAuth client,
    its tests and migration `0002_linkedin_oauth.sql` exist locally and are not committed yet.
+
+## 23 December 2026: full painting on the home stage
+
+**What changed and why.** The home background now shows the whole School of Athens, dithered
+from a photograph the owner supplied, instead of the middle strip in the design export. The
+title again spreads and fades as the page scrolls away; the picture itself stays fixed.
+
+**Main files.** `web/scripts/generate-hero-art.mjs`, `web/src/components/HeroStage.tsx`,
+`web/src/components/HomeHero.tsx` and `web/src/app/stage.css`.
+
+**Also.** Matched `auth.spec.ts` to the current admin pages and removed timing assumptions
+from the certification, profile and browser-history tests.
+
+**Verification.** 251 unit tests passed. The public browser tests passed in Chromium, WebKit
+and mobile WebKit (68 passed, 7 skipped).
 
 ## 23 December 2026: navy stage redesign
 
@@ -54,4 +66,4 @@ Project status, decisions and next steps, newest first. Detailed test evidence i
 - The email row still opens the mail app and also copies the address.
 
 **Verification.** Lint, type checks, 251 unit tests and the public browser tests passed. The
-admin browser tests pass except for the two `auth.spec.ts` items above.
+admin browser tests passed except for two in `auth.spec.ts`, which were fixed afterwards.

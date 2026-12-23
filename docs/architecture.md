@@ -214,7 +214,8 @@ motion, the Pause motion choice (localStorage `fp-motion`, applied as
 bar and hides an element for a reveal only after hydration and only while it is
 below the window, so a missing script never hides content. `PointerDepth` feeds
 pointer positions to CSS variables for card tilt. The home stage fills the
-window with one fixed picture at every size; only the sprite's broken edges animate. The home model's tilt uses CSS
+window with one fixed picture at every size; only the sprite's broken edges animate,
+and `HeroStage` spreads and fades the title as the stage scrolls away. The home model's tilt uses CSS
 scroll timelines where the browser has them. `ResearchWall` hangs notes on a
 curved wall that loops endlessly; short lists repeat, and only one copy of each
 note is exposed to the keyboard and screen readers. The home page

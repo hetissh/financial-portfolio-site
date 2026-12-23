@@ -5,11 +5,12 @@ import { baseModelRate, formatChange, formatCrore, presentValue } from '@/lib/ho
 import { profileJourney } from '@/lib/profile-sections';
 import { visitorAssetUrl } from '@/lib/cloud/assets';
 import { ArrowIcon } from './ArrowIcon';
+import { HeroStage } from './HeroStage';
 import { RollLabel } from './RollLabel';
 
 // Titles longer than this (portfolioTitle allows 70 characters) wrap at a smaller size.
 export const longHeroTitle = 24;
-const background = '/images/working-papers/school-of-athens.png';
+const background = '/images/working-papers/school-of-athens-full.png';
 
 /**
  * The first two cards quote the example model further down the page. The other two are fixed
@@ -51,7 +52,7 @@ export function HomeHero({ profile }: { profile: Profile }) {
   const resume = profile.resumeVisible ? profile.resume : undefined;
 
   return (
-    <section className="stage home-hero" aria-labelledby="top">
+    <HeroStage className="stage home-hero" aria-labelledby="top">
       {/* The art is a CSS background, which the browser would find late; React hoists this into
           <head>. */}
       <link rel="preload" as="image" href={background} fetchPriority="high" />
@@ -108,6 +109,6 @@ export function HomeHero({ profile }: { profile: Profile }) {
         role="img"
         aria-label="One-bit dithered detail of Raphael’s School of Athens (1509–1511): philosophers gathered beneath the arches, the top and bottom edges breaking into pixel blocks."
       />
-    </section>
+    </HeroStage>
   );
 }
