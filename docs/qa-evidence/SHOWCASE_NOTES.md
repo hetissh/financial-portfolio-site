@@ -896,3 +896,7 @@ Passed locally: lint, public and admin type checks, 256 unit tests, the static b
 Cloudflare build and the public browser tests (118 passed, 12 skipped). Not run locally: the
 admin browser tests, which GitHub runs before deployment. Not verified: how WhatsApp shows the
 deployed link.
+
+The first GitHub run for this change stopped at two admin tests on mobile WebKit: the contrast
+scan caught "Save changes" during its 0.18 s fade from disabled to enabled. Both tests now use
+reduced motion, as the theme tests do, and passed six repeats each on mobile WebKit locally.

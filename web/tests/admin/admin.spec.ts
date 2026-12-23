@@ -201,6 +201,8 @@ test('profile validation, connection failure recovery, stale-tab conflict and ke
   await page.getByRole('button', { name: 'Reset edits', exact: true }).click();
   await expect(page.getByLabel('Introduction', { exact: true })).toHaveValue(original);
   const other = await context.newPage();
+  // Contrast is measured on settled colours, not while a button fades from disabled to enabled.
+  await other.emulateMedia({ reducedMotion: 'reduce' });
   await other.goto('/admin/home/');
   await other.getByLabel('Introduction', { exact: true }).fill('A newer introduction');
   await other.getByRole('button', { name: 'Save changes', exact: true }).first().click();

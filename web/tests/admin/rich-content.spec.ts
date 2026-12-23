@@ -6,6 +6,8 @@ import sharp from 'sharp';
 test('saved About and Contact settings persist with the public contact link', async ({
   page,
 }, info) => {
+  // Contrast is measured on settled colours, not while a button fades from disabled to enabled.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/admin/profile/');
   // About and the long Contact heading are kept in the closed 'Saved for later' card.
   await page.getByText('Saved for later', { exact: true }).click();
