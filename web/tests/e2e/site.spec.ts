@@ -4,6 +4,22 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { researchSchema } from '../../src/lib/content-schema';
 
+test('shared links preview the saved title, role and current hero art', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  const role = await page.locator('.home-hero .data-label').textContent();
+  const property = (name: string) => page.locator(`meta[property="${name}"]`);
+  await expect(property('og:title')).toHaveAttribute('content', `Financial Portfolio — ${role}`);
+  await expect(property('og:image')).toHaveAttribute('content', /\/share-card\.png$/);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+    'content',
+    /\/share-card\.png$/,
+  );
+  expect((await request.get('/share-card.png')).status()).toBe(200);
+});
+
 test('pages render without runtime or asset errors and fit narrow screens', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

@@ -16,7 +16,7 @@ export const showcaseImageIds = [
   '90f3fe01-a1b2-4c33-8d44-e55500000002',
 ] as const;
 const currentChange =
-  'Open every public page on a navy one-bit stage, with capsule navigation, a note wall, ticket cards and a pause for motion.';
+  'Preview shared links with the current hero art and the saved title and role.';
 const text = (value: string, marks?: RichMark[]): RichNode => ({
   type: 'text',
   text: value,
@@ -143,7 +143,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'The header badge, admin Logo option and browser tab icon show the blackletter A⁽ⁿ⁾ mark by default: on a blue badge, crisp on high-density screens. In Profile, choose Monogram under Logo, save, then reload a public page: both should show your initials; choose the A⁽ⁿ⁾ mark again to restore it. Rebuild the static preview to check its icon too.',
       ),
       item(
-        'Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin home hero preview updates before saving; after saving, reload home to see the title in the header and hero heading, the role and description beneath it, and the two research lines under Selected research.',
+        'Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin home hero preview updates before saving; after saving, reload home to see the title in the header and hero heading, the role and description beneath it, and the two research lines under Selected research. Shared links show the same title, role and description with the School of Athens picture; apps that saved an earlier preview may keep showing it for a while.',
       ),
       item(
         'On home, move the discount rate slider under the example model. The formula, table and total change together and changed figures flash. Compare one point either side on Sensitivity. Recalculate replays the rows when motion is allowed. The floating figures over the title are examples and say so.',

@@ -46,13 +46,14 @@ import { ContactCredentials } from '@/components/ContactCredentials';
 import { MotionEffects } from '@/components/MotionEffects';
 import { VisitorOnly } from '@/components/VisitorOnly';
 import { profileJourney } from '@/lib/profile-sections';
+import { shareCard, siteTitle } from '@/lib/share-card';
 export async function generateMetadata(): Promise<Metadata> {
   const { profile, mode } = await loadPublicContent();
   const title = profileJourney(profile).title;
   return {
     metadataBase: metadataBase(runtimeSetting('SITE_URL')),
     title: {
-      default: `${title} — Finance & research`,
+      default: siteTitle(profile),
       template: `%s — ${title}`,
     },
     description: profile.intro,
@@ -61,12 +62,12 @@ export async function generateMetadata(): Promise<Metadata> {
       icon: logoIcon(profile.logo, profile.monogram),
     },
     openGraph: {
-      title: `${title} — Finance & research`,
+      title: siteTitle(profile),
       description: profile.intro,
       type: 'website',
-      images: [{ url: '/social.png', width: 1200, height: 630 }],
+      images: [shareCard],
     },
-    twitter: { card: 'summary_large_image', images: ['/social.png'] },
+    twitter: { card: 'summary_large_image', images: [shareCard] },
   };
 }
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

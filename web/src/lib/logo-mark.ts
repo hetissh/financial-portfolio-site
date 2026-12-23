@@ -3,7 +3,7 @@
 import geometry from './logo-mark.json';
 
 export const logoMark = {
-  // 80×72 transparent PNG: a 2× render of the bare mark, still composited by the social card.
+  // 80×72 transparent PNG: a 2× render of the bare mark.
   src: '/images/brand/logo-mark.png',
   width: 40,
   height: 36,
