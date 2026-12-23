@@ -53,7 +53,7 @@ const titleImage = await sharp({
 await sharp(Buffer.from(svg))
   .composite([
     // Use the blue badge at its native size so its edges stay crisp.
-    ...(useMark ? [{ input: 'public/images/brand/logo-icon.png', top: 40, left: 76 }] : []),
+    ...(useMark ? [{ input: 'public/images/brand/logo-badge.png', top: 40, left: 76 }] : []),
     { input: artwork, top: 82, left: 713 },
     { input: titleImage, top: 172, left: 76 },
   ])

@@ -8,7 +8,8 @@ export const logoMark = {
   width: 40,
   height: 36,
   // 64 px square tab icon of the whole blue badge; public/favicon.ico holds 16/32/48 px renders.
-  icon: '/images/brand/logo-icon.png',
+  // Browsers cache tab icons by URL for a long time, so rename this file whenever its artwork changes.
+  icon: '/images/brand/logo-badge.png',
 } as const;
 
 /**

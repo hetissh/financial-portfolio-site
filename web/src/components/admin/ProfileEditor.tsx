@@ -25,7 +25,7 @@ import {
   useEditorState,
   type SaveState,
 } from './fields';
-import { AdminPageHead } from './AdminPageHead';
+import { AdminPageActions, AdminPageHead, AdminPageIntro, AdminPageTitle } from './AdminPageHead';
 import { AdminSection } from './AdminSection';
 import { contactIntroFallback } from '@/lib/profile-sections';
 import styles from './admin.module.css';
@@ -281,14 +281,14 @@ export function ProfileEditor({
         <fieldset className={`${styles.editorLock} ${styles.hpLock}`} disabled={locked}>
           <legend className={styles.srOnly}>Homepage and profile editor</legend>
           <AdminPageHead>
-            <AdminPageHead.Title>Homepage and profile</AdminPageHead.Title>
-            <AdminPageHead.Intro>
+            <AdminPageTitle>Homepage and profile</AdminPageTitle>
+            <AdminPageIntro>
               Who you are, what visitors read first, and how to reach you.{' '}
               {runtime.cloud
                 ? 'Saved changes appear on the site straight away once the profile is approved.'
                 : 'Changes reach the public export with the next build.'}
-            </AdminPageHead.Intro>
-            <AdminPageHead.Actions>
+            </AdminPageIntro>
+            <AdminPageActions>
               {/* A new tab keeps an unsaved draft here instead of prompting to leave. */}
               <a className="button-secondary" href="/" target="_blank" rel="noopener noreferrer">
                 Preview site<span className={styles.srOnly}> (opens in a new tab)</span>
@@ -303,7 +303,7 @@ export function ProfileEditor({
                 {saving && <span className="hourglass" aria-hidden="true" />}
                 {saveLabel}
               </button>
-            </AdminPageHead.Actions>
+            </AdminPageActions>
           </AdminPageHead>
           <AdminSection className={styles.hpBody}>
             <div className={styles.hpLayout}>

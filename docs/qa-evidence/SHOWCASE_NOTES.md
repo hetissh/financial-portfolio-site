@@ -870,3 +870,18 @@ model slider, email row and Pause motion. They remain
   Unit tests and the Chromium and mobile WebKit public runs passed again.
 - Follow-up: the note wall now loops with any number of notes and has no arrow buttons.
   Unit tests and the Chromium, desktop WebKit and mobile WebKit public runs passed.
+
+## Fix: stale browser tab icon — 23 December 2026
+
+- Renamed the tab icon to `logo-badge.png` so browsers stop using the cached older icon.
+  The artwork is unchanged, so the showcase notes needed no update.
+- Passed: type check, lint and 253 unit tests. The local site served the badge at the new
+  address. Browser tests and both builds were left to the GitHub checks.
+
+## Fix: live admin overview crash — 23 December 2026
+
+- Replaced attached component parts with named exports, because the Cloudflare build drops
+  them. No visible change, so the showcase notes needed no update.
+- Passed: type checks, lint, 254 unit tests and the Cloudflare build. Admin browser tests
+  on the Next.js build: 8 skipped,118 passed.
+- Not tested: the signed-in admin on Cloudflare. Confirm it on the live site after deployment.

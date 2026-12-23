@@ -2,7 +2,12 @@
 import Link from 'next/link';
 import { ResearchOrganizer } from '@/components/admin/ResearchOrganizer';
 import { AdminMain, AdminSection } from '@/components/admin/AdminSection';
-import { AdminPageHead } from '@/components/admin/AdminPageHead';
+import {
+  AdminPageActions,
+  AdminPageHead,
+  AdminPageIntro,
+  AdminPageTitle,
+} from '@/components/admin/AdminPageHead';
 import { releaseReadiness } from '@/lib/release-readiness';
 import { HOME_PAGE_LIMIT } from '@/lib/home-selection';
 import { adminContent } from '@/lib/admin/data-source';
@@ -85,11 +90,11 @@ export default async function AdminOverview() {
   return (
     <AdminMain>
       <AdminPageHead size="display">
-        <AdminPageHead.Title>Overview</AdminPageHead.Title>
-        <AdminPageHead.Intro>
+        <AdminPageTitle>Overview</AdminPageTitle>
+        <AdminPageIntro>
           Shape the first impression, arrange your research, and see what is ready to share.
-        </AdminPageHead.Intro>
-        <AdminPageHead.Actions>
+        </AdminPageIntro>
+        <AdminPageActions>
           <Link className="button-primary" href="/admin/research/new/">
             New research note
           </Link>
@@ -97,7 +102,7 @@ export default async function AdminOverview() {
           <Link className="button-secondary" href="/" data-phone-hidden>
             View site
           </Link>
-        </AdminPageHead.Actions>
+        </AdminPageActions>
       </AdminPageHead>
 
       <AdminSection className={styles.overviewStatus} label="Release and content status">

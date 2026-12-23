@@ -29,7 +29,13 @@ import {
   useEditorState,
   type SaveState,
 } from './fields';
-import { AdminEditorBar } from './AdminPageHead';
+import {
+  AdminEditorBack,
+  AdminEditorBar,
+  AdminEditorHeading,
+  AdminEditorTitle,
+  AdminPageActions,
+} from './AdminPageHead';
 import { AdminSection } from './AdminSection';
 import { StatusPill } from './StatusPill';
 import styles from './admin.module.css';
@@ -261,18 +267,18 @@ export function ResearchEditor({
       noValidate
     >
       <AdminEditorBar>
-        <AdminEditorBar.Back href="/admin/">Back to overview</AdminEditorBar.Back>
-        <AdminEditorBar.Heading>
-          <AdminEditorBar.Title>{savedNote.title ?? 'New research note'}</AdminEditorBar.Title>
+        <AdminEditorBack href="/admin/">Back to overview</AdminEditorBack>
+        <AdminEditorHeading>
+          <AdminEditorTitle>{savedNote.title ?? 'New research note'}</AdminEditorTitle>
           <StatusPill status={savedNote.status} />
-        </AdminEditorBar.Heading>
+        </AdminEditorHeading>
         <div className={styles.reMeta}>
           <SaveStatus
             state={refreshing ? { tone: 'saving', text: 'Updating preview…' } : state}
             dirty={dirty}
           />
         </div>
-        <AdminEditorBar.Actions>
+        <AdminPageActions>
           {record && (
             <Link
               className="button-secondary"
@@ -294,7 +300,7 @@ export function ResearchEditor({
             {state.tone === 'saving' && <span className="hourglass" aria-hidden="true" />}
             {primary.label}
           </button>
-        </AdminEditorBar.Actions>
+        </AdminPageActions>
       </AdminEditorBar>
 
       <AdminSection>
