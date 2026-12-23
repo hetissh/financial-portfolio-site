@@ -70,7 +70,7 @@ geometry in `lib/monogram-icon.ts`): absent or `mark` draws the A⁽ⁿ⁾ outli
 `lib/logo-mark.json` (via `lib/logo-mark.ts`), and `monogram` draws the saved
 initials. Root metadata builds the SVG tab icon from that choice, so it updates
 on the combined server after a profile save and on static export when the site
-is rebuilt. The default mark's tab icon (`public/images/brand/logo-icon.png`)
+is rebuilt. The default mark's tab icon (`public/images/brand/logo-badge.png`)
 and `public/favicon.ico` are static renders of the badge, produced by
 `npx tsx scripts/generate-brand-icons.ts`; the favicon does not follow the
 saved choice.

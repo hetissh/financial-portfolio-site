@@ -23,6 +23,34 @@ Project status, decisions and next steps, newest first. Detailed test evidence i
 2. Integrate LinkedIn sign-in and posting (`plans/LINKEDIN_INTEGRATION.md`). The OAuth client,
    its tests and migration `0002_linkedin_oauth.sql` exist locally and are not committed yet.
 
+## 23 December 2026: live admin crash
+
+**What happened.** After the redesign, `/admin/` on the live site failed with React error 130.
+The page heading used parts attached to a component (`AdminPageHead.Title`). The Cloudflare
+build wraps server components that import CSS, and the wrapper loses those parts. The Admins
+page used the same pattern. The admin browser tests run the Next.js build, so they passed.
+
+**Fix.** The heading parts are now separate exports. `web/tests/unit/server-components.test.ts`
+rejects the old pattern.
+
+**Verification.** 254 unit tests, type checks, lint and the Cloudflare build passed, and the
+built bundle no longer renders attached parts. See the QA evidence for the admin browser run.
+
+**Open.** No browser test covers the signed-in admin on the Cloudflare build.
+
+## 23 December 2026: browser tab icon
+
+**What changed and why.** Some browsers kept showing the tab icon from before the redesign,
+because the new blue badge reused its file name. The icon is now `logo-badge.png`, so browsers
+fetch it again. The artwork is unchanged.
+
+**Also.** The live admin login is Cloudflare's own page. Its background is now the site navy,
+set in the Cloudflare Zero Trust settings rather than in this repository. The designed sign-in
+page appears only in local admin mode.
+
+**Verification.** 253 unit tests, type checks and lint passed, and the local site served the
+same badge under the new name. Browser tests and builds were left to the GitHub checks.
+
 ## 23 December 2026: heading font on the live site
 
 **What changed and why.** Headings showed in a sans face on Cloudflare. Vinext ends every

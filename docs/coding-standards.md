@@ -144,6 +144,9 @@ still determines whether each explanation is useful and accurate.
 - Content is one JSON note per slug under `web/src/content/research/`, with
   profile and optional order files alongside it. Use unique stable `id` and
   slug values. Keep the three QA IDs/slugs reserved for showcase notes.
+- Export the parts of a compound component by name (`AdminPageTitle`), never as properties
+  (`AdminPageHead.Title`). The Cloudflare build wraps server components that import CSS and
+  drops their properties, which crashes the page there only.
 - React components and exported types use PascalCase; existing utilities
   and file names mostly use descriptive camelCase or kebab-case. Follow the
   convention of the area being changed instead of renaming unrelated files.

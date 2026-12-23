@@ -4,7 +4,7 @@ import { publicAdmins } from '@/lib/admin/auth-store';
 import { cloudPublicAdmins } from '@/lib/cloud/admins';
 import { AdminAccounts } from '@/components/admin/AdminAccounts';
 import { AdminMain, AdminSection } from '@/components/admin/AdminSection';
-import { AdminPageHead } from '@/components/admin/AdminPageHead';
+import { AdminPageHead, AdminPageIntro, AdminPageTitle } from '@/components/admin/AdminPageHead';
 import styles from '@/components/admin/admin.module.css';
 
 export const metadata = { title: 'Admin management' };
@@ -15,8 +15,8 @@ export default async function AdminManagementPage() {
   return (
     <AdminMain>
       <AdminPageHead>
-        <AdminPageHead.Title>Admin management</AdminPageHead.Title>
-        <AdminPageHead.Intro>Who can sign in and edit the portfolio.</AdminPageHead.Intro>
+        <AdminPageTitle>Admin management</AdminPageTitle>
+        <AdminPageIntro>Who can sign in and edit the portfolio.</AdminPageIntro>
       </AdminPageHead>
       <AdminSection className={styles.amBody}>
         <AdminAccounts

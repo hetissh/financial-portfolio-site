@@ -19,7 +19,7 @@ test('pages render without runtime or asset errors and fit narrow screens', asyn
   expect(Math.round(markBox!.width)).toBe(30);
   expect(Math.round(markBox!.height)).toBe(30);
   const icon = page.locator('link[rel="icon"][type="image/png"]');
-  await expect(icon).toHaveAttribute('href', /\/images\/brand\/logo-icon\.png$/);
+  await expect(icon).toHaveAttribute('href', /\/images\/brand\/logo-badge\.png$/);
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(

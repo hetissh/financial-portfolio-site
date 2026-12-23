@@ -9,7 +9,8 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # A job stopped at this limit shows as "canceled" and skips the deployment.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: web
