@@ -8,6 +8,7 @@ import { HomeModel } from '../../src/components/HomeModel';
 import {
   discountRows,
   formatChange,
+  formatRate,
   growthRange,
   presentValue,
   sensitivity,
@@ -17,28 +18,34 @@ const profile = profileSchema.parse(JSON.parse(readFileSync('src/content/profile
 
 describe('home hero', () => {
   const hero = (portfolioTitle: string) =>
-    renderToStaticMarkup(<HomeHero profile={{ ...profile, portfolioTitle }} research={[]} />);
+    renderToStaticMarkup(<HomeHero profile={{ ...profile, portfolioTitle }} />);
 
-  it('keeps the focusable title before the described artwork and credits Raphael', () => {
+  it('keeps the focusable title before the described artwork and names Raphael', () => {
     const markup = hero('Financial Portfolio');
     expect(markup).toContain('<h1 id="top" tabindex="-1">Financial Portfolio</h1>');
     expect(markup.indexOf('<h1')).toBeLessThan(markup.indexOf('role="img"'));
     expect(markup).toMatch(/role="img" aria-label="One-bit dithered detail of Raphael’s School/);
-    expect(markup).toContain('<cite>The School of Athens</cite> (1509–1511)');
-    expect(markup).toContain('class="home-hero-art"');
   });
 
-  it('preloads only the sprite each viewport draws', () => {
+  it('preloads the one background every screen uses', () => {
     const markup = hero('Financial Portfolio');
-    expect(markup).toMatch(
-      /<link rel="preload" as="image" href="\/images\/working-papers\/school-of-athens.png" media="\(min-width: 641px\)" fetchPriority="high"\/>/,
-    );
-    expect(markup).toContain('school-of-athens-portrait.png" media="(max-width: 640px)"');
+    expect(markup.match(/rel="preload"/g)).toHaveLength(1);
+    expect(markup).toContain('href="/images/working-papers/school-of-athens.png"');
   });
 
-  it('sets long titles smaller so they stay on the band', () => {
+  it('sets long titles smaller so they stay on the stage', () => {
     expect(hero('x'.repeat(longHeroTitle))).not.toContain('is-long');
-    expect(hero('x'.repeat(longHeroTitle + 1))).toContain('class="home-hero-art is-long"');
+    expect(hero('x'.repeat(longHeroTitle + 1))).toContain('class="is-long"');
+  });
+
+  it('marks every floating data card as an example and hides them from screen readers', () => {
+    const markup = hero('Financial Portfolio');
+    expect(markup).toContain('<div class="home-hero-cards" aria-hidden="true">');
+    expect(markup.match(/class="data-card"/g)).toHaveLength(4);
+    expect(markup.match(/data-card-flag">Example</g)).toHaveLength(4);
+    // The model cards quote the same figures as the example workbook below.
+    expect(markup).toContain('₹429.1 Cr');
+    expect(markup).toContain('\u22122.7%');
   });
 });
 
@@ -54,6 +61,12 @@ describe('example model maths', () => {
     expect(growthRange()).toBe('12 to 15%');
     expect(sensitivity(12).map((column) => column.change)).toEqual(['+2.8%', '0.0%', '\u22122.7%']);
     expect(formatChange(100.04, 100)).toBe('0.0%');
+    expect(sensitivity(12.5).map((column) => formatRate(column.rate))).toEqual([
+      '11.5%',
+      '12.5%',
+      '13.5%',
+    ]);
+    expect(formatRate(12)).toBe('12%');
   });
 });
 
@@ -65,16 +78,19 @@ describe('example model markup', () => {
     expect(markup).toContain('data-state="done">Calculated</span>');
     expect(markup).not.toContain('is-pending');
     expect(markup).toContain('<td>429.1</td>');
-    expect(markup).toContain('discounted-cash-flow</span>.xlsx');
-    expect(markup).toContain('Example figures, ₹ crore.');
+    expect(markup).toContain('discounted-cash-flow.xlsx');
+    // The region and table captions still tell screen readers that the figures are examples.
+    expect(markup).toContain('aria-label="Example valuation model"');
   });
 
   it('uses the tabs pattern with one tab in the focus order', () => {
     expect(markup.match(/role="tab"/g)).toHaveLength(3);
-    expect(markup).toContain(
-      'id="model-tab-dcf" type="button" role="tab" data-sheet="dcf" aria-selected="true" aria-controls="model-panel" tabindex="0"',
-    );
-    expect(markup.match(/tabindex="-1"/g)).toHaveLength(2);
+    expect(markup).toMatch(/id="model-tab-dcf"[^>]*aria-selected="true"[^>]*tabindex="0"/);
+    expect(markup.match(/role="tab"[^>]*tabindex="-1"/g)).toHaveLength(2);
     expect(markup).toContain('role="tabpanel" aria-labelledby="model-tab-dcf" tabindex="0"');
+  });
+
+  it('offers a labelled discount-rate slider', () => {
+    expect(markup).toMatch(/type="range" min="10" max="14" step="0.5" aria-valuetext="12%"/);
   });
 });

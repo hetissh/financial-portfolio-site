@@ -47,7 +47,7 @@ export default async function ResearchDetail({ params }: { params: Promise<{ slu
       note={note}
       number={index + 1}
       next={research.length > 1 ? { note: research[nextIndex], number: nextIndex + 1 } : undefined}
-      back={{ href: '/research/', label: 'Back to research' }}
+      back={{ href: '/research/', label: 'All research' }}
     />
   );
 }

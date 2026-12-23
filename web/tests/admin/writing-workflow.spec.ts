@@ -42,13 +42,13 @@ test('visible markers, Shift+Enter nesting and pasted images survive save, reset
   await page.getByLabel('Summary', { exact: true }).fill('Nested points and pasted pictures.');
   await page.getByLabel('Category', { exact: true }).fill('Testing');
   await page
-    .getByLabel('Guiding question', { exact: true })
+    .getByLabel('Opening line (optional)', { exact: true })
     .fill('Does the writing workflow stay readable?');
   await page.getByLabel('Heading', { exact: true }).fill('The story');
   const editor = page.getByRole('textbox', { name: 'Paragraphs', exact: true });
   const toolbar = page.getByRole('group', { name: 'Paragraphs formatting', exact: true });
   await editor.fill('Parent point');
-  await toolbar.getByRole('button', { name: 'Bullets', exact: true }).click();
+  await toolbar.getByRole('button', { name: 'Bullet list', exact: true }).click();
   await expect(editor.locator('ul')).toHaveCSS('list-style-type', 'disc');
   await editor.press('Shift+Enter');
   await editor.pressSequentially('Child point');
@@ -72,7 +72,7 @@ test('visible markers, Shift+Enter nesting and pasted images survive save, reset
   await editor.press('Enter');
   await editor.press('Enter');
   await editor.pressSequentially('First step');
-  await toolbar.getByRole('button', { name: '1, 2, 3', exact: true }).click();
+  await toolbar.getByRole('button', { name: 'Numbered list 1, 2, 3', exact: true }).click();
   await editor.press('End');
   await editor.press('Shift+Enter');
   await editor.pressSequentially('Nested step');
@@ -127,7 +127,7 @@ test('visible markers, Shift+Enter nesting and pasted images survive save, reset
         .analyze()
     ).violations,
   ).toEqual([]);
-  await page.getByRole('button', { name: 'Create note', exact: true }).click();
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/research\/note-\d+\/$/);
   const editUrl = page.url();
   await page.reload();
@@ -155,7 +155,7 @@ test('visible markers, Shift+Enter nesting and pasted images survive save, reset
   await expect(page.getByText('Text after the picture.', { exact: true })).toBeVisible();
   await page.goto(editUrl);
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove note', exact: true }).click();
   expect(errors).toEqual([]);
 });
 
@@ -163,7 +163,7 @@ test('nesting limit and pasted-image errors preserve content and allow retry', a
   await page.goto('/admin/research/new/');
   const editor = page.getByRole('textbox', { name: 'Paragraphs', exact: true });
   await editor.fill('Level one');
-  await page.getByRole('button', { name: 'Bullets', exact: true }).click();
+  await page.getByRole('button', { name: 'Bullet list', exact: true }).click();
   for (let level = 2; level <= 5; level++) {
     await editor.press('Shift+Enter');
     await editor.pressSequentially(`Level ${level}`);
@@ -211,7 +211,7 @@ test('nesting limit and pasted-image errors preserve content and allow retry', a
   await expect(editor.getByAltText('A blue picture')).toHaveCount(1);
   await pasteImage(editor, Buffer.alloc(10 * 1024 * 1024 + 1));
   await expect(page.locator('main [role=alert]')).toContainText('up to 10 MB');
-  await expect(page.getByRole('button', { name: 'Create note', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeEnabled();
 });
 
 test('native clipboard image paste opens the dialog and inserts the uploaded image', async ({
@@ -248,4 +248,28 @@ test('native clipboard image paste opens the dialog and inserts the uploaded ima
   await dialog.getByRole('button', { name: 'Insert pasted image', exact: true }).click();
   await expect(editor.getByAltText('An image from the clipboard')).toBeVisible();
   await expect(editor).toContainText('Paste here.');
+});
+
+test('sections reorder by dragging their handle and an empty opening line saves', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Touch screens reorder with the arrows; native dragging needs a mouse.');
+  // Tall enough to show both sections, so the drag needs no scrolling part-way.
+  await page.setViewportSize({ width: 1440, height: 2600 });
+  await page.goto('/admin/research/new/');
+  const title = page.getByLabel('Title', { exact: true });
+  await expect(title).toBeEnabled();
+  await page.getByLabel('Heading', { exact: true }).fill('First');
+  await page.getByRole('button', { name: 'Add a section', exact: true }).click();
+  await page.getByLabel('Heading', { exact: true }).nth(1).fill('Second');
+  const grips = page.locator('[data-section-grip]');
+  await grips.nth(1).dragTo(grips.nth(0));
+  await expect(page.getByLabel('Heading', { exact: true }).nth(0)).toHaveValue('Second');
+  await expect(page.getByLabel('Heading', { exact: true }).nth(1)).toHaveValue('First');
+  // An empty opening line is no longer listed among the problems of an unfinished note.
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  const summary = page.locator('main [role=alert]');
+  await expect(summary).toContainText('before saving');
+  await expect(summary).not.toContainText('Opening line');
 });

@@ -181,7 +181,8 @@ export const profileSchema = z.object({
       label: text,
       heading: text,
       accent: z.string().trim(),
-      intro: text,
+      // Shown under 'Get in touch'; empty falls back to the design sentence (contactIntro).
+      intro: z.string().trim().max(200),
       email: z.string().trim().email().optional(),
       emailLabel: text,
       emailSubject: text.max(200),
@@ -228,7 +229,8 @@ export const researchSchema = z.preprocess(
       featuredOrder: z.number().int().nonnegative().optional(),
       noteNumber: z.number().int().min(1).max(9999).optional(),
       cover: coverSchema.optional(),
-      question: text,
+      // The large opening line; empty or absent leaves it off the page.
+      question: z.string().trim().default(''),
       sections: z
         .array(
           z

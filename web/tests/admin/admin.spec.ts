@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import * as XLSX from 'xlsx';
+import { adminNavigation } from './admin-nav';
 
 async function save(page: Page, name: string) {
   const response = page.waitForResponse(
@@ -22,8 +23,8 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/admin/');
-  await page.getByRole('link', { name: 'New research note', exact: true }).click();
-  await save(page, 'Create note');
+  await page.getByRole('link', { name: 'New research note', exact: true }).first().click();
+  await save(page, 'Save draft');
   await expect(page.locator('main [role=alert]')).toContainText('before saving');
   await page.getByLabel('Title', { exact: true }).fill(`Workflow ${info.project.name}`);
   await page.getByLabel('URL slug', { exact: true }).fill(slug);
@@ -32,7 +33,7 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
     .fill('Temporary research for browser verification.');
   await page.getByLabel('Category', { exact: true }).fill('Test');
   await page
-    .getByLabel('Guiding question', { exact: true })
+    .getByLabel('Opening line (optional)', { exact: true })
     .fill('Can this model be read and downloaded?');
   await page.getByLabel('Heading', { exact: true }).fill('Research evidence');
   await page
@@ -55,18 +56,19 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
     'Notes',
   );
   const bytes = XLSX.write(book, { type: 'buffer', bookType: 'xlsx' });
-  await page.getByLabel('Upload Excel workbook', { exact: true }).setInputFiles({
+  await page.getByLabel('Upload a workbook', { exact: true }).setInputFiles({
     name: 'Test model.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: bytes,
   });
   await expect(page.getByLabel('Sheet 1 name')).toHaveValue('Test model');
+  await page.getByRole('button', { name: 'Connect a Google Sheet', exact: true }).click();
   await page.getByLabel('Google Sheet name', { exact: true }).fill('Shared assumptions');
   await page
     .getByLabel('Google Sheets sharing link')
     .fill('https://docs.google.com/spreadsheets/d/example-id/edit#gid=0');
   await page.getByRole('button', { name: 'Attach Google Sheet', exact: true }).click();
-  await save(page, 'Create note');
+  await save(page, 'Save draft');
   await expect(page).toHaveURL(/\/admin\/research\/note-\d+\/$/);
   const editUrl = page.url();
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue(
@@ -75,6 +77,8 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
   await page.reload();
   await expect(page.getByLabel('Sheet 1 name')).toHaveValue('Test model');
   await page.getByRole('link', { name: 'Preview', exact: true }).click();
+  // The editor shows the same title in its head and card, so wait for the preview itself.
+  await expect(page).toHaveURL(/\/preview\/$/);
   await expect(
     page.getByRole('heading', { name: `Workflow ${info.project.name}`, exact: true }),
   ).toBeVisible();
@@ -99,8 +103,9 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
   await page.goto(`/research/${slug}/`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('off the page');
   await page.goto(editUrl);
-  await page.getByRole('radio', { name: /^Published/ }).check();
-  await save(page, 'Save changes');
+  // Publish both moves the status radio and saves; the head then offers 'Publish changes'.
+  await save(page, 'Publish');
+  await expect(page.getByRole('radio', { name: /^Published/ })).toBeChecked();
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.goto(`/research/${slug}/`);
   await expect(
@@ -108,10 +113,10 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sources', exact: true })).toHaveCount(0);
   await page.goto(editUrl);
-  await page.getByRole('button', { name: 'Add source', exact: true }).click();
-  await page.getByLabel('Source 1 title').fill('SEC');
-  await page.getByLabel('URL', { exact: true }).fill('https://www.sec.gov/');
-  await save(page, 'Save changes');
+  await page.getByRole('button', { name: 'Add a source', exact: true }).click();
+  await page.getByLabel('Source 1 Title', { exact: true }).fill('SEC');
+  await page.getByLabel('Source 1 URL', { exact: true }).fill('https://www.sec.gov/');
+  await save(page, 'Publish changes');
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.goto(`/research/${slug}/`);
   await expect(
@@ -119,18 +124,18 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
   ).toBeVisible();
   await page.goto(editUrl);
   await page.getByLabel('URL slug', { exact: true }).fill(`${slug}-renamed`);
-  await save(page, 'Save changes');
+  await save(page, 'Publish changes');
   await expect(page.getByRole('status')).toContainText(`${slug}-renamed.json`);
   // A second save after a rename must keep the new record version.
   await page.getByLabel('Summary', { exact: true }).fill('Edited after renaming.');
-  await save(page, 'Save changes');
+  await save(page, 'Publish changes');
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.goto(`/research/${slug}-renamed/`);
   await expect(page.getByText('Edited after renaming.', { exact: true })).toBeVisible();
   await page.goto(editUrl);
   await page.getByLabel('Title', { exact: true }).fill('Unsaved title');
   page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('link', { name: 'Profile', exact: true }).click();
+  await (await adminNavigation(page)).getByRole('link', { name: 'Profile', exact: true }).click();
   await expect(page).toHaveURL(editUrl);
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Unsaved title');
   page.once('dialog', (dialog) => dialog.accept());
@@ -152,7 +157,7 @@ test('create, attach sheets, publish, rename, reset, and trash research', async 
     ).violations,
   ).toEqual([]);
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove note', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/$/);
   await expect(
     page.getByRole('link', { name: `Workflow ${info.project.name}`, exact: true }),
@@ -169,22 +174,25 @@ test('profile validation, connection failure recovery, stale-tab conflict and ke
     'placeholder',
     'Up to 3 characters',
   );
-  const nameBox = await page.getByLabel('Name', { exact: true }).boundingBox();
-  const monogramBox = await page.getByLabel('Monogram', { exact: true }).boundingBox();
+  // Portfolio title and Role share a row on wider screens and stack, aligned, on phones.
+  const titleBox = await page.getByLabel('Portfolio title', { exact: true }).boundingBox();
+  const roleBox = await page.getByLabel('Role', { exact: true }).boundingBox();
   if (await page.evaluate(() => matchMedia('(min-width: 761px)').matches))
-    expect(Math.abs(nameBox!.y - monogramBox!.y)).toBeLessThan(1);
-  else expect(Math.abs(nameBox!.x - monogramBox!.x)).toBeLessThan(1);
-  expect(Math.abs(nameBox!.height - monogramBox!.height)).toBeLessThan(1);
+    expect(Math.abs(titleBox!.y - roleBox!.y)).toBeLessThan(1);
+  else expect(Math.abs(titleBox!.x - roleBox!.x)).toBeLessThan(1);
+  expect(Math.abs(titleBox!.height - roleBox!.height)).toBeLessThan(1);
   await page.goto('/admin/home/');
   const original = await page.getByLabel('Introduction', { exact: true }).inputValue();
   await page.getByLabel('Introduction', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Save homepage', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
   await expect(page.locator('main [role=alert]')).toContainText('Introduction');
   await page.getByLabel('Introduction', { exact: true }).fill('An unsaved introduction');
   await page.route('**/admin/api/profile/', (route) => route.abort());
-  await page.getByRole('button', { name: 'Save homepage', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
   await expect(page.locator('main [role=alert]')).toContainText('Could not connect');
-  await expect(page.getByRole('button', { name: 'Save homepage', exact: true })).toBeEnabled();
+  await expect(
+    page.getByRole('button', { name: 'Save changes', exact: true }).first(),
+  ).toBeEnabled();
   await expect(page.getByLabel('Introduction', { exact: true })).toHaveValue(
     'An unsaved introduction',
   );
@@ -195,16 +203,16 @@ test('profile validation, connection failure recovery, stale-tab conflict and ke
   const other = await context.newPage();
   await other.goto('/admin/home/');
   await other.getByLabel('Introduction', { exact: true }).fill('A newer introduction');
-  await other.getByRole('button', { name: 'Save homepage', exact: true }).click();
-  await expect(other.getByRole('status')).toContainText('Profile saved');
+  await other.getByRole('button', { name: 'Save changes', exact: true }).first().click();
+  await expect(other.getByRole('status')).toContainText('Changes saved');
   await page.getByLabel('Introduction', { exact: true }).fill('A stale introduction');
-  await page.getByRole('button', { name: 'Save homepage', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
   await expect(page.locator('main [role=alert]')).toContainText('another tab or editor');
   await other.getByLabel('Introduction', { exact: true }).fill(original);
   await other
     .getByLabel('Introduction', { exact: true })
     .press(process.platform === 'darwin' ? 'Meta+s' : 'Control+s');
-  await expect(other.getByRole('status')).toContainText('Profile saved');
+  await expect(other.getByRole('status')).toContainText('Changes saved');
   await other.reload();
   await expect(other.getByLabel('Introduction', { exact: true })).toHaveValue(original);
   expect(
@@ -225,15 +233,15 @@ test('malformed save responses leave profile edits available for retry', async (
   await page.route('**/admin/api/profile/', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '{"record":null}' }),
   );
-  await page.getByRole('button', { name: 'Save homepage', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
   await expect(page.locator('main [role=alert]')).toContainText('incomplete save response');
   await expect(introduction).toHaveValue('An introduction awaiting a valid save response');
   await page.unroute('**/admin/api/profile/');
-  await page.getByRole('button', { name: 'Save homepage', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Profile saved');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
+  await expect(page.getByRole('status')).toContainText('Changes saved');
   await introduction.fill(original);
-  await page.getByRole('button', { name: 'Save homepage', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Profile saved');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
+  await expect(page.getByRole('status')).toContainText('Changes saved');
 });
 
 test('local origin checks, upload errors, and admin navigation', async ({ page, request }) => {
@@ -248,34 +256,25 @@ test('local origin checks, upload errors, and admin navigation', async ({ page, 
   });
   expect(malformed.status()).toBe(400);
   await page.goto('/admin/');
+  const adminNav = await adminNavigation(page);
+  await expect(adminNav.getByRole('link', { name: 'Profile' })).toBeVisible();
+  await expect(adminNav.getByRole('link', { name: 'New note', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'New research note', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/admin\/research\/new\/$/);
   await expect(
-    page
-      .getByRole('navigation', { name: 'Admin', exact: true })
-      .getByRole('link', { name: 'Profile' }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Admin', exact: true })
-      .getByRole('link', { name: 'New note', exact: true }),
-  ).toHaveCount(0);
-  await page.getByRole('link', { name: 'New research note', exact: true }).click();
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Admin', exact: true })
-      .getByRole('link', { name: 'Research', exact: true }),
+    (await adminNavigation(page)).getByRole('link', { name: 'Research', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByLabel('Tags', { exact: false })).toHaveAttribute(
-    'placeholder',
-    'Separate with commas.',
+  await expect(page.getByLabel('Tags', { exact: false })).toHaveAccessibleDescription(
+    'Separate tags with commas.',
   );
-  await expect(page.getByText('Separate with commas.', { exact: true })).toHaveCount(0);
-  await page.getByLabel('Upload Excel workbook', { exact: true }).setInputFiles({
+  await page.getByLabel('Upload a workbook', { exact: true }).setInputFiles({
     name: 'fake.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from('not a workbook'),
   });
   await expect(page.locator('main [role=alert]')).toContainText('valid .xlsx');
-  await expect(page.getByRole('button', { name: 'Create note', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Connect a Google Sheet', exact: true }).click();
   await page.getByLabel('Google Sheet name', { exact: true }).fill('Unsafe link');
   await page.getByLabel('Google Sheets sharing link').fill('https://attacker.test');
   await page.getByRole('button', { name: 'Attach Google Sheet', exact: true }).click();
@@ -294,18 +293,17 @@ test('a note saved without a cover shows its numbered tile throughout research',
 }) => {
   await page.goto('/admin/research/note-01/');
   const preview = page.locator('aside .research-art');
-  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  const save = page.getByRole('button', { name: 'Save example', exact: true });
   // The previous browser project can have already removed this fixture's cover.
   if (!(await preview.getAttribute('data-cover-type'))) {
-    await page.getByRole('button', { name: 'One-bit scenes', exact: true }).click();
     await page.getByRole('button', { name: 'Choose Books scene', exact: true }).click();
     await save.click();
     await expect(page.getByRole('status').filter({ hasText: 'Saved to' })).toBeVisible();
     await page.reload();
   }
-  await page.getByRole('button', { name: 'Remove cover', exact: true }).click();
+  await page.getByRole('button', { name: 'Use no cover', exact: true }).click();
   await expect(preview).toHaveClass(/art-fallback/);
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await save.click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved to' })).toBeVisible();
   await page.reload();
   await expect(preview).toHaveClass(/art-fallback/);

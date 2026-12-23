@@ -8,16 +8,20 @@ test('release checklist reports every production blocker with working actions an
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/admin/');
-  const release = page.getByRole('region', { name: 'Release status', exact: true });
-  const blockers = await release.getByRole('img', { name: 'Blocking' }).count();
+  const release = page.getByRole('region', { name: 'Release readiness', exact: true });
+  // Blockers are listed first with a text label; passed checks and notes are in the disclosure.
+  const blockers = await release
+    .locator('[data-list="blockers"]')
+    .getByText('Blocking', { exact: true })
+    .count();
   await expect(release).toContainText(
     blockers
-      ? `${blockers} ${blockers === 1 ? 'item needs' : 'items need'} attention before a production build.`
-      : 'Content is ready for a production build.',
+      ? `${blockers} ${blockers === 1 ? 'check is' : 'checks are'} blocking a production build.`
+      : 'Ready for a production build.',
   );
   await expect(release).toContainText('Profile approved');
   await expect(release).toContainText('Production address');
-  await release.getByText('All release checks').click();
+  await release.getByText('See all release checks', { exact: true }).click();
   await expect(release).toContainText('At least one published note');
   await expect(release).toContainText('Citations and résumé are optional.');
   for (const width of [320, 390, 1440]) {
@@ -33,12 +37,15 @@ test('release checklist reports every production blocker with working actions an
         .analyze()
     ).violations,
   ).toEqual([]);
-  await release.getByRole('link', { name: 'Edit profile', exact: true }).first().click();
+  // The profile check links to its fix only while the copied profile is still unapproved.
+  const approve = release.getByRole('link', { name: 'Edit profile', exact: true }).first();
+  if (await approve.count()) await approve.click();
+  else await page.goto('/admin/profile/');
   await expect(page.getByRole('checkbox', { name: /Approved for release/ })).toBeVisible();
   await page.goto('/admin/');
-  const reopened = page.getByRole('region', { name: 'Release status', exact: true });
-  await reopened.getByText('All release checks').click();
+  const reopened = page.getByRole('region', { name: 'Release readiness', exact: true });
+  await reopened.getByText('See all release checks', { exact: true }).click();
   await reopened.getByRole('link', { name: 'Create a note', exact: true }).first().click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Start a note.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('New research note');
   expect(errors).toEqual([]);
 });

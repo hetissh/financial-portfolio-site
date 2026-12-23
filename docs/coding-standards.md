@@ -22,11 +22,11 @@ existing stack and add a dependency only for a concrete need. The SheetJS
 tarball comes from its official CDN as recorded in the lockfile. Do not run
 unrelated upgrades while changing features.
 Keep essential copy and navigation in server-rendered HTML. Animation should
-decorate the content, never present invented financial figures, respect reduced
-motion, and release observers and listeners on unmount. Shared artwork and spreadsheet styles live in `globals.css`. Scope Working
-Papers styles in `working-papers.css` to public components and the
+decorate the content, label any example figure as an example, respect reduced
+motion and the Pause motion switch, and release observers and listeners on unmount. Shared artwork and spreadsheet styles live in `globals.css`. Scope Working
+Papers styles in `working-papers.css` and `stage.css` to public components and the
 `.public-page` surface used by saved article previews. The public site uses
-self-hosted Public Sans alongside Instrument Serif.
+self-hosted Public Sans and Geist Mono (data labels only) alongside Instrument Serif.
 
 ## Commands (run from `web/`)
 

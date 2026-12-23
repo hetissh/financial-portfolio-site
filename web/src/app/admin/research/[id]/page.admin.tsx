@@ -1,13 +1,14 @@
-// Loads an existing note into the local research editor.
+// Loads an existing note into the research editor, which draws the page's head and form.
 import { automaticNoteNumber } from '@/lib/research-order';
+import { onHomePage } from '@/lib/home-selection';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
 import { adminContent } from '@/lib/admin/data-source';
 import { requireAdminPage } from '@/lib/admin/auth';
+import { configuredMetadataOrigin } from '@/lib/metadata-url';
+import { runtimeSetting } from '@/lib/runtime-env';
 import { ResearchEditor } from '@/components/admin/ResearchEditor';
-import styles from '@/components/admin/admin.module.css';
+import { AdminMain } from '@/components/admin/AdminSection';
 
 type Props = { params: Promise<{ id: string }> };
 const findNote = async ({ params }: Props) => {
@@ -22,33 +23,19 @@ export default async function EditResearch(props: Props) {
   const note = await findNote(props);
   if (!note) notFound();
   const { file, version, ...record } = note;
+  const { research } = await adminContent();
   return (
-    <main className={`wrap ${styles.page}`} id="main">
-      <header className={styles.pageHead}>
-        <div>
-          <Link className={`text-link ${styles.backLink}`} href="/admin/">
-            <ArrowLeft size={16} aria-hidden="true" /> Overview
-          </Link>
-          <span className="eyebrow">EDITING · {record.id}</span>
-          <h1 id="top" tabIndex={-1}>
-            {record.title}
-            <span className="green-period">.</span>
-          </h1>
-        </div>
-        <div>
-          <p>
-            Saved as <code className={styles.code}>{file}</code>. Saving validates the note before
-            it becomes part of the portfolio.
-          </p>
-        </div>
-      </header>
+    <AdminMain>
+      {/* The editor renders the head as well, so its Save buttons belong to the same form. */}
       <ResearchEditor
         key={record.id}
         record={record}
-        number={automaticNoteNumber((await adminContent()).research, record.id)}
+        number={automaticNoteNumber(research, record.id)}
+        otherHomeNotes={research.filter((item) => item.id !== record.id && onHomePage(item)).length}
         file={file}
         version={version}
+        siteHost={configuredMetadataOrigin(runtimeSetting('SITE_URL'))?.host}
       />
-    </main>
+    </AdminMain>
   );
 }

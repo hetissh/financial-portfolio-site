@@ -27,3 +27,5 @@ export function automaticNoteNumber(records: Pick<Research, 'id' | 'status'>[], 
       .findIndex((note) => note.id === id) + 1,
   );
 }
+/** The three-digit form used on public labels, e.g. "Entry 003". */
+export const entryLabel = (number: string) => `Entry ${number.padStart(3, '0')}`;

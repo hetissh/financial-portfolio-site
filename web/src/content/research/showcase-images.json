@@ -9,7 +9,7 @@
     "testing"
   ],
   "publishedAt": "2026-09-28",
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-23",
   "status": "sample",
   "cover": {
     "type": "image",
@@ -428,7 +428,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Refresh Working Papers with one-bit artwork, revised page layouts and interactive model tabs."
+                  "text": "Open every public page on a navy one-bit stage, with capsule navigation, a note wall, ticket cards and a pause for motion."
                 }
               ]
             },
@@ -508,7 +508,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Overview keeps the blue grid visible, shows real published, draft and release counts, and lists compact research rows with usable order, edit and preview controls. Sample notes stay labelled as examples."
+                          "text": "Every admin page opens on the navy stage used by the public site. Overview shows a ring with the share of release checks passed, real published, draft and example counts, and compact research rows with usable order, home-page switch, edit and preview controls. Sample notes stay labelled as examples."
                         }
                       ]
                     }
@@ -536,7 +536,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "Check the cool paper background, navy headings, cobalt links, ruled margins and one-bit illustrations on home, the research index, a note and a missing page."
+                          "text": "Open home, the research index, a note and a missing page. Each opens on a navy stage with one-bit art, and a dithered seam joins navy to paper. The contact band and footer are navy on every page."
                         }
                       ]
                     }
@@ -606,7 +606,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "On the home page, three or fewer selected notes rest in one row on a wide screen with no arrow controls; on tablets and phones, or with four or more notes, the rail scrolls and its arrows appear. Visible résumé and certifications appear together in a compact Credentials section after selected research. Hide them in Profile and confirm they disappear from the public home page."
+                          "text": "On home, Selected research shows up to three notes as tickets, stacked one per row. When the notebook has more than one topic, topic buttons switch between the chosen notes and the first three notes of a topic. Credentials follow as a ledger of item, issuer, date and check links. Hide them in Profile and confirm they disappear from the public home page."
                         }
                       ]
                     }
@@ -634,7 +634,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "When the profile has visible credentials, the Credentials navigation link should take you to their home-page section from home or a research page. Contact should appear only when a contact method exists and should lead to the illustrated Get in touch panel on home."
+                          "text": "When the profile has visible credentials, the Credentials navigation link should take you to their home-page section from home or a research page. Contact should appear only when a contact method exists and should lead to the Get in touch band."
                         }
                       ]
                     }
@@ -774,7 +774,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the example model, select Inputs and change the discount rate. Compare all three rates on Sensitivity, then return to DCF and check that the formula and present value reflect your selection. Recalculate replays the animation when motion is allowed."
+                          "text": "On home, move the discount rate slider under the example model. The formula, table and total change together and changed figures flash. Compare one point either side on Sensitivity. Recalculate replays the rows when motion is allowed. The floating figures over the title are examples and say so."
                         }
                       ]
                     }
@@ -788,7 +788,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "In the archive, filter by category, search by title, try Cards and List, and clear a search with no matches. In a note, use In this note to jump to the question, a body section and any attached sheets. On a phone, open its disclosure first."
+                          "text": "On the research index, the note wall drifts in an endless loop: drag it or scroll it sideways; tabbing to a card turns the wall to it. Below, filter by category, search by title and see the match marked, try Cards and List, and clear a search with no matches. In a note, use In this note to jump to a section and any attached sheets. On a phone, open its disclosure first."
                         }
                       ]
                     }
@@ -802,7 +802,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "At 390px, use Menu to open the header links and check the one-column reading layout. At 320px, check both card and list views for sideways overflow. Back to top should restore focus to the page heading."
+                          "text": "At 390px, the capsule keeps the badge, Research and the motion switch. At 320px, check the pages for sideways overflow. Back to top should restore focus to the page heading."
                         }
                       ]
                     }

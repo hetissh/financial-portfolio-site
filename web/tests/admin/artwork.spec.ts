@@ -6,9 +6,6 @@ import sharp from 'sharp';
 test('scene picker, no cover, save and reset', async ({ page }) => {
   await page.goto('/admin/research/note-02/');
   const preview = page.locator('aside .research-art');
-  const scenes = page.getByRole('button', { name: 'One-bit scenes', exact: true });
-  await scenes.click();
-  await expect(scenes).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: /Choose .* scene/ })).toHaveCount(9);
   // Choose a different scene even if another browser project saved this fixture.
   const useCoins = (await preview.getAttribute('data-cover-scene')) === 'books';
@@ -23,11 +20,11 @@ test('scene picker, no cover, save and reset', async ({ page }) => {
   // Scenes are pixel art: the card preview draws the 180x112 bitmap at a whole-number scale.
   const width = await preview.locator('img').evaluate((el: HTMLImageElement) => el.clientWidth);
   expect([180, 360]).toContain(width);
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Save example', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.reload();
   await expect(preview).toHaveAttribute('data-cover-scene', scene);
-  await page.getByRole('button', { name: 'Remove cover', exact: true }).click();
+  await page.getByRole('button', { name: 'Use no cover', exact: true }).click();
   await expect(preview).toHaveClass(/art-fallback/);
   await expect(preview.locator('.art-number')).toBeVisible();
   page.once('dialog', (d) => d.accept());
@@ -57,13 +54,14 @@ test('scene picker, no cover, save and reset', async ({ page }) => {
 
 test('new notes start with the scene suggested by their category', async ({ page }) => {
   await page.goto('/admin/research/new/');
-  const preview = page.locator('#artwork-customize .research-art');
+  const preview = page.locator('aside .research-art');
   await expect(preview).toHaveAttribute('data-cover-type', 'scene');
   await page.getByLabel('Category', { exact: true }).fill('Banking');
   await expect(preview).toHaveAttribute('data-cover-scene', 'bank');
-  await expect(page.getByRole('button', { name: 'Choose Bank scene', exact: true })).toContainText(
-    'Suggested for Banking',
-  );
+  // The suggestion is a line under the grid that also describes the suggested tile.
+  await expect(
+    page.getByRole('button', { name: 'Choose Bank scene', exact: true }),
+  ).toHaveAccessibleDescription('Suggested for Banking: Bank');
   await page.getByRole('button', { name: 'Choose Coins scene', exact: true }).click();
   await page.getByLabel('Category', { exact: true }).fill('Valuation');
   await expect(preview).toHaveAttribute('data-cover-scene', 'coins');
@@ -77,16 +75,14 @@ test('import, crop, dither, re-crop, cancel, failure recovery and persist images
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/admin/research/note-03/');
   const preview = page.locator('aside .research-art');
-  await page.getByRole('button', { name: 'One-bit scenes', exact: true }).click();
   await page.getByRole('button', { name: 'Choose Balance scene', exact: true }).click();
-  await page.getByRole('button', { name: 'Upload image', exact: true }).click();
   const bytes = await sharp({
     create: { width: 1000, height: 800, channels: 3, background: '#468a79' },
   })
     .png()
     .toBuffer();
   await page
-    .getByLabel('Import cover image')
+    .getByLabel('Upload an image', { exact: true })
     .setInputFiles({ name: 'Photo.png', mimeType: 'image/png', buffer: bytes });
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -118,6 +114,8 @@ test('import, crop, dither, re-crop, cancel, failure recovery and persist images
   await expect(dialog).not.toBeVisible();
   await expect(preview).toHaveAttribute('data-cover-type', 'image');
   await expect(preview).toHaveAttribute('data-dither', 'off');
+  // Covers load lazily, so the card preview must be near the window first.
+  await preview.scrollIntoViewIfNeeded();
   await expect(preview.locator('img')).toHaveJSProperty('naturalWidth', 497);
   const firstId = await preview.getAttribute('data-cover-image');
   // The dither is off for a new image; turning it on paints the canvas over the image.
@@ -128,7 +126,7 @@ test('import, crop, dither, re-crop, cancel, failure recovery and persist images
   await expect(preview.locator('canvas.cover-dither')).toHaveAttribute('data-ready', '');
   await brightness.fill('25');
   await page.getByLabel('Contrast', { exact: true }).fill('-40');
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Save example', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Saved to');
   await page.reload();
   await expect(preview).toHaveAttribute('data-cover-image', firstId!);
@@ -156,7 +154,7 @@ test('import, crop, dither, re-crop, cancel, failure recovery and persist images
   await expect(dialog).not.toBeVisible();
   const newId = await preview.getAttribute('data-cover-image');
   expect(newId).not.toBe(firstId);
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Save example', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Saved to');
   const editURL = page.url();
   await page.getByRole('link', { name: 'Preview', exact: true }).click();
@@ -167,8 +165,7 @@ test('import, crop, dither, re-crop, cancel, failure recovery and persist images
   );
   await expect(page.locator('.article-page .cover-image')).toHaveJSProperty('naturalWidth', 497);
   await page.goto(editURL);
-  await page.getByRole('button', { name: 'Upload image', exact: true }).click();
-  await page.getByLabel('Import cover image').setInputFiles({
+  await page.getByLabel('Upload an image', { exact: true }).setInputFiles({
     name: 'Unsafe.svg',
     mimeType: 'image/svg+xml',
     buffer: Buffer.from('<svg/>'),

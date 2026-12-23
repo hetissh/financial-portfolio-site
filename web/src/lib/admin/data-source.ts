@@ -4,6 +4,7 @@ import {
   readAdminContent,
   reorderResearch,
   saveProfile,
+  setHomePage,
   trashResearch,
   updateResearch,
 } from './store';
@@ -12,16 +13,24 @@ import {
   readCloudAdminContent,
   reorderCloudResearch,
   saveCloudProfile,
+  setCloudHomePage,
   trashCloudResearch,
   updateCloudResearch,
 } from '@/lib/cloud/cloud-store';
+import { cache } from 'react';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 const cloud = () => runtimeSetting('PORTFOLIO_DATA_SOURCE') === 'cloudflare';
 
-export async function adminContent() {
-  return cloud() ? readCloudAdminContent() : readAdminContent();
-}
+/**
+ * Reads the whole admin content set. Memoised per server request with React `cache()`: the admin
+ * layout (header brand) and the page below it both call this, and the second call reuses the
+ * first read instead of reading the files or D1 again. Outside a React server render (route
+ * handlers, tests) `cache()` does not memoise, so writes are always followed by fresh reads.
+ */
+export const adminContent = cache(async () =>
+  cloud() ? readCloudAdminContent() : readAdminContent(),
+);
 
 export async function adminSaveProfile(input: unknown, expectedVersion: string) {
   return cloud()
@@ -53,4 +62,11 @@ export async function adminReorderResearch(input: unknown, expectedVersion: stri
   return cloud()
     ? reorderCloudResearch(input, expectedVersion)
     : reorderResearch(input, { expectedVersion });
+}
+
+/** Ticks or unticks one note for the home page (overview), guarded by the collection version. */
+export async function adminSetHomePage(input: unknown, expectedVersion: string) {
+  return cloud()
+    ? setCloudHomePage(input, expectedVersion)
+    : setHomePage(input, { expectedVersion });
 }

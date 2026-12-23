@@ -106,27 +106,24 @@ svg {
   text-underline-offset: 3px;
 }
 
-/* The protected editor retains its established work surface. */
+/* Public pages and the admin share the Working Papers paper ground and body face. */
 body {
   background: var(--wp-paper);
   color: var(--wp-ink);
   font-family: var(--wp-sans);
   font-variant-numeric: tabular-nums;
 }
-/* Public pages stack as a column so the blue footer fills any space left on short pages. */
-body:not(:has([data-admin-shell])) {
+/* Every page stacks as a column so the blue footer fills any space left on short pages. */
+body {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
 }
-body:has([data-admin-shell]) {
-  background-color: var(--portfolio-blue);
-  background-image:
-    linear-gradient(#b8bafa18 1px, transparent 1px),
-    linear-gradient(90deg, #b8bafa18 1px, transparent 1px);
-  background-size: 188px 50px;
-  background-attachment: fixed;
-  font-family: var(--sans);
+/* The admin and sign-in pages have no footer, so their shell takes the leftover height instead
+   and its frame rules run to the bottom of the window. */
+[data-admin-shell],
+[data-admin-surface] {
+  flex: 1 0 auto;
 }
 .skip-link {
   position: fixed;

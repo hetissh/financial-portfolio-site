@@ -6,7 +6,7 @@ import path from 'node:path';
 test('certification PDF publishes with its entry and disappears when hidden', async ({ page }) => {
   await page.goto('/admin/profile/');
   const index = (await page.getByRole('group', { name: /^Certification \d+$/ }).count()) + 1;
-  await page.getByRole('button', { name: 'Add certification' }).click();
+  await page.getByRole('button', { name: 'Add a certification' }).click();
   const group = page.getByRole('group', { name: `Certification ${index}` });
   await group
     .getByRole('textbox', { name: `Certification ${index} name` })
@@ -21,12 +21,13 @@ test('certification PDF publishes with its entry and disappears when hidden', as
   const preview = await group.getByRole('link', { name: 'Open current PDF' }).getAttribute('href');
   expect(preview).toBeTruthy();
   expect((await page.request.get(preview!)).status()).toBe(200);
-  await page.getByRole('button', { name: 'Save profile' }).click();
-  await expect(page.getByRole('status')).toContainText('Profile saved');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
+  await expect(page.getByRole('status')).toContainText('Changes saved');
   await page.goto('/');
-  const menu = page.locator('.mobile-nav summary');
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole('link', { name: 'Credentials' }).click();
+  // The phone capsule leaves out links to sections of the same page.
+  const link = page.getByRole('link', { name: 'Credentials' });
+  if (await link.isVisible()) await link.click();
+  else await page.goto('/#credentials');
   await expect(page).toHaveURL(/#credentials$/);
   const credential = page.locator('.home-credentials li').filter({ hasText: 'Sample PDF award' });
   await expect(credential.getByRole('link', { name: /PDF/ })).toBeVisible();
@@ -40,8 +41,8 @@ test('certification PDF publishes with its entry and disappears when hidden', as
     .getByRole('group', { name: `Certification ${index}` })
     .getByRole('checkbox', { name: 'Show on site' })
     .uncheck();
-  await page.getByRole('button', { name: 'Save profile' }).click();
-  await expect(page.getByRole('status')).toContainText('Profile saved');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
+  await expect(page.getByRole('status')).toContainText('Changes saved');
   await page.goto('/');
   await expect(
     page.locator('.home-credentials li').filter({ hasText: 'Sample PDF award' }),

@@ -33,9 +33,9 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173). The preview server binds only to t
 
 ## What's implemented
 
-- Working Papers home with a profile introduction, latest-note ledger, supplied one-bit illustrations, and an interactive example valuation.
-- Cool paper layouts, navy editorial type, cobalt contact panels, and a responsive menu.
-- Selected-research row that becomes a rail with native swipe, keyboard access, and arrow controls when notes overflow.
+- Home page on a navy one-bit stage, with an example valuation driven by a slider, ticket cards for selected research and a credentials ledger.
+- Capsule navigation, dithered seams between navy and paper, and a Pause motion switch.
+- Research index with a curved wall of notes to drag or scroll through.
 - Research archive with category filters, search, and card/list views, plus article contents navigation and an illustrated 404 page.
 - Explicit Back to top scrolling on every activation, keyboard focus restoration, and reduced-motion support.
 - Self-hosted fonts, local illustrations, generated social image, and page metadata.
@@ -93,9 +93,9 @@ The admin Overview shows published and draft counts, release blockers, and compa
 
 ### Arrange cards and number notes
 
-On the admin Overview, drag a card's handle to arrange the notebook, then click **Save order**. On mobile, drag the same handle. Arrow buttons and keyboard arrow keys are available too; Home/End move a focused handle to the first/last position. Escape cancels a drag and **Reset order** discards an unsaved arrangement. Older tabs cannot overwrite a newer saved order.
+On the admin Overview, drag a row's number to arrange the notebook, then click **Save order** (the bar appears once there is something to save). On mobile, drag the same number in a card's tools row; phones show five cards until **Show all**. Arrow buttons and keyboard arrow keys are available too; Home/End move a focused handle to the first/last position. Escape cancels a drag and **Reset order** discards an unsaved arrangement. Older tabs cannot overwrite a newer saved order.
 
-Every note has a number (**01**, **02**, etc.) following the visible notebook order, shown in the card's meta row and on a note without a cover. The same note keeps its number on the home rail, archive and article. Cover art never carries text. In a note's Cover section, leave **Note number** empty for automatic numbering, or enter a whole number from 1 to 9999 to override it. In Publishing, **Show on home page** selects notes for the home rail; the saved notebook order also arranges those selected cards. If no visible notes are selected, the home rail shows all visible notes.
+Every note has a number (**01**, **02**, etc.) following the visible notebook order, shown in the card's meta row and on a note without a cover. The same note keeps its number on the home rail, archive and article. Cover art never carries text. In a note's Cover section, leave **Note number** empty for automatic numbering, or enter a whole number from 1 to 9999 to override it. Tick **On home page** in the Overview table (saved at once) or **Show on home page** in a note's Publishing section to select notes for the home rail, up to three; when three are ticked, the other boxes are disabled until one is unticked. The saved notebook order also arranges the selected cards. If no visible notes are selected, the home rail shows the first three visible notes in notebook order.
 
 The arrangement is stored in `web/src/content/research-order.json` when you save it. Keep this file with content backups. Rebuild the static preview after saving an arrangement or changing a note number.
 
@@ -150,7 +150,7 @@ Research lives in `web/src/content/research/*.json`. Use one record per note, wi
 | `sample` | Visible with example labels | Excluded |
 | `published` | Visible | Visible |
 
-A note's optional `cover` is a scene (`{ "type": "scene", "scene": "books" }`) or an image cover. `featuredOrder` marks selection for the home rail and supplies the original sorting fallback until an arrangement is saved. The saved `research-order.json` arrangement takes precedence. If no visible records have `featuredOrder`, the home shows all visible notes. Optional `noteNumber` overrides the automatic cover number. Dates use `YYYY-MM-DD`.
+A note's optional `cover` is a scene (`{ "type": "scene", "scene": "books" }`) or an image cover. `featuredOrder` marks selection for the home rail (at most three; the admin refuses a fourth) and supplies the original sorting fallback until an arrangement is saved. The saved `research-order.json` arrangement takes precedence. Content that ticks more than three notes still validates: the home shows the three with the lowest `featuredOrder`, and `validate:content` prints a note. If no visible records have `featuredOrder`, the home shows the first three visible notes. Optional `noteNumber` overrides the automatic cover number. Dates use `YYYY-MM-DD`.
 
 After editing, run `npm run validate:content` and build again. Save the `src/content` folder, including workbook files, in your backups. Invalid dates, duplicate slugs, unsafe URLs, and missing local downloads stop the build. Research rendering escapes text rather than injecting HTML.
 

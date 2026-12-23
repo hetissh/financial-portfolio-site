@@ -2,13 +2,12 @@
 
 /** Example free cash flows in ₹ crore for years 1 to 5. Fixed site copy, not profile data. */
 export const modelCashFlows = [92, 106, 122, 138, 155] as const;
-/** The rates offered by the Inputs sheet and compared side by side on Sensitivity. */
-export const modelRates = [11, 12, 13] as const;
-export type ModelRate = (typeof modelRates)[number];
-export const baseModelRate: ModelRate = 12;
+/** The slider's range on the DCF window, in percent. */
+export const modelRateRange = { min: 10, max: 14, step: 0.5 } as const;
+export const baseModelRate = 12;
 
-export const isModelRate = (value: number): value is ModelRate =>
-  (modelRates as readonly number[]).includes(value);
+/** "12%" or "12.5%": halves keep their decimal, whole rates drop it. */
+export const formatRate = (rate: number) => `${Number.isInteger(rate) ? rate : rate.toFixed(1)}%`;
 
 const oneDecimal = new Intl.NumberFormat('en-IN', {
   minimumFractionDigits: 1,
@@ -53,10 +52,10 @@ export function formatChange(value: number, base: number) {
   return `${percent > 0 ? '+' : '\u2212'}${Math.abs(percent).toFixed(1)}%`;
 }
 
-/** Present value at every offered rate, with each change measured against `baseRate`. */
-export function sensitivity(baseRate: ModelRate) {
+/** Present value one point below, at and one point above `baseRate`, with each change from it. */
+export function sensitivity(baseRate: number) {
   const base = presentValue(baseRate);
-  return modelRates.map((rate) => {
+  return [baseRate - 1, baseRate, baseRate + 1].map((rate) => {
     const value = presentValue(rate);
     return { rate, value, change: formatChange(value, base) };
   });

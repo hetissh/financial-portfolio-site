@@ -1,15 +1,20 @@
 // Edits a draft note's cover: a one-bit scene, an uploaded or Unsplash image with optional dither, or none.
-/* eslint-disable @next/next/no-img-element -- Unsplash requires using its returned hotlink URLs directly. */
+/* eslint-disable @next/next/no-img-element -- Unsplash hotlinks must be used as returned, and scene tiles are exact-size pixel art. */
 'use client';
-import { noteNumber } from '@/lib/research-order';
 import { useState } from 'react';
-import { DITHER_RANGE, ditherDefaults, sceneArtwork, sceneFor } from '@/lib/artwork';
+import {
+  DITHER_RANGE,
+  SCENE_HEIGHT,
+  SCENE_WIDTH,
+  ditherDefaults,
+  sceneArtwork,
+  sceneFor,
+  sceneImage,
+} from '@/lib/artwork';
 import { draftSuggestedScene, type ResearchDraft } from '@/lib/admin/form';
 import type { Cover, Dither, ImageCover } from '@/lib/content-schema';
 import type { ImageCrop } from '@/lib/image-crop';
 import { coverUploadSchema, responseMessage } from '@/lib/admin/client-response';
-import { ResearchArt } from '@/components/ResearchArt';
-import { SceneArt } from '@/components/SceneArt';
 import { Field } from './fields';
 import { ImageCropDialog } from './ImageCropDialog';
 import styles from './admin.module.css';
@@ -22,12 +27,6 @@ type UnsplashPhoto = {
   downloadLocation: string;
   photographer: string;
   photographerUrl: string;
-};
-type Picker = 'scene' | 'image' | 'unsplash';
-const pickerLabels: Record<Picker, string> = {
-  scene: 'One-bit scenes',
-  image: 'Upload image',
-  unsplash: 'Unsplash',
 };
 
 function describeCover(cover: Cover | undefined) {
@@ -46,11 +45,9 @@ export function ArtworkEditor({
   onBusy,
   onCoverChosen,
   number,
-  followsSuggestion = false,
 }: {
+  /** The note's automatic number, used when no category keyword suggests a scene. */
   number: number;
-  /** A new note whose author has not picked artwork re-suggests its scene as the number changes. */
-  followsSuggestion?: boolean;
   draft: ResearchDraft;
   setDraft: React.Dispatch<React.SetStateAction<ResearchDraft>>;
   issues: Map<string, string[]>;
@@ -58,9 +55,7 @@ export function ArtworkEditor({
   onCoverChosen: () => void;
 }) {
   const selected = draft.cover;
-  const [picker, setPicker] = useState<Picker>(
-    selected?.type === 'image' ? (selected.unsplash ? 'unsplash' : 'image') : 'scene',
-  );
+  const [unsplashOpen, setUnsplashOpen] = useState(false);
   const [imageError, setImageError] = useState<string>();
   const [cropFile, setCropFile] = useState<File>();
   const [initialCrop, setInitialCrop] = useState<ImageCrop>();
@@ -68,10 +63,6 @@ export function ArtworkEditor({
   const [photoQuery, setPhotoQuery] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string>();
-  const displayNumber = noteNumber(
-    { noteNumber: draft.noteNumber.trim() ? Number(draft.noteNumber) : undefined },
-    number,
-  );
   const suggestion = draftSuggestedScene(draft, number);
   const image = selected?.type === 'image' ? selected : undefined;
   const dither: Dither = image?.dither ?? ditherDefaults;
@@ -205,243 +196,226 @@ export function ArtworkEditor({
       onBusy(false);
     }
   }
+  const scenePressed = (id: string) => selected?.type === 'scene' && selected.scene === id;
   return (
     <fieldset className={styles.fieldset} id="editor-cover">
-      <legend className={styles.legend}>Cover artwork</legend>
+      <legend className={styles.legend}>Cover</legend>
       <p className={styles.intro}>
-        Choose a one-bit scene, or use your own image or an Unsplash photo. Images can take the same
-        ink-on-paper look with the dither. The preview updates as you choose.
+        Pick a one-bit scene, or use your own image or an Unsplash photo.
       </p>
-      <div className={styles.artworkCustomize} id="artwork-customize">
-        <div className={styles.artworkPreview}>
-          <span className={styles.label}>Selected artwork</span>
-          <ResearchArt cover={selected} privatePreview number={displayNumber} />
-          {selected && (
-            <button type="button" className={styles.sheetAction} onClick={() => choose(undefined)}>
-              Remove cover
-            </button>
-          )}
-        </div>
-        <div>
-          <Field
-            field="noteNumber"
-            label="Note number"
-            optional
-            hint="Leave blank to number this note automatically from its position in the notebook."
-            issues={issues}
+      <div className={styles.reSceneGrid} role="group" aria-label="Scene choices">
+        {sceneArtwork.map((scene) => (
+          <button
+            type="button"
+            className={styles.reSceneTile}
+            key={scene.id}
+            title={scene.label}
+            aria-label={`Choose ${scene.label} scene`}
+            aria-describedby={scene.id === suggestion.id ? 'cover-suggestion' : undefined}
+            aria-pressed={scenePressed(scene.id)}
+            onClick={() => choose({ type: 'scene', scene: scene.id })}
           >
-            {(props) => (
-              <input
-                {...props}
-                className={styles.input}
-                type="number"
-                min={1}
-                max={9999}
-                step={1}
-                inputMode="numeric"
-                placeholder={`Automatic (${String(number).padStart(2, '0')})`}
-                value={draft.noteNumber}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setDraft((current) => {
-                    const next = { ...current, noteNumber: value };
-                    if (!followsSuggestion) return next;
-                    const scene = draftSuggestedScene(next, number).id;
-                    return { ...next, cover: { type: 'scene', scene } };
-                  });
-                }}
-              />
+            {/* A bare bitmap at 1x (not SceneArt), so the card preview stays the aside's only
+                .research-art; each tile shows the centre of the scene, as on the board. */}
+            <img src={sceneImage(scene.id)} width={SCENE_WIDTH} height={SCENE_HEIGHT} alt="" />
+            {scene.id === suggestion.id && (
+              <span className={styles.reSuggestedDot} aria-hidden="true" />
             )}
-          </Field>
-          {image ? (
-            <fieldset className={styles.ditherControls}>
-              <legend className={styles.label}>One-bit dither</legend>
-              <label className={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={dither.enabled}
-                  onChange={(e) => setDither({ enabled: e.target.checked })}
-                />
-                <span>
-                  Show this image in ink and paper
-                  <small>
-                    Renders the image as one-bit dots, like the scenes. Visitors without JavaScript
-                    see the plain image.
-                  </small>
-                </span>
-              </label>
-              {(['brightness', 'contrast'] as const).map((level) => (
-                <Field
-                  key={level}
-                  field={`cover.dither.${level}`}
-                  label={level === 'brightness' ? 'Brightness' : 'Contrast'}
-                  issues={issues}
-                >
-                  {(props) => (
-                    <div className={styles.ditherLevel}>
-                      <input
-                        {...props}
-                        type="range"
-                        min={DITHER_RANGE.min}
-                        max={DITHER_RANGE.max}
-                        step={DITHER_RANGE.step}
-                        disabled={!dither.enabled}
-                        value={dither[level]}
-                        aria-valuetext={`${dither[level] > 0 ? '+' : ''}${dither[level]}`}
-                        onChange={(e) => setDither({ [level]: Number(e.target.value) })}
-                      />
-                      <output aria-hidden="true">
-                        {dither[level] > 0 ? '+' : ''}
-                        {dither[level]}
-                      </output>
-                    </div>
-                  )}
-                </Field>
-              ))}
-              <button
-                type="button"
-                className={styles.sheetAction}
-                disabled={!dither.enabled || (!dither.brightness && !dither.contrast)}
-                onClick={() => setDither({ brightness: 0, contrast: 0 })}
-              >
-                Reset levels
-              </button>
-            </fieldset>
-          ) : (
-            <p className={styles.hint}>
-              Scenes use the site’s ink and paper colours. Upload an image or choose an Unsplash
-              photo to set a one-bit dither.
-            </p>
-          )}
-        </div>
-      </div>
-      <div className={styles.artworkTabs} role="group" aria-label="Artwork sources">
-        {(Object.keys(pickerLabels) as Picker[]).map((p) => (
-          <button type="button" key={p} aria-pressed={picker === p} onClick={() => setPicker(p)}>
-            {pickerLabels[p]}
           </button>
         ))}
       </div>
-      {picker === 'scene' && (
-        <div className={styles.artworkGrid} role="group" aria-label="Scene choices">
-          {sceneArtwork.map((scene) => (
-            <button
-              type="button"
-              className={styles.artworkChoice}
-              key={scene.id}
-              aria-label={`Choose ${scene.label} scene`}
-              aria-pressed={selected?.type === 'scene' && selected.scene === scene.id}
-              onClick={() => choose({ type: 'scene', scene: scene.id })}
-            >
-              <SceneArt scene={scene.id} />
-              <span>{scene.label}</span>
-              {scene.id === suggestion.id && (
-                <small>
-                  {draft.category.trim()
-                    ? `Suggested for ${draft.category.trim()}`
-                    : 'Suggested for this note number'}
-                </small>
-              )}
-            </button>
-          ))}
-        </div>
+      <p className={styles.hint} id="cover-suggestion">
+        <span className={styles.reDotKey} aria-hidden="true" />
+        {draft.category.trim()
+          ? `Suggested for ${draft.category.trim()}: ${suggestion.label}`
+          : `Suggested for this note number: ${suggestion.label}`}
+      </p>
+      <div className={styles.actions}>
+        {/* A label styled as the button opens the visually hidden file picker. */}
+        <label className={`${styles.secondary} ${styles.reFileButton}`}>
+          Upload an image
+          <input
+            className={styles.srOnly}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-describedby="cover-upload-hint"
+            onChange={(e) => {
+              importFile(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className={styles.secondary}
+          aria-expanded={unsplashOpen}
+          aria-controls="cover-unsplash"
+          onClick={() => setUnsplashOpen(!unsplashOpen)}
+        >
+          Search Unsplash
+        </button>
+        <button
+          type="button"
+          className={styles.reTextAction}
+          aria-pressed={!selected}
+          onClick={() => choose(undefined)}
+        >
+          {selected ? 'Use no cover' : 'No cover'}
+        </button>
+      </div>
+      <p className={styles.hint} id="cover-upload-hint">
+        JPEG, PNG or WebP · up to 10 MB. Choose a crop before applying.
+      </p>
+      {imageError && (
+        <p className={styles.reAlert} role="alert">
+          {imageError}
+        </p>
       )}
-      {picker === 'image' && (
-        <div className={styles.imageImport}>
-          <label className={styles.group}>
-            <span className={styles.label}>Choose an image</span>
+      <div id="cover-unsplash" className={styles.reSubPanel} hidden={!unsplashOpen}>
+        <div className={styles.unsplashSearch} role="search">
+          <label className={styles.field}>
+            <span className={styles.label}>Search Unsplash photos</span>
             <input
               className={styles.input}
-              aria-label="Import cover image"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                importFile(e.target.files?.[0]);
-                e.target.value = '';
+              type="search"
+              value={photoQuery}
+              maxLength={100}
+              required
+              placeholder="Try architecture, markets or nature"
+              onChange={(event) => setPhotoQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void searchPhotos();
+                }
               }}
             />
           </label>
-          <p className={styles.hint}>
-            JPEG, PNG or WebP · up to 10 MB. Choose a crop before applying.
+          <button
+            className={styles.secondary}
+            type="button"
+            disabled={photoBusy || !photoQuery.trim()}
+            onClick={() => void searchPhotos()}
+          >
+            {photoBusy ? 'Searching…' : 'Search'}
+          </button>
+        </div>
+        <p className={styles.hint}>
+          Results are served directly from Unsplash. Selecting a photo records the required download
+          event and keeps photographer credit on the public note.
+        </p>
+        {photoError && (
+          <p className={styles.reAlert} role="alert">
+            {photoError}
           </p>
-          {image?.imageId && (
-            <button type="button" className={styles.addButton} onClick={() => void recrop()}>
+        )}
+        <div className={styles.unsplashGrid} aria-live="polite">
+          {photos.map((photo) => (
+            <button
+              key={photo.id}
+              type="button"
+              className={styles.unsplashChoice}
+              disabled={photoBusy}
+              onClick={() => void choosePhoto(photo)}
+            >
+              <img src={photo.thumbnailUrl} alt="" />
+              <span>{photo.description}</span>
+              <small>Photo by {photo.photographer}</small>
+            </button>
+          ))}
+        </div>
+        {photos.length === 0 && !photoBusy && !photoError && (
+          <p className={styles.hint}>Search to browse landscape photos.</p>
+        )}
+        <p className={styles.hint}>
+          Photos by their respective photographers on{' '}
+          <a href="https://unsplash.com/" target="_blank" rel="noreferrer">
+            Unsplash
+          </a>
+          .
+        </p>
+      </div>
+      {image && (
+        <div className={styles.reSubPanel} role="group" aria-labelledby="cover-image-heading">
+          <p className={styles.label} id="cover-image-heading">
+            Image cover
+          </p>
+          <p className={styles.hint}>
+            {image.unsplash ? (
+              <>
+                Unsplash photo by{' '}
+                <a href={image.unsplash.photographerUrl} target="_blank" rel="noreferrer">
+                  {image.unsplash.photographer}
+                </a>
+              </>
+            ) : (
+              'Uploaded image'
+            )}
+          </p>
+          {image.imageId && (
+            <button type="button" className={styles.reTextAction} onClick={() => void recrop()}>
               Adjust image crop
             </button>
           )}
-          {imageError && (
-            <p className={styles.error} role="alert">
-              {imageError}
-            </p>
-          )}
-        </div>
-      )}
-      {picker === 'unsplash' && (
-        <div className={styles.imageImport}>
-          <div className={styles.unsplashSearch} role="search">
-            <label className={styles.group}>
-              <span className={styles.label}>Search Unsplash photos</span>
+          <fieldset className={styles.ditherControls}>
+            <legend className={styles.label}>One-bit dither</legend>
+            <label className={styles.check}>
               <input
-                className={styles.input}
-                type="search"
-                value={photoQuery}
-                maxLength={100}
-                required
-                placeholder="Try architecture, markets or nature"
-                onChange={(event) => setPhotoQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    void searchPhotos();
-                  }
-                }}
+                type="checkbox"
+                checked={dither.enabled}
+                onChange={(e) => setDither({ enabled: e.target.checked })}
               />
+              <span>
+                Show this image in ink and paper
+                <small>
+                  Renders the image as one-bit dots, like the scenes. Visitors without JavaScript
+                  see the plain image.
+                </small>
+              </span>
             </label>
-            <button
-              className={styles.addButton}
-              type="button"
-              disabled={photoBusy || !photoQuery.trim()}
-              onClick={() => void searchPhotos()}
-            >
-              {photoBusy ? 'Searching…' : 'Search'}
-            </button>
-          </div>
-          <p className={styles.hint}>
-            Results are served directly from Unsplash. Selecting a photo records the required
-            download event and keeps photographer credit on the public note.
-          </p>
-          {photoError && (
-            <p className={styles.error} role="alert">
-              {photoError}
-            </p>
-          )}
-          <div className={styles.unsplashGrid} aria-live="polite">
-            {photos.map((photo) => (
-              <button
-                key={photo.id}
-                type="button"
-                className={styles.unsplashChoice}
-                disabled={photoBusy}
-                onClick={() => void choosePhoto(photo)}
+            {(['brightness', 'contrast'] as const).map((level) => (
+              <Field
+                key={level}
+                field={`cover.dither.${level}`}
+                label={level === 'brightness' ? 'Brightness' : 'Contrast'}
+                issues={issues}
               >
-                <img src={photo.thumbnailUrl} alt="" />
-                <span>{photo.description}</span>
-                <small>Photo by {photo.photographer}</small>
-              </button>
+                {(props) => (
+                  <div className={styles.ditherLevel}>
+                    <input
+                      {...props}
+                      type="range"
+                      min={DITHER_RANGE.min}
+                      max={DITHER_RANGE.max}
+                      step={DITHER_RANGE.step}
+                      disabled={!dither.enabled}
+                      value={dither[level]}
+                      aria-valuetext={`${dither[level] > 0 ? '+' : ''}${dither[level]}`}
+                      onChange={(e) => setDither({ [level]: Number(e.target.value) })}
+                    />
+                    <output aria-hidden="true">
+                      {dither[level] > 0 ? '+' : ''}
+                      {dither[level]}
+                    </output>
+                  </div>
+                )}
+              </Field>
             ))}
-          </div>
-          {photos.length === 0 && !photoBusy && !photoError && (
-            <p className={styles.hint}>Search to browse landscape photos.</p>
-          )}
-          <p className={styles.hint}>
-            Photos by their respective photographers on{' '}
-            <a href="https://unsplash.com/" target="_blank" rel="noreferrer">
-              Unsplash
-            </a>
-            .
-          </p>
+            <button
+              type="button"
+              className={styles.reTextAction}
+              disabled={!dither.enabled || (!dither.brightness && !dither.contrast)}
+              onClick={() => setDither({ brightness: 0, contrast: 0 })}
+            >
+              Reset levels
+            </button>
+          </fieldset>
         </div>
       )}
+      <p className={styles.hint}>
+        Images can use the one-bit dither in ink and paper. The card preview shows the result before
+        you save.
+      </p>
       <p className={styles.hint} aria-live="polite">
         Selected: {describeCover(selected)} Save the note to keep it.
       </p>

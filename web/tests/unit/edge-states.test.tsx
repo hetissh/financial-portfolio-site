@@ -32,7 +32,7 @@ describe('a brand-new site', () => {
   it('shows a single Email me row in the contact band', () => {
     const markup = renderToStaticMarkup(<ContactCredentials profile={brandNew} />);
     expect(markup.match(/<li>/g)).toHaveLength(1);
-    expect(markup).toContain('<span>Email me</span>');
+    expect(markup).toContain('<span>Email me <small>');
     expect(markup).toContain('href="mailto:hello@example.com?subject=');
   });
 
@@ -48,10 +48,11 @@ describe('a brand-new site', () => {
 });
 
 describe('the preview strip', () => {
-  it('appears only on preview builds, above the header', () => {
+  it('appears only on preview builds, first inside the header landmark', () => {
     const preview = renderToStaticMarkup(<SiteHeader profile={brandNew} preview />);
+    // Inside <header> it belongs to the banner landmark (axe 'region'), above the capsule.
     expect(preview).toMatch(
-      /^<div class="preview-note">Portfolio preview with example research<\/div><header/,
+      /^<header class="site-header"><div class="preview-note">Portfolio preview with example research<\/div><div class="capsule-dock">/,
     );
     const live = renderToStaticMarkup(<SiteHeader profile={brandNew} preview={false} />);
     expect(live).not.toContain('preview-note');

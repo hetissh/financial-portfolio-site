@@ -175,6 +175,7 @@ export function RichTextEditor({
   const [alt, setAlt] = useState('');
   const [caption, setCaption] = useState('');
   const [linkOpen, setLinkOpen] = useState(false);
+  const [imagesOpen, setImagesOpen] = useState(false);
   const [link, setLink] = useState('');
   const linkDialog = useRef<HTMLDialogElement>(null);
   // Ignore the editor's own emitted document when its parent supplies it back as a prop.
@@ -288,7 +289,9 @@ export function RichTextEditor({
     };
   }, [editor, value, resetKey]);
   useEffect(() => {
-    editor?.setEditable(!disabled);
+    // Locking is not an edit: without `false`, TipTap emits an update with its normalised
+    // document each time the form unlocks, which marked freshly loaded notes as unsaved.
+    editor?.setEditable(!disabled, false);
   }, [editor, disabled]);
   useEffect(() => {
     if (linkOpen) linkDialog.current?.showModal();
@@ -428,6 +431,10 @@ export function RichTextEditor({
       onBusy(false);
     }
   }
+  // The image controls stay folded under the Image button until needed, but open by themselves
+  // while an image is selected or being imported, so those controls are never hidden mid-task.
+  const imagePanelOpen = imagesOpen || Boolean(selectedImage) || Boolean(cropFile);
+  const imagePanelId = `${id}-images`;
   return (
     <div className={styles.richEditor}>
       <div
@@ -441,8 +448,10 @@ export function RichTextEditor({
           if ((event.target as HTMLElement).closest('button')) event.preventDefault();
         }}
       >
+        {/* The board's compact labels come first; each name still says what the button does. */}
         <button
           type="button"
+          aria-label="Bold"
           aria-pressed={editor.isActive('bold')}
           onClick={() =>
             run(() => {
@@ -450,10 +459,11 @@ export function RichTextEditor({
             })
           }
         >
-          <strong>Bold</strong>
+          <strong>B</strong>
         </button>
         <button
           type="button"
+          aria-label="Italic"
           aria-pressed={editor.isActive('italic')}
           onClick={() =>
             run(() => {
@@ -461,8 +471,55 @@ export function RichTextEditor({
             })
           }
         >
-          <em>Italic</em>
+          <em>I</em>
         </button>
+        <button
+          type="button"
+          aria-pressed={editor.isActive('link')}
+          onClick={() => {
+            setError(undefined);
+            setLink(editor.getAttributes('link').href ?? '');
+            setLinkOpen(true);
+          }}
+        >
+          Link
+        </button>
+        <button
+          type="button"
+          aria-label="Bullet list"
+          aria-pressed={editor.isActive('bulletList')}
+          onClick={() => {
+            editor.chain().focus().toggleBulletList().run();
+          }}
+        >
+          • List
+        </button>
+        <button
+          type="button"
+          aria-label="Numbered list 1, 2, 3"
+          aria-pressed={editor.isActive('orderedList', { type: '1' })}
+          onClick={() => list('1')}
+        >
+          1. List
+        </button>
+        <button
+          type="button"
+          aria-label="Lettered list a, b, c"
+          aria-pressed={editor.isActive('orderedList', { type: 'a' })}
+          onClick={() => list('a')}
+        >
+          a. List
+        </button>
+        <button
+          type="button"
+          aria-expanded={imagePanelOpen}
+          aria-controls={imagePanelId}
+          onClick={() => setImagesOpen(!imagePanelOpen)}
+        >
+          Image
+        </button>
+        <span className={styles.reToolbarDivider} aria-hidden="true" />
+        {/* Kept beyond the board: notes already use subheadings, capital lists and nesting. */}
         <button
           type="button"
           aria-pressed={editor.isActive('paragraph')}
@@ -492,33 +549,11 @@ export function RichTextEditor({
         </button>
         <button
           type="button"
-          aria-pressed={editor.isActive('bulletList')}
-          onClick={() => {
-            editor.chain().focus().toggleBulletList().run();
-          }}
-        >
-          Bullets
-        </button>
-        <button
-          type="button"
-          aria-pressed={editor.isActive('orderedList', { type: '1' })}
-          onClick={() => list('1')}
-        >
-          1, 2, 3
-        </button>
-        <button
-          type="button"
-          aria-pressed={editor.isActive('orderedList', { type: 'a' })}
-          onClick={() => list('a')}
-        >
-          a, b, c
-        </button>
-        <button
-          type="button"
+          aria-label="Lettered list A, B, C"
           aria-pressed={editor.isActive('orderedList', { type: 'A' })}
           onClick={() => list('A')}
         >
-          A, B, C
+          A. List
         </button>
         <button
           type="button"
@@ -542,17 +577,6 @@ export function RichTextEditor({
         </button>
         <button
           type="button"
-          aria-pressed={editor.isActive('link')}
-          onClick={() => {
-            setError(undefined);
-            setLink(editor.getAttributes('link').href ?? '');
-            setLinkOpen(true);
-          }}
-        >
-          Link
-        </button>
-        <button
-          type="button"
           disabled={!editor.can().undo()}
           onClick={() => {
             editor.chain().focus().undo().run();
@@ -570,16 +594,11 @@ export function RichTextEditor({
           Redo
         </button>
       </div>
-      <p className={`${styles.hint} ${styles.writingHint}`}>
-        In a list, Shift+Enter creates a nested point. Tab nests an existing point; Shift+Tab moves
-        it out. Up to five levels.
-      </p>
-      <EditorContent editor={editor} className={styles.richContent} />
-      <div className={styles.articleImageControls}>
+      <div className={styles.articleImageControls} id={imagePanelId} hidden={!imagePanelOpen}>
         {selectedImage && (
           <div className={styles.imageSettings}>
             <p className={styles.label}>Selected image</p>
-            <label className={styles.group}>
+            <label className={styles.field}>
               <span className={styles.label}>Selected image alternative text</span>
               <input
                 className={styles.input}
@@ -587,7 +606,7 @@ export function RichTextEditor({
                 onChange={(e) => updateImage({ alt: e.target.value })}
               />
             </label>
-            <label className={styles.group}>
+            <label className={styles.field}>
               <span className={styles.label}>Selected image caption</span>
               <input
                 className={styles.input}
@@ -595,7 +614,7 @@ export function RichTextEditor({
                 onChange={(e) => updateImage({ caption: e.target.value })}
               />
             </label>
-            <label className={styles.group}>
+            <label className={styles.field}>
               <span className={styles.label}>Image width</span>
               <select
                 className={styles.input}
@@ -612,14 +631,14 @@ export function RichTextEditor({
             <div className={styles.actions}>
               <button
                 type="button"
-                className={styles.secondary}
+                className={styles.reSmallButton}
                 onClick={() => void cropSelected()}
               >
                 Crop selected image
               </button>
               <button
                 type="button"
-                className={styles.secondary}
+                className={styles.reSmallButton}
                 onClick={() => editor.chain().focus().deleteSelection().run()}
               >
                 Remove selected image
@@ -631,7 +650,7 @@ export function RichTextEditor({
           {selectedImage ? 'Replace selected image' : 'Insert an image'}
         </p>
         <div className={styles.row2}>
-          <label className={styles.group}>
+          <label className={styles.field}>
             <span className={styles.label}>Image alternative text</span>
             <input
               className={styles.input}
@@ -641,7 +660,7 @@ export function RichTextEditor({
               onChange={(e) => setAlt(e.target.value)}
             />
           </label>
-          <label className={styles.group}>
+          <label className={styles.field}>
             <span className={styles.label}>Image caption (optional)</span>
             <input
               className={styles.input}
@@ -659,10 +678,9 @@ export function RichTextEditor({
           />
           <span>Crop before inserting</span>
         </label>
-        <label className={styles.group}>
+        <label className={styles.field}>
           <span className={styles.label}>Import article image</span>
           <input
-            className={styles.input}
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={(e) => {
@@ -676,6 +694,11 @@ export function RichTextEditor({
           centered. Click an inserted image to edit its caption, size or crop.
         </p>
       </div>
+      <p className={`${styles.hint} ${styles.writingHint}`}>
+        In a list, Shift+Enter creates a nested point. Tab nests an existing point; Shift+Tab moves
+        it out. Up to five levels.
+      </p>
+      <EditorContent editor={editor} className={styles.richContent} />
       {error && !pasteFile && (
         <p className={styles.error} role="alert">
           {error}
@@ -715,7 +738,7 @@ export function RichTextEditor({
             Add a description for readers who cannot see the image. It will be centered at your
             cursor.
           </p>
-          <label className={styles.group}>
+          <label className={styles.field}>
             <span className={styles.label}>Pasted image alternative text</span>
             <input
               autoFocus
@@ -727,7 +750,7 @@ export function RichTextEditor({
               onChange={(e) => setAlt(e.target.value)}
             />
           </label>
-          <label className={styles.group}>
+          <label className={styles.field}>
             <span className={styles.label}>Pasted image caption (optional)</span>
             <input
               className={styles.input}
@@ -780,7 +803,7 @@ export function RichTextEditor({
           }}
           onCancel={() => setLinkOpen(false)}
         >
-          <label className={styles.group}>
+          <label className={styles.field}>
             <span className={styles.label}>Link address</span>
             <input
               className={styles.input}

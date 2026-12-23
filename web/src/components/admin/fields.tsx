@@ -1,7 +1,7 @@
 // Shares form controls, request helpers, and hydration readiness for admin editors.
 'use client';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AlertCircle, Check, LoaderCircle } from 'lucide-react';
+import { AlertCircle, Check } from 'lucide-react';
 import { z } from 'zod';
 import { describeField, fieldId, issueField, type ContentIssue } from '@/lib/admin/form';
 import styles from './admin.module.css';
@@ -22,7 +22,8 @@ export function Field({
   children,
 }: {
   field: string;
-  label: string;
+  /** Visible label; may include visually hidden text that keeps repeated names unique. */
+  label: React.ReactNode;
   optional?: boolean;
   hint?: React.ReactNode;
   issues: Issues;
@@ -110,9 +111,10 @@ export function SaveStatus({ state, dirty }: { state: SaveState; dirty: boolean 
     state.tone === 'saving' || state.tone === 'error' || !dirty
       ? state
       : { tone: 'idle', text: 'Unsaved changes' };
-  const Icon = { saving: LoaderCircle, ok: Check, error: AlertCircle, idle: null }[shown.tone];
+  const Icon = { saving: null, ok: Check, error: AlertCircle, idle: null }[shown.tone];
   return (
     <p className={styles.status} data-tone={shown.tone} role="status">
+      {shown.tone === 'saving' && <span className="hourglass" aria-hidden="true" />}
       {Icon && <Icon size={15} aria-hidden="true" />}
       {shown.text}
     </p>

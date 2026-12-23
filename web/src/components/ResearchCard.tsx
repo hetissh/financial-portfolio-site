@@ -1,7 +1,8 @@
 // Renders a research note card with its saved cover and notebook number.
-import { noteNumber } from '@/lib/research-order';
+import { entryLabel, noteNumber } from '@/lib/research-order';
 import Link from 'next/link';
 import type { Research } from '@/lib/content-schema';
+import { ArrowIcon } from './ArrowIcon';
 import { ResearchArt } from './ResearchArt';
 export function ResearchCard({
   item,
@@ -17,7 +18,7 @@ export function ResearchCard({
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <article className="research-card">
-      <Link className="card-link" href={`/research/${item.slug}/`}>
+      <Link className="card-link" data-tilt href={`/research/${item.slug}/`}>
         <ResearchArt
           cover={item.cover}
           number={noteNumber(item, number)}
@@ -25,13 +26,16 @@ export function ResearchCard({
         />
         <div className="card-meta">
           <span>{item.category}</span>
-          <span>{noteNumber(item, number)}</span>
+          <span>{entryLabel(noteNumber(item, number))}</span>
         </div>
         <Heading>{item.title}</Heading>
         <p>{item.summary}</p>
         <div className="card-foot">
           <span>{item.status === 'sample' ? 'Example note' : 'Research note'}</span>
-          <span>Read the note</span>
+          <span>
+            Read the note
+            <ArrowIcon />
+          </span>
         </div>
       </Link>
       {item.cover?.type === 'image' && item.cover.unsplash && (

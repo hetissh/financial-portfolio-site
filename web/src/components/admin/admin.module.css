@@ -1,119 +1,734 @@
-/* The content desk pairs warm ivory and brass with the portfolio navy and green. */
-:global(body):has(.shell) {
-  --admin-surface: #f8f4eb;
-  --admin-tint: #ebe3d1;
-  --admin-control: #685833;
-  --admin-on-accent: #f3eee3;
-  --admin-success: #0c6b50;
-  --admin-success-tint: #ddf4e9;
-  --admin-error: #a93c32;
-  --admin-error-tint: #fff0ed;
-  --admin-error-line: #dfb7ae;
-  --paper: var(--portfolio-paper);
-  --ink: var(--portfolio-ink);
-  --muted: var(--portfolio-muted);
-  --green: var(--portfolio-green);
-  --green-light: var(--admin-tint);
-  --line: var(--portfolio-line);
-  --button-on-accent: var(--admin-on-accent);
-  --button-hover: #2828a2;
-  --selection: #eadcb5;
-  color: var(--ink);
-}
+/*
+ * Admin styles: the shell (header, framed sections, page titles, sign-in pages) and the shared
+ * controls every admin page builds on, from the admin boards in the design export.
+ *
+ * Design rules
+ * - Same product as the public site: only --wp-* tokens (theme.css), a navy stage for the header
+ *   and page title (.adminStage, joined by the public .seam), paper ground, white cards
+ *   with the --wp-card-line hairline and card shadow, Instrument Serif headings, Public Sans
+ *   text, ink primary and white secondary buttons, blue text links, tint for selected states.
+ *   No other palette (the old brass, cream, green and navy are gone) and no decoration beyond
+ *   one-bit art used sparingly.
+ * - Buttons, text links and the 3 px blue focus ring are the public ones, shared through
+ *   [data-admin-surface] in working-papers.css (.button-primary, .button-secondary,
+ *   .text-link); do not restyle them here.
+ * - Text fields, textareas and selects use --wp-control-strong borders: the board's #c9d0df
+ *   (--wp-control) is under 3:1 against white (WCAG 1.4.11). Buttons and cards keep --wp-control
+ *   and --wp-card-line, since their labels and fills identify them.
+ * - Status colours: --wp-success / --wp-error with their tints. Gain and loss stay for figures.
+ * - Touch targets are at least 44 px on phones (≤ 640 px); desktop controls may be 40 px.
+ * - Every page fits 320 px without horizontal scroll: grids collapse, long words wrap.
+ *
+ * Reusable pieces (components in this folder, classes below)
+ * - Shell: AdminHeader, AdminNav, AdminMain, AdminSection, AdminPageHead (.Title/.Intro/
+ *   .Actions), AdminEditorBar (.Back/.Heading/.Title/.Meta/.Actions), StatusPill, SignInShell.
+ * - Cards and headings: .panel or .fieldset (white card), .legend (card title, 32 px serif),
+ *   .sectionHeading (band title, 48 px serif), .sectionIntro, .intro (card sub-line).
+ * - Fields: .field, .label, .optional, .hint, .input (input, textarea, select), .error,
+ *   .summary (error summary), .row2 (two columns), .check (checkbox row), .choices + .choice
+ *   (radio cards), .dropZone (dashed file area), any input[type=file] in the shell.
+ * - Actions: .secondary (white button), .secondary.delete, .iconButton (square 40/44 px),
+ *   .addButton, .textLink, .dangerLink, .actions (button row).
+ * - Status and messages: .badge + .badge-draft/-sample/-published (StatusPill), .status (saved
+ *   line, data-tone ok/error), .notice (callout, data-tone ok/error).
+ * - Structure: .rowList (bordered list of rows), .table, .disclosure (details row with an
+ *   action), .cropDialog (any modal dialog), .empty (empty state).
+ */
+
+/* The shell fills the window (globals.css) and stacks the header above the page's <main>. */
 .shell {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  color: var(--wp-ink);
+  font-family: var(--wp-sans);
 }
 
-/* Preview wrappers supply contrast around the matching public components. */
-.publicPreview,
-.previewCard {
-  --paper: var(--portfolio-paper);
-  --ink: var(--portfolio-ink);
-  --muted: var(--portfolio-muted);
-  --green: var(--portfolio-green);
-  --green-light: var(--portfolio-green-light);
-  --line: var(--portfolio-line);
-  --button-on-accent: var(--paper);
-  --button-hover: #2828a2;
-  --selection: #fff0a3;
-  color: var(--ink);
-}
+/* The saved-article preview wraps the public article, which brings its own Working Papers styles. */
 .publicPreview {
   background: var(--wp-paper);
+  color: var(--wp-ink);
 }
-:global(body):has(.shell) :global(.preview-note) {
-  background: var(--admin-tint);
-  color: var(--muted);
+.previewCard {
+  color: var(--wp-ink);
 }
 
-/* The admin bar owns its active route and focus treatment across editor pages. */
-.bar {
+/* ---------- Header ---------- */
+
+/* Not sticky, as drawn: the editor pages are long and a fixed bar would cover their fields. */
+.adminHeader {
+  background: var(--wp-ink);
+}
+.adminHeader :is(a, button, summary):focus-visible {
+  outline-color: var(--wp-on-blue);
+}
+.headerInner {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 12px 24px;
+  padding: 12px 32px;
+}
+.adminHeader .brand {
+  gap: 10px;
+  color: var(--wp-on-blue);
+}
+.adminHeader :global(.brand-role) {
+  color: var(--wp-on-ink-muted);
+  font: 11px/1.4 var(--wp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.adminNav {
+  display: flex;
   flex-wrap: wrap;
   gap: 4px 24px;
-  padding: 6px 22px;
-  margin-top: 14px;
-  border-radius: 5px;
-  background: #00007f;
-  color: #f8f9ff;
-  box-shadow: 0 12px 35px #00007f20;
+  font-size: 15px;
 }
-.barLabel {
+.adminNav a {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font: 10px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #f8f9ff;
+  min-height: 44px;
+  padding-block: 12px;
+  color: var(--wp-ink);
 }
-.barNav {
+.adminNav a:hover {
+  color: var(--wp-link);
+}
+.adminNav a[aria-current='page'] {
+  box-shadow: inset 0 -2px 0 var(--wp-blue);
+  font-weight: 600;
+}
+.desktopNav .adminNav a {
+  color: rgb(247 248 251 / 0.78);
+  font: 12.5px var(--wp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.desktopNav .adminNav a:is(:hover, [aria-current='page']) {
+  color: var(--wp-on-blue);
+}
+.adminHeader :global(.mobile-nav) summary {
+  border-color: var(--wp-on-ink-line);
+  background: transparent;
+  color: var(--wp-on-blue);
+}
+.adminHeader :global(.mobile-nav):is([open], :hover) summary {
+  background: rgb(255 255 255 / 0.12);
+}
+.menuPanel :is(a, button):focus-visible {
+  outline-color: var(--wp-blue);
+}
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 15px;
+}
+.headerActions form {
+  display: flex;
+}
+.viewSite {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--wp-on-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.viewSite:hover {
+  color: var(--wp-on-blue-muted);
+}
+.signOut {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: var(--wp-radius-control);
+  background: transparent;
+  color: var(--wp-on-blue);
+  font: 600 14px/1 var(--wp-sans);
+}
+.signOut:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/*
+ * Phone and tablet menu. The public <MobileNavigation> supplies the toggle and its dismissal;
+ * the admin opens it below 1024 px because seven items need about 960 px in one row. The panel
+ * holds who is signed in, the same Admin navigation and the two header actions.
+ */
+.menuPanel {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  top: calc(100% - 6px);
+  display: grid;
+  width: max-content;
+  min-width: 240px;
+  max-width: calc(100vw - 32px);
+  padding: 4px 16px 6px;
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
+  box-shadow: var(--wp-shadow-window);
+  font-size: 15px;
+}
+.menuIdentity {
+  padding: 10px 0;
+  color: var(--wp-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+/* The public menu positions its <nav> as the panel; here the nav is one block inside the panel. */
+.menuPanel .adminNav {
+  position: static;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.menuPanel .adminNav a {
+  padding-block: 10px;
+  border-top: 1px solid var(--wp-line);
+}
+.menuPanel .adminNav a[aria-current='page'] {
+  padding-left: 10px;
+  box-shadow: inset 2px 0 0 var(--wp-blue);
+}
+.menuRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--wp-line);
+  background: none;
+  color: var(--wp-ink);
+  font: 600 15px/1.2 var(--wp-sans);
+  text-align: left;
+}
+a.menuRow {
+  color: var(--wp-link);
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.menuRow:hover {
+  color: var(--wp-link);
+}
+@media (max-width: 1023px) {
+  .desktopNav,
+  .headerActions {
+    display: none;
+  }
+  .adminHeader :global(.mobile-nav) {
+    display: block;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 640px) {
+  .headerInner {
+    padding: 12px 16px;
+  }
+}
+
+/* ---------- Page structure ---------- */
+
+/* One <main> per page; its bands stack and the last one runs to the bottom of the window. */
+.adminMain {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.sectionInner {
+  padding: 32px;
+}
+.adminMain > .section:last-child {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.adminMain > .section:last-child > .sectionInner {
+  flex: 1 0 auto;
+  padding-bottom: 56px;
+}
+/* Auto side margins stop a flex item stretching; below 1051 px the frame is simply full width. */
+@media (max-width: 1050px) {
+  .adminMain > .section:last-child > .sectionInner {
+    width: 100%;
+  }
+}
+
+/* Band titles inside a section (e.g. 'Research notes') and their sub-line. */
+.sectionHeading {
+  margin: 0 0 6px;
+  font: 400 48px/1 var(--wp-serif);
+  letter-spacing: 0;
+}
+.sectionIntro {
+  margin: 0;
+  color: var(--wp-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* The navy stage behind every page title, its colours and its buttons. */
+.adminStage {
+  flex: none;
+}
+.adminStage :is(.pageIntro, .editorMeta, .status) {
+  color: var(--wp-on-blue-muted);
+}
+.adminStage .status[data-tone='ok'] {
+  color: #7fd1a7;
+}
+.adminStage .status[data-tone='error'] {
+  color: #ff9e8a;
+}
+.adminStage .editorBack {
+  color: var(--wp-on-blue-muted);
+}
+.adminStage .editorBack:hover {
+  color: var(--wp-on-blue);
+}
+/* The hourglass is drawn in ink, so it is inverted where it sits on navy or blue. */
+.adminStage .status :global(.hourglass),
+.adminStage .editorBar :global(.button-primary .hourglass) {
+  filter: invert(1);
+}
+.adminStage :global(.button-primary) {
+  border-color: var(--wp-paper);
+  background: var(--wp-paper);
+  color: var(--wp-ink);
+}
+.adminStage :global(.button-primary):hover {
+  border-color: var(--wp-tint);
+  background: var(--wp-tint);
+}
+.adminStage .editorBar :global(.button-primary) {
+  border-color: var(--wp-blue);
+  background: var(--wp-blue);
+  color: var(--wp-on-blue);
+}
+.adminStage .editorBar :global(.button-primary):hover {
+  border-color: var(--wp-link);
+  background: var(--wp-link);
+}
+.adminStage :global(.button-secondary) {
+  border-color: rgb(255 255 255 / 0.35);
+  background: rgb(247 248 251 / 0.08);
+  color: var(--wp-on-blue);
+}
+.adminStage :global(.button-secondary):hover {
+  border-color: rgb(255 255 255 / 0.6);
+  background: rgb(247 248 251 / 0.18);
+}
+.adminStage .editorBar :global(:is(.button-primary, .button-secondary)):disabled,
+.adminStage .pageActions :global(:is(.button-primary, .button-secondary)):disabled {
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(247 248 251 / 0.06);
+  color: var(--wp-on-ink-muted);
+}
+.unsavedPill {
+  align-self: center;
+  padding: 6px 12px;
+  border-radius: var(--wp-radius-pill);
+  background: #fff4d6;
+  color: #7a5200;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Page title block: title and intro on the left, actions bottom-right. */
+.pageHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title actions'
+    'intro actions';
+  align-items: end;
+  column-gap: 24px;
+  padding: 28px 32px;
+}
+.pageHead[data-size='display'] {
+  padding-block: 40px;
+}
+.pageTitle {
+  grid-area: title;
+  margin: 0 0 8px;
+  font: 400 72px/0.95 var(--wp-serif);
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+}
+.pageHead[data-size='display'] .pageTitle {
+  margin-bottom: 10px;
+  font-size: 96px;
+  line-height: 0.92;
+}
+.pageIntro {
+  grid-area: intro;
+  max-width: 560px;
+  margin: 0;
+  color: var(--wp-muted);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.pageHead[data-size='display'] .pageIntro {
+  font-size: 18px;
+}
+.pageActions {
+  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 24px;
-  font-size: 12px;
+  justify-content: flex-end;
+  gap: 10px;
 }
-.barNav a {
-  min-height: 44px;
-  display: inline-flex;
+
+/* The editor's compact bar: back link, title and status, saved line; actions on the right. */
+.editorBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'back actions'
+    'heading actions'
+    'meta actions';
   align-items: center;
-  gap: 6px;
+  column-gap: 24px;
+  padding: 18px 32px;
 }
-.barNav a:hover {
-  color: #ffffff;
+.editorBack {
+  grid-area: back;
+  justify-self: start;
+  padding: 4px 0;
+  color: var(--wp-link);
+  font-size: 14px;
   text-decoration: underline;
-  text-underline-offset: 5px;
+  text-underline-offset: 3px;
 }
-.barNav a[aria-current='page'] {
-  color: #ffffff;
-  box-shadow: inset 0 -2px 0 var(--portfolio-brass-light);
+.editorBack:hover {
+  color: var(--wp-ink);
 }
-.barNav a:focus-visible {
-  outline-color: var(--portfolio-brass-light);
-}
-.barNav form {
+.editorHeading {
+  grid-area: heading;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
 }
-.barNav button {
-  color: inherit;
-  font: inherit;
+.editorTitle {
+  margin: 0;
+  font: 400 36px/1 var(--wp-serif);
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+.editorMeta {
+  grid-area: meta;
+  margin: 4px 0 0;
+  color: var(--wp-muted);
+  font-size: 13px;
+}
+@media (max-width: 860px) {
+  .pageHead,
+  .pageHead[data-size='display'],
+  .editorBar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'title' 'intro' 'actions';
+  }
+  .editorBar {
+    grid-template-areas: 'back' 'heading' 'meta' 'actions';
+  }
+  .pageActions {
+    justify-content: flex-start;
+    margin-top: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .sectionInner {
+    padding: 20px 16px;
+  }
+  .adminMain > .section:last-child > .sectionInner {
+    padding-bottom: 32px;
+  }
+  .pageHead,
+  .pageHead[data-size='display'] {
+    padding: 24px 20px;
+  }
+  .pageTitle {
+    margin-bottom: 14px;
+    font-size: 48px;
+  }
+  .pageHead[data-size='display'] .pageTitle {
+    margin-bottom: 14px;
+    font-size: 60px;
+  }
+  .pageIntro,
+  .pageHead[data-size='display'] .pageIntro {
+    font-size: 16px;
+  }
+  .pageActions {
+    margin-top: 14px;
+  }
+  /* The phone boards drop actions that the menu already offers (e.g. View site). */
+  .pageActions > [data-phone-hidden] {
+    display: none;
+  }
+  .editorBar {
+    padding: 16px 20px;
+  }
+  .editorBack {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .editorTitle {
+    font-size: 28px;
+    line-height: 1.05;
+  }
+  .sectionHeading {
+    font-size: 40px;
+  }
+}
+
+/* ---------- Sign-in pages (SignInShell with the sign-in, recovery and confirmation forms) ---------- */
+
+.authShell {
+  position: relative;
+  display: flex;
+  min-height: 100dvh;
+  background: var(--wp-ink);
+  color: var(--wp-on-blue);
+  font-family: var(--wp-sans);
+}
+.authColumn {
+  display: flex;
+  flex: 1 1 400px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  min-width: 0;
+  /* 144 px at 1440, as drawn; narrower windows keep the column off the edge. */
+  padding: 56px 64px 56px clamp(24px, 10vw, 144px);
+}
+.authShell .authBrand {
+  gap: 10px;
+  width: fit-content;
+  font-size: 22px;
+  color: var(--wp-on-blue);
+}
+.authShell :is(a, button, input):focus-visible {
+  outline-color: var(--wp-on-blue);
+}
+/* The painting fills its half and dissolves into the navy through a dithered seam. */
+.authArt {
+  position: relative;
+  flex: 0 0 50%;
+  min-height: 100dvh;
+  background: var(--wp-ink) url('/images/working-papers/sign-in-rider.png') center 35% / cover
+    no-repeat;
+  image-rendering: pixelated;
+}
+.authArt::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 128px;
+  background: url('/images/working-papers/admin-seam-vertical.png') 0 0 / 128px 32px repeat-y;
+  image-rendering: pixelated;
+  content: '';
+}
+/* The forms render their own <main> (with the legacy .wrap class); the shell sets the column. */
+.authShell .authPage {
+  width: auto;
+  max-width: 512px;
+  margin: 0;
   padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
 }
-.barNav button:hover {
-  color: #fff;
-  text-decoration: underline;
+.authShell .authCard > * {
+  margin-block: 0;
 }
-.barNav button:focus-visible {
-  outline: 2px solid var(--portfolio-brass-light);
+.authShell .authCard > * + * {
+  margin-top: 28px;
 }
-.barLabel :global(.status-dot) {
-  background: #28c78c;
+/* The board has no eyebrow above the title; the sign-in form still renders one. */
+.authShell .authCard > :global(.eyebrow) {
+  display: none;
 }
+.authShell .authCard > :global(.eyebrow) + *,
+.authShell .authCard > h1 + p {
+  margin-top: 0;
+}
+.authShell .authCard h1 {
+  margin: 0 0 10px;
+  font: 400 clamp(60px, 6.67vw, 96px) / 0.92 var(--wp-serif);
+  letter-spacing: -0.03em;
+}
+.authShell .authCard p {
+  color: var(--wp-card-line);
+  font-size: 17px;
+  line-height: 1.45;
+}
+.authShell .authCard :global(.text-link) {
+  min-height: 44px;
+  padding-block: 8px;
+  color: #a9b8ff;
+  font-weight: 400;
+}
+.authShell .authCard :global(.text-link):hover {
+  color: var(--wp-on-blue);
+}
+.authShell .authForm {
+  max-width: 420px;
+}
+.authShell .authForm :is(button[type='submit'], :global(.button-primary)) {
+  width: 100%;
+  min-height: 48px;
+  border-color: var(--wp-paper);
+  background: var(--wp-paper);
+  color: var(--wp-ink);
+  font-size: 16px;
+}
+.authShell .authForm :global(.button-primary):hover {
+  background: var(--wp-tint);
+}
+.authShell .authHint {
+  margin-top: 12px;
+  font-size: 15px;
+}
+/* Error (role=alert) and success (role=status) callouts keep their place above the form. */
+.authError,
+.authSuccess {
+  padding: 12px 14px;
+  border: 1px solid var(--wp-error-line);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-error-tint);
+  color: var(--wp-error);
+  font-size: 15px;
+  line-height: 1.45;
+}
+/* The card's muted paragraph colour would otherwise win over the callout tones. */
+.authShell .authCard .authError {
+  color: var(--wp-error);
+}
+.authSuccess {
+  border-color: color-mix(in srgb, var(--wp-success) 30%, white);
+  background: var(--wp-success-tint);
+  color: var(--wp-success);
+}
+.authShell .authCard .authSuccess {
+  color: var(--wp-success);
+}
+.authShell .authCard :is(.authError, .authSuccess) {
+  font-size: 15px;
+}
+/* A confirmation result inside the heading block sits a little below the intro. */
+.authShell .authCard [role='status'] > p {
+  margin-top: 16px;
+}
+@media (max-width: 899px) {
+  .authShell {
+    flex-direction: column;
+  }
+  /* The art moves above the form visually only; the DOM keeps the form first. */
+  .authArt {
+    order: -1;
+    flex: 0 0 360px;
+    min-height: 0;
+    background-position: 50% 38%;
+  }
+  .authArt::before {
+    inset: auto 0 0;
+    width: auto;
+    height: 128px;
+    background: url('/images/working-papers/admin-seam-horizontal.png') 0 0 / 32px 128px repeat-x;
+  }
+  .authColumn {
+    flex: 1 0 auto;
+    justify-content: flex-start;
+    padding: 40px clamp(24px, 6vw, 64px);
+  }
+}
+@media (max-width: 640px) {
+  .authArt {
+    flex-basis: 300px;
+  }
+  .authColumn {
+    gap: 22px;
+    padding: 28px 20px 40px;
+  }
+  .authShell .authCard > * + * {
+    margin-top: 22px;
+  }
+}
+
+/*
+ * Forms that share the sign-in layout: the sign-in pages and the account forms on Admin
+ * management. Labels stack over their fields; PasswordInput puts its Show button beside the
+ * field rather than inside it, so the field keeps its full width for the password.
+ */
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 420px;
+}
+/* Buttons keep their own width (as on the boards); only the sign-in pages stretch the submit. */
+.authForm > :is(button, a) {
+  align-self: flex-start;
+}
+.authForm label,
+.passwordField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.authForm input:not([type='checkbox'], [type='radio'], [type='file']) {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--wp-control-strong);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 400 15px/1.4 var(--wp-sans);
+}
+.authForm input::placeholder {
+  color: var(--wp-muted);
+}
+.authForm input:not([type='checkbox'], [type='radio'], [type='file']):hover {
+  border-color: var(--wp-blue);
+}
+.authForm input[aria-invalid='true'] {
+  border-color: var(--wp-error);
+}
+.passwordControl {
+  display: flex;
+  gap: 8px;
+}
+.passwordControl input {
+  flex: 1;
+  min-width: 0;
+}
+.passwordToggle {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--wp-control);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 600 14px/1 var(--wp-sans);
+}
+.passwordToggle:hover {
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
+}
+
 .srOnly {
   position: absolute;
   width: 1px;
@@ -123,101 +738,15 @@
   white-space: nowrap;
 }
 .code {
-  font: 12px var(--mono);
-  background: var(--admin-tint);
   padding: 1px 5px;
-  border-radius: 2px;
+  border-radius: 4px;
+  background: var(--wp-panel);
+  font: 13px var(--mono);
   overflow-wrap: anywhere;
-}
-
-.page {
-  margin-block: 28px 36px;
-  padding: 0 0 90px;
-  background: transparent;
 }
 .homeMode .profileOnly,
 .profileMode .homeOnly {
   display: none;
-}
-.authPage {
-  min-height: 65vh;
-  display: grid;
-  place-items: center;
-  padding-block: 56px 96px;
-}
-.authCard {
-  width: min(100%, 440px);
-  padding: 34px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--ink);
-}
-.authCard h1 {
-  font-size: clamp(36px, 5vw, 54px);
-  margin: 12px 0;
-}
-.authCard p {
-  line-height: 1.6;
-  margin-bottom: 18px;
-}
-.authForm {
-  display: grid;
-  gap: 16px;
-  margin: 20px 0;
-}
-.authForm label {
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-}
-.authForm input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: var(--admin-surface);
-  color: var(--ink);
-}
-.authForm input:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
-}
-.passwordField {
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-}
-.passwordControl {
-  position: relative;
-}
-.authForm .passwordControl input {
-  padding-right: 72px;
-}
-.authForm .passwordToggle {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  min-width: 56px;
-  min-height: 36px;
-  border: 0;
-  background: transparent;
-  color: var(--green);
-  font: inherit;
-  cursor: pointer;
-}
-.authForm .passwordToggle:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 1px;
-}
-.authForm button {
-  justify-self: start;
-}
-.authError {
-  color: #a93c32;
-}
-.authSuccess {
-  color: #276343;
 }
 .adminCards {
   display: grid;
@@ -228,10 +757,10 @@
   margin-top: 28px;
 }
 .accountAction {
-  border: 1px solid var(--line);
+  border: 1px solid var(--wp-line);
   padding: 10px 14px;
   background: transparent;
-  color: var(--ink);
+  color: var(--wp-ink);
   cursor: pointer;
 }
 @media (max-width: 680px) {
@@ -239,52 +768,6 @@
     grid-template-columns: 1fr;
   }
 }
-.pageHead {
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 24px 80px;
-  align-items: end;
-  padding: 36px 40px;
-  border: 1px solid #8186d7;
-  border-radius: 14px;
-  background: radial-gradient(circle at 84% 10%, #2e30a9, transparent 42%), #00007f;
-  color: #f8f9ff;
-  margin-bottom: 40px;
-}
-.pageHead :global(.eyebrow),
-.pageHead h1 em {
-  color: #ffd638;
-}
-.pageHead :global(.button-primary) {
-  background: var(--portfolio-brass-light);
-  border-color: var(--portfolio-brass-light);
-  color: var(--portfolio-ink);
-}
-.pageHead :global(.button-primary):hover {
-  background: #eadcb5;
-}
-.pageHead .code {
-  color: var(--portfolio-ink);
-}
-.pageHead h1 {
-  margin-top: 16px;
-  font-size: clamp(46px, 5vw, 68px);
-  overflow-wrap: anywhere;
-}
-.pageHead p {
-  color: #d5d8f5;
-  font-size: 14px;
-  line-height: 1.8;
-  max-width: 440px;
-  margin-bottom: 22px;
-}
-.pageHead .backLink {
-  display: flex;
-  width: fit-content;
-  margin: -16px 0 12px;
-  color: #d5d8f5;
-}
-
 .dash {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -296,13 +779,15 @@
   gap: 24px;
   min-width: 0;
 }
+/* ---------- Cards and headings ---------- */
+/* White card: the board's panels and form fieldsets share one look. */
 .panel {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--admin-surface);
-  padding: 24px 26px;
   min-width: 0;
-  box-shadow: 0 10px 30px #00007f0d;
+  padding: 24px;
+  border: 1px solid var(--wp-card-line);
+  border-radius: var(--wp-radius-card);
+  background: var(--wp-surface);
+  box-shadow: var(--wp-shadow-card);
 }
 .panelHead {
   display: flex;
@@ -313,137 +798,68 @@
   margin-bottom: 14px;
 }
 .panel h2 {
-  font-size: 32px;
+  margin: 0 0 6px;
+  font: 400 32px/1.05 var(--wp-serif);
+  letter-spacing: 0;
 }
 .panelNote {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.7;
   margin-top: 14px;
+  color: var(--wp-muted);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
-.noteList > li {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto auto;
-  gap: 6px 20px;
-  align-items: center;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
-}
-.order {
-  font: 11px var(--mono);
-  color: var(--muted);
-}
-.noteTitle {
-  font-family: var(--serif);
-  font-size: 25px;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-}
-.noteTitle:hover {
-  color: var(--green);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  text-decoration-thickness: 1px;
-}
-.noteMeta {
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.rowActions {
-  display: flex;
-  gap: 16px;
-  font-size: 12px;
-}
-.rowActions a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.rowActions a:hover {
-  color: var(--green);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
 .empty {
-  padding: 44px 12px;
+  padding: 40px 16px;
+  border: 1px dashed var(--wp-control);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-paper);
+  color: var(--wp-muted);
   text-align: center;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
 }
 .empty strong {
   display: block;
-  font: 30px var(--serif);
-  color: var(--ink);
+  font: 30px var(--wp-serif);
+  color: var(--wp-ink);
   margin-bottom: 8px;
   font-weight: 400;
 }
 
+/* ---------- Status pills (StatusPill) ---------- */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 10px var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 4px 9px;
-  border-radius: 2px;
-  border: 1px solid transparent;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: var(--wp-radius-pill);
+  font: 600 13px/1.2 var(--wp-sans);
   white-space: nowrap;
 }
+.badgeDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
 .badge-published {
-  background: var(--admin-success-tint);
-  color: var(--admin-success);
+  background: var(--wp-success-tint);
+  color: var(--wp-success);
 }
 .badge-sample {
-  background: var(--admin-tint);
-  color: #263190;
+  background: var(--wp-tint);
+  color: var(--wp-link);
+}
+.badge-sample .badgeDot {
+  background: var(--wp-blue);
 }
 .badge-draft {
-  border: 1px dashed var(--admin-control);
-  color: var(--muted);
+  background: var(--wp-panel);
+  color: var(--wp-copy);
 }
-
-/* Release blockers and notices remain visually distinct from saved-note status. */
-.readiness {
-  font-size: 13px;
-  margin-bottom: 4px;
-}
-.checklist > li {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 12px;
-  padding: 13px 0;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.checklist small {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
-  margin-top: 3px;
-}
-.checklist small a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.checklist svg {
-  margin-top: 1px;
-}
-.ok {
-  color: var(--admin-success);
-}
-.blocked {
-  color: var(--admin-error);
-}
-.info {
-  color: var(--muted);
+.badge-draft .badgeDot {
+  background: var(--wp-mark);
 }
 
 .profileCard {
@@ -458,11 +874,11 @@
   font-size: 16px;
 }
 .profileCard > div > span {
-  color: var(--muted);
+  color: var(--wp-muted);
   font-size: 12px;
 }
 .profileFacts {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--wp-line);
   font-size: 12px;
 }
 .profileFacts > div {
@@ -470,41 +886,42 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--wp-line);
 }
 .profileFacts dt {
-  color: var(--muted);
+  color: var(--wp-muted);
 }
 .profileFacts dd {
   margin: 0;
   text-align: right;
 }
 
+/* ---------- Fields ---------- */
+/* Error summary: listed first in the form, focused after a failed save, links to each field. */
 .summary {
-  border: 1px solid var(--admin-error-line);
-  border-left: 3px solid var(--admin-error);
-  background: var(--admin-error-tint);
-  padding: 18px 22px;
-  margin-bottom: 32px;
-  border-radius: 2px;
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--wp-error-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-error-tint);
+  color: var(--wp-error);
 }
 .summary:focus-visible {
-  outline: 2px solid var(--admin-error);
-  outline-offset: 3px;
+  outline: var(--wp-focus-width) solid var(--wp-blue);
+  outline-offset: var(--wp-focus-offset);
 }
 .summary h2 {
-  font: 500 14px var(--sans);
+  font: 600 15px/1.45 var(--wp-sans);
   letter-spacing: 0;
-  line-height: 1.5;
 }
 .summary ul {
-  margin-top: 8px;
   display: grid;
   gap: 4px;
-  font-size: 13px;
+  margin-top: 8px;
+  font-size: 14px;
 }
 .summary a {
-  color: var(--admin-error);
+  color: var(--wp-error);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -516,166 +933,189 @@
   gap: 48px;
   align-items: start;
 }
+/* A card that groups fields. Its legend floats so it lays out as the first flex item. */
+/* A card that groups fields. The legend floats so it sits inside the card, not on its border. */
 .fieldset {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--admin-surface);
-  padding: 25px;
-  margin: 0 0 44px;
   min-width: 0;
+  margin: 0 0 24px;
+  padding: 24px;
+  border: 1px solid var(--wp-card-line);
+  border-radius: var(--wp-radius-card);
+  background: var(--wp-surface);
+  box-shadow: var(--wp-shadow-card);
 }
 .legend {
-  font-family: var(--serif);
-  font-size: 32px;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  padding: 0 8px;
-  margin-left: -8px;
-  margin-bottom: 6px;
-  background: var(--admin-surface);
+  float: left;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 0;
+  font: 400 32px/1 var(--wp-serif);
+  letter-spacing: 0;
+}
+.legend + * {
+  clear: both;
 }
 .intro {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.7;
-  margin-bottom: 20px;
   max-width: 560px;
+  margin: -10px 0 18px;
+  color: var(--wp-muted);
+  font-size: 14px;
+  line-height: 1.45;
 }
+/* Fields stack with an 18 px rhythm in any container; the last one adds no trailing space. */
 .field {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  margin-bottom: 20px;
   min-width: 0;
+  margin: 0 0 18px;
+}
+.field:last-child {
+  margin-bottom: 0;
 }
 .label {
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--wp-ink);
+  font-size: 14px;
+  font-weight: 600;
 }
 .optional {
-  color: var(--muted);
+  color: var(--wp-muted);
   font-weight: 400;
 }
 .hint {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.55;
+  color: var(--wp-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
 }
+/* Text inputs, textareas and selects. */
 .input {
   width: 100%;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--admin-surface);
-  border: 1px solid var(--admin-control);
-  border-radius: 6px;
-  padding: 10px 13px;
   min-height: 44px;
-  line-height: 1.55;
+  padding: 10px 12px;
+  border: 1px solid var(--wp-control-strong);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 400 15px/1.5 var(--wp-sans);
 }
-.input:hover {
-  border-color: var(--green);
+.input::placeholder {
+  color: var(--wp-muted);
+}
+.input:disabled {
+  border-style: dashed;
+  background: var(--wp-paper);
+  color: var(--wp-disabled-muted);
+}
+select.input {
+  padding-right: 36px;
+  appearance: none;
+  background: var(--wp-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230f1730' stroke-width='1.6'/%3E%3C/svg%3E")
+    right 12px center / 12px 8px no-repeat;
+}
+.input:hover:not(:disabled) {
+  border-color: var(--wp-blue);
 }
 .input:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 1px;
-  border-color: var(--green);
+  outline: var(--wp-focus-width) solid var(--wp-blue);
+  outline-offset: var(--wp-focus-offset);
 }
+/* A 2 px error edge (border plus inset ring) so the state does not rely on colour alone. */
 .input[aria-invalid='true'] {
-  border-color: var(--admin-error);
-  background: var(--admin-error-tint);
+  border-color: var(--wp-error);
+  box-shadow: inset 0 0 0 1px var(--wp-error);
 }
 textarea.input {
+  min-height: 88px;
   resize: vertical;
-  min-height: 92px;
 }
 textarea.tall {
   min-height: 200px;
 }
 .error {
-  color: var(--admin-error);
-  font-size: 12px;
-  line-height: 1.5;
+  color: var(--wp-error);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
 }
-.slugInput {
-  display: flex;
-  min-width: 0;
-}
-.slugPrefix {
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-  border: 1px solid var(--admin-control);
-  border-right: 0;
-  background: var(--admin-tint);
-  font: 12px var(--mono);
-  color: var(--muted);
-  border-radius: 2px 0 0 2px;
-}
-.slugInput .input {
-  border-radius: 0 2px 2px 0;
-  min-width: 0;
-}
+
 .row2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 16px;
 }
 
-.card {
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 14px 20px 2px;
-  margin-bottom: 16px;
-  background: var(--admin-surface);
-}
-.cardHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-  color: var(--muted);
-}
+/* ---------- Buttons and links (shared .button-primary/.button-secondary come from working-papers.css) ---------- */
 .iconButtons {
   display: flex;
-  gap: 2px;
+  gap: 6px;
 }
 .iconButton {
-  width: 44px;
-  height: 44px;
   display: grid;
+  width: 40px;
+  height: 40px;
   place-items: center;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ink);
-  border-radius: 2px;
+  border: 1px solid var(--wp-control);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
 }
 .iconButton:hover:not(:disabled) {
-  border-color: var(--line);
-  background: var(--admin-surface);
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
 }
 .iconButton:disabled {
-  opacity: 0.3;
+  border-style: dashed;
+  background: var(--wp-paper);
+  color: var(--wp-disabled-muted);
   cursor: default;
 }
 .iconButton.danger:hover:not(:disabled) {
-  color: var(--admin-error);
+  border-color: var(--wp-error);
+  background: var(--wp-error-tint);
+  color: var(--wp-error);
 }
+/* 'Add a section', 'Add a link': the white secondary button, aligned to the start. */
 .addButton {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 16px;
-  border: 1px dashed var(--admin-control);
-  background: transparent;
-  border-radius: 2px;
-  font-size: 12px;
-  color: var(--green);
+  padding: 0 18px;
+  border: 1px solid var(--wp-control);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 600 14px/1 var(--wp-sans);
 }
 .addButton:hover {
-  border-style: solid;
-  background: var(--admin-surface);
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
+}
+/* Inline text actions ('Edit', 'Change email') and destructive ones ('Remove access'). */
+.textLink,
+.dangerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--wp-link);
+  font: 600 14px/1.2 var(--wp-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.textLink:hover {
+  color: var(--wp-ink);
+}
+.dangerLink {
+  color: var(--wp-error);
+}
+.dangerLink:hover {
+  color: var(--wp-ink);
 }
 .linkRow {
   display: grid;
@@ -710,55 +1150,68 @@ textarea.tall {
   margin-bottom: 14px;
 }
 .group {
-  border: 0;
-  padding: 0;
-  margin: 0 0 20px;
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .group > legend {
-  padding: 0;
   margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
 }
 .previewLabel {
-  color: var(--muted);
+  color: var(--wp-muted);
   margin-bottom: 14px;
 }
+/* Radio cards (status, logo): the selected card turns tint with a blue edge. */
 .choices {
   display: grid;
   gap: 8px;
 }
 .choice {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
+  display: flex;
+  align-items: flex-start;
   gap: 10px;
-  padding: 11px 13px;
-  border: 1px solid var(--admin-control);
-  border-radius: 2px;
-  background: var(--admin-surface);
+  padding: 12px;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
   cursor: pointer;
 }
+.choice:hover {
+  border-color: var(--wp-blue);
+}
 .choice:has(input:checked) {
-  border-color: var(--green);
-  box-shadow: inset 0 0 0 1px var(--green);
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
 }
 .choice:has(input:focus-visible) {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
+  outline: var(--wp-focus-width) solid var(--wp-blue);
+  outline-offset: var(--wp-focus-offset);
 }
 .choice input {
-  margin: 3px 0 0;
-  accent-color: var(--green);
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--wp-blue);
+}
+/* The card shows the ring, so the radio itself does not draw a second one. */
+.choice input:focus-visible {
+  outline: none;
 }
 .choice strong {
   display: block;
-  font-weight: 500;
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .choice small {
   display: block;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.5;
+  color: var(--wp-muted);
+  font-size: 13px;
+  line-height: 1.45;
 }
 /* Logo options sit side by side, each with the badge as it appears in the header. */
 .logoChoices {
@@ -784,19 +1237,19 @@ textarea.tall {
   gap: 6px;
   justify-items: center;
   padding: 8px 6px 7px;
-  border: 1px solid var(--admin-control);
+  border: 1px solid var(--wp-control-strong);
   border-radius: 2px;
-  background: var(--admin-surface);
+  background: var(--wp-surface);
   cursor: pointer;
   font-size: 11px;
   text-transform: capitalize;
 }
 .theme:has(input:checked) {
-  border-color: var(--green);
-  box-shadow: inset 0 0 0 1px var(--green);
+  border-color: var(--wp-link);
+  box-shadow: inset 0 0 0 1px var(--wp-link);
 }
 .theme:has(input:focus-visible) {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--wp-link);
   outline-offset: 2px;
 }
 .swatch {
@@ -807,9 +1260,6 @@ textarea.tall {
 .previewCard {
   pointer-events: none;
   user-select: none;
-}
-.previewCard :global(.research-card h3) {
-  font-size: 27px;
 }
 
 .saveBar {
@@ -823,79 +1273,95 @@ textarea.tall {
   gap: 10px 20px;
   margin-top: 12px;
   padding: 14px 0;
-  background: var(--paper);
-  border-top: 1px solid var(--line);
+  background: var(--wp-paper);
+  border-top: 1px solid var(--wp-line);
   box-shadow: 0 -14px 22px -20px rgb(58 43 35 / 0.25);
 }
+/* ---------- Status and messages ---------- */
+/* The saved line beside save buttons; a polite live region in the editors. */
 .status {
-  font-size: 12px;
-  color: var(--muted);
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 20px;
+  color: var(--wp-muted);
+  font-size: 13px;
 }
 .status[data-tone='error'] {
-  color: var(--admin-error);
+  color: var(--wp-error);
 }
 .status[data-tone='ok'] {
-  color: var(--admin-success);
+  color: var(--wp-success);
 }
 .actions {
   display: flex;
-  gap: 10px;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 .secondary {
-  min-height: 48px;
-  padding: 0 18px;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  border: 1px solid var(--admin-control);
-  background: transparent;
-  border-radius: 2px;
-  font-size: 12px;
-  color: var(--ink);
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--wp-control);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 600 15px/1 var(--wp-sans);
 }
 .secondary:hover {
-  border-color: var(--green);
-  color: var(--green);
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
 }
 .secondary.delete {
-  border-color: transparent;
-  color: var(--admin-error);
+  color: var(--wp-error);
 }
 .secondary.delete:hover {
-  border-color: var(--admin-error-line);
-  color: var(--admin-error);
+  border-color: var(--wp-error);
+  background: var(--wp-error-tint);
+  color: var(--wp-error);
 }
 .actions :global(.button-primary):disabled {
-  opacity: 0.6;
-  transform: none;
   cursor: progress;
 }
 
+/* Callout: info by default (tint), or data-tone='ok' / 'error'. */
 .notice {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px 20px;
-  background: var(--admin-tint);
-  border-left: 2px solid var(--green);
-  padding: 12px 18px;
-  font-size: 12px;
-  color: #263190;
   margin: 0;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--wp-blue) 25%, white);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-tint);
+  color: var(--wp-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.notice[data-tone='ok'] {
+  border-color: color-mix(in srgb, var(--wp-success) 30%, white);
+  background: var(--wp-success-tint);
+  color: var(--wp-success);
+}
+.notice[data-tone='error'] {
+  border-color: var(--wp-error-line);
+  background: var(--wp-error-tint);
+  color: var(--wp-error);
 }
 .notice a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  min-height: 32px;
   display: inline-flex;
   align-items: center;
+  min-height: 32px;
+  color: var(--wp-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* A miniature of the public home hero and research introduction. */
@@ -910,7 +1376,7 @@ textarea.tall {
   overflow: hidden;
 }
 .journeyPreview h2 {
-  font: 32px/0.96 var(--serif);
+  font: 32px/0.96 var(--wp-serif);
   overflow-wrap: anywhere;
 }
 .journeyPreview > span {
@@ -937,7 +1403,7 @@ textarea.tall {
 }
 .researchPreview {
   margin-top: 22px;
-  font: 28px/0.98 var(--serif);
+  font: 28px/0.98 var(--wp-serif);
   color: var(--wp-ink);
 }
 .researchPreviewIntro {
@@ -946,25 +1412,133 @@ textarea.tall {
   font-size: 13px;
   line-height: 1.5;
 }
+/* Checkbox row: a 20 px box beside its label and optional hint. */
 .check {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-columns: 20px minmax(0, 1fr);
   gap: 10px;
   align-items: start;
+  font-size: 15px;
   cursor: pointer;
-  font-size: 13px;
 }
 .check input {
-  margin: 0;
-  accent-color: var(--green);
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--wp-blue);
 }
 .check small {
   display: block;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.55;
+  color: var(--wp-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+/* Dashed area for an upload that has no file yet (résumé, workbook). */
+.dropZone {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed var(--wp-control-strong);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-paper);
+}
+/* Native file inputs: the picker button takes the secondary button look. */
+.shell input[type='file'] {
+  max-width: 100%;
+  color: var(--wp-muted);
+  font: 400 14px/1.4 var(--wp-sans);
+}
+.shell input[type='file']::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--wp-control);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 600 14px/1 var(--wp-sans);
+  cursor: pointer;
+}
+.shell input[type='file']::file-selector-button:hover {
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
+}
+
+/* ---------- Lists, tables and disclosure rows ---------- */
+/* Bordered list of rows (admins, certifications): one hairline box, dividers between rows. */
+.rowList {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--wp-card-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
+  list-style: none;
+}
+.rowList > * {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px 18px;
+}
+.rowList > * + * {
+  border-top: 1px solid var(--wp-line);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  padding: 10px 12px;
+  color: var(--wp-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.table td {
+  padding: 12px;
+  border-top: 1px solid var(--wp-line);
+  vertical-align: top;
+}
+/* A collapsed item with an action on the right ('Section 2 Three scenarios … Edit'). */
+.disclosure {
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
+}
+.disclosure > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 18px;
+  list-style: none;
+  cursor: pointer;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure > summary:hover {
+  background: var(--wp-paper);
+}
+.disclosure[open] > summary {
+  border-bottom: 1px solid var(--wp-line);
+}
+.disclosureAction {
+  color: var(--wp-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.disclosure > :not(summary) {
+  padding: 16px 18px;
 }
 
 @media (max-width: 1050px) {
@@ -972,32 +1546,14 @@ textarea.tall {
   .editorGrid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .pageHead {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .side {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
 }
 @media (max-width: 760px) {
-  .page {
-    padding-block: 30px 60px;
-  }
-  .pageHead {
-    padding-bottom: 28px;
-    margin-bottom: 28px;
-  }
-  .panel {
-    padding: 20px 18px;
-  }
-  .noteList > li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .order {
-    display: none;
-  }
-  .rowActions {
-    grid-column: 1 / -1;
+  .panel,
+  .fieldset {
+    padding: 20px;
   }
   .row2 {
     grid-template-columns: minmax(0, 1fr);
@@ -1009,9 +1565,7 @@ textarea.tall {
     grid-column: 1 / -1;
     margin-bottom: 0;
   }
-  .card {
-    padding-inline: 14px;
-  }
+
   .saveBar {
     padding-block: 8px 10px;
     gap: 6px 12px;
@@ -1056,260 +1610,40 @@ textarea.tall {
   opacity: 0.7;
 }
 
-.editorJumps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-  margin: -18px 0 30px;
-  font-size: 12px;
-  color: var(--green);
-}
-.editorJumps a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
-.editorJumps a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-/* Sheet uploads and hosted embed fields share the same local error surface. */
-.sheetItem {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: 14px;
-  border: 1px solid var(--line);
-  padding: 18px;
-  margin-bottom: 16px;
-  border-radius: 3px;
-}
-.sheetItem > svg {
-  margin-top: 23px;
-  color: var(--green);
-}
-.sheetItem input {
-  margin-top: 7px;
-}
-.sheetUrl {
-  display: grid;
-  gap: 7px;
-  font-size: 12px;
-  min-width: 0;
-}
-.sheetAction {
-  border: 0;
-  background: transparent;
-  color: var(--green);
-  padding: 8px 0;
-  font-size: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  text-align: left;
-}
-.sheetAction:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.upload {
-  display: flex;
-  gap: 16px;
-  align-items: start;
-  padding: 24px;
-  background: var(--green-light);
-  border: 1px dashed var(--admin-control);
-  border-radius: 3px;
-}
-.upload > div {
-  min-width: 0;
-}
-.upload input {
-  display: block;
-  width: 100%;
-  padding-block: 12px;
-  font: 12px var(--sans);
-}
-.upload input::file-selector-button {
-  border: 1px solid var(--admin-control);
-  background: var(--admin-surface);
-  color: var(--green);
-  border-radius: 3px;
-  padding: 8px 12px;
-  margin-right: 12px;
-  font: inherit;
-}
-.google {
-  padding-block: 24px;
-  display: grid;
-  gap: 15px;
-}
-.google h3,
-.sheetPreview h3 {
-  font: 28px var(--serif);
-}
-.google .addButton {
-  justify-self: start;
-}
-.sheetPreview {
-  min-width: 0;
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-}
 .uploadError {
-  background: var(--admin-error-tint);
-  color: var(--admin-error);
+  background: var(--wp-error-tint);
+  color: var(--wp-error);
   padding: 14px 16px;
   margin-bottom: 16px;
   font-size: 13px;
 }
-@media (max-width: 520px) {
-  .upload {
-    padding: 16px;
-  }
-  .sheetItem {
-    padding: 14px;
-  }
-  .sheetPreview {
-    padding: 12px;
-  }
-}
 
-/* Cover choices, import crop, and preview controls live only in the admin. */
-.artworkTabs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 20px 0;
-}
-.artworkTabs button {
-  border: 1px solid var(--admin-control);
-  background: transparent;
-  color: var(--muted);
-  padding: 11px 16px;
-  border-radius: 24px;
-  font-size: 12px;
-  cursor: pointer;
-}
-.artworkTabs button[aria-pressed='true'] {
-  background: var(--green);
-  color: var(--admin-on-accent);
-  border-color: var(--green);
-}
-.artworkGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 18px 0;
-}
-.artworkChoice {
-  min-width: 0;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.artworkChoice[aria-pressed='true'] {
-  border: 2px solid var(--green);
-  padding: 5px;
-  background: color-mix(in srgb, var(--green) 5%, transparent);
-}
-.artworkChoice > span {
-  display: block;
-  font-size: 11px;
-  padding: 8px 4px 3px;
-}
-.artworkChoice > small {
-  display: block;
-  padding: 0 4px 3px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.artworkChoice :global(.research-art) {
-  pointer-events: none;
-}
-.artworkCustomize {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  padding-top: 22px;
-  margin-top: 22px;
-  border-top: 1px solid var(--line);
-}
-.imageImport {
-  padding: 18px;
-  border: 1px dashed var(--admin-control);
-  border-radius: 6px;
-}
-.unsplashSearch {
-  display: flex;
-  align-items: end;
-  gap: 12px;
-}
-.unsplashSearch .group {
-  flex: 1;
-}
-.unsplashGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-block: 16px;
-}
-.unsplashChoice {
-  min-width: 0;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--admin-surface);
-  color: var(--ink);
-  text-align: left;
-}
-.unsplashChoice img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1.55;
-  object-fit: cover;
-  border-radius: 3px;
-}
-.unsplashChoice span,
-.unsplashChoice small {
-  display: block;
-  padding: 6px 3px 0;
-  font-size: 10px;
-}
-.unsplashChoice small {
-  color: var(--muted);
-}
-.unsplashChoice:disabled {
-  opacity: 0.65;
-}
+/* ---------- Dialogs ---------- */
+/* Every modal dialog (crop, paste image, link) uses this window. */
 .cropDialog {
   width: min(600px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
-  overflow: auto;
-  padding: 26px;
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 10px;
   margin: auto;
+  padding: 24px;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
+  box-shadow: var(--wp-shadow-window);
+  color: var(--wp-ink);
 }
 .cropDialog::backdrop {
-  background: rgb(58 43 35 / 0.65);
+  background: rgb(15 23 48 / 0.45);
 }
 .cropDialog h2 {
   margin: 0 0 10px;
-  font: 32px var(--serif);
+  font: 400 32px/1.05 var(--wp-serif);
 }
 .cropViewport {
   position: relative;
   overflow: hidden;
   aspect-ratio: 1.55;
-  background: var(--admin-tint);
+  background: var(--wp-panel);
   border-radius: 4px;
   margin: 20px 0;
   cursor: grab;
@@ -1351,190 +1685,26 @@ textarea.tall {
       transparent 66.4%
     );
 }
-.cropSlider {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 12px;
-  margin: 12px 0;
-}
-.cropSlider input {
-  width: 100%;
-  accent-color: var(--green);
-  min-height: 24px;
-}
+
 .cropDialog .actions {
   justify-content: flex-end;
   margin-top: 22px;
 }
 @media (max-width: 600px) {
-  .artworkGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .unsplashGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .artworkCustomize {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
   .cropDialog {
     padding: 18px;
   }
 }
 
-.artworkCustomize {
-  align-items: start;
-}
-.artworkPreview :global(.research-art) {
-  margin-top: 10px;
-}
 .cropDialog .actions {
   position: sticky;
   bottom: 0;
-  background: var(--paper);
+  background: var(--wp-paper);
   padding-top: 14px;
 }
 
 .identityRow {
   align-items: start;
-}
-.ditherControls {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  margin: 18px 0 0;
-  padding: 0;
-  border: 0;
-}
-.ditherLevel {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-}
-.ditherLevel input {
-  width: 100%;
-  min-width: 0;
-  min-height: 24px;
-  accent-color: var(--green);
-}
-.ditherLevel input:disabled {
-  opacity: 0.5;
-}
-.ditherLevel output {
-  min-width: 40px;
-  font-size: 12px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.ditherControls .sheetAction {
-  justify-self: start;
-}
-.artworkCustomize {
-  scroll-margin-top: 20px;
-}
-
-/* Tiptap content remains keyboard editable while image controls sit outside prose. */
-.richEditor {
-  border: 1px solid var(--admin-control);
-  border-radius: 4px;
-  overflow: hidden;
-  background: var(--admin-surface);
-  min-width: 0;
-}
-.richToolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--admin-tint);
-}
-.richToolbar button {
-  padding: 7px 10px;
-  min-height: 38px;
-  border: 1px solid var(--admin-control);
-  border-radius: 3px;
-  background: var(--admin-surface);
-  font: 12px var(--sans);
-  color: var(--green);
-  cursor: pointer;
-}
-.richToolbar button[aria-pressed='true'] {
-  color: var(--admin-on-accent);
-  background: var(--green);
-}
-.richToolbar button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.richContent :global(.tiptap) {
-  min-height: 240px;
-  padding: 20px;
-  outline-offset: -3px;
-  font: 16px/1.8 var(--sans);
-  overflow-wrap: anywhere;
-}
-.richContent :global(.tiptap p) {
-  margin: 0 0 16px;
-}
-.richContent :global(.tiptap h3) {
-  font: 28px var(--serif);
-  margin: 24px 0 12px;
-}
-.richContent :global(.tiptap h4) {
-  font-size: 18px;
-  margin: 20px 0 12px;
-}
-.richContent :global(.tiptap ul),
-.richContent :global(.tiptap ol) {
-  padding-left: 28px;
-  margin: 16px 0;
-}
-.richContent :global(.node-image) {
-  display: block;
-  width: 100%;
-}
-.richContent :global(.editor-article-image) {
-  display: block;
-  max-width: 100%;
-  margin: 16px auto;
-}
-.richContent :global(.editor-article-image img) {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.richContent :global(.editor-article-image small) {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-}
-.richContent :global(.ProseMirror-selectednode) {
-  outline: 3px solid var(--green);
-  outline-offset: 3px;
-}
-.articleImageControls {
-  border-top: 1px solid var(--line);
-  padding: 16px;
-  background: var(--admin-tint);
-}
-.imageSettings {
-  padding: 14px;
-  margin-bottom: 20px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-}
-@media (max-width: 760px) {
-  .richContent :global(.tiptap) {
-    padding: 14px;
-  }
-  .richToolbar {
-    gap: 4px;
-    padding: 8px;
-  }
 }
 
 .contactLinkRow {
@@ -1543,7 +1713,7 @@ textarea.tall {
 .certificationEditor {
   margin-bottom: 20px;
   padding: 18px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--wp-line);
   border-radius: 6px;
 }
 .certificationActions {
@@ -1559,18 +1729,18 @@ textarea.tall {
 }
 .uploadError {
   margin-top: 8px;
-  color: var(--admin-error);
+  color: var(--wp-error);
   font-size: 13px;
 }
 .textButton {
   border: 0;
   padding: 0;
   background: none;
-  color: var(--green);
+  color: var(--wp-link);
   text-decoration: underline;
 }
 .professionalPreviewTitle {
-  font: 28px var(--serif);
+  font: 28px var(--wp-serif);
   margin: 12px 0;
 }
 .professionalPreviewList {
@@ -1580,7 +1750,7 @@ textarea.tall {
 }
 .professionalPreviewList li {
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--wp-line);
   font-size: 13px;
 }
 .hint a {
@@ -1598,18 +1768,1084 @@ textarea.tall {
   }
 }
 
+/* ========== Overview (admin/page.admin.tsx, ResearchOrganizer, OrganizerRow) ==========
+   From the overview-desktop and overview-phone boards. Bands reuse AdminSection; cards reuse
+   .panel. Only overview selectors live in this block. */
+
+/* Release readiness and Content status side by side, the same height (board: 1.6fr / 1fr). */
+.overviewStatus {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.releaseCard {
+  display: flex;
+  gap: 24px;
+}
+.releaseBody {
+  flex: 1;
+  min-width: 0;
+}
+.releaseSummary {
+  margin: 0 0 12px;
+  color: var(--wp-muted);
+  font-size: 15px;
+}
+.releaseList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.releaseRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--wp-line);
+}
+.releaseText {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.releaseText > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.releaseText small {
+  display: block;
+  margin-top: 2px;
+  color: var(--wp-muted);
+  font-size: 14px;
+}
+/* Words, not icons: 'Blocking' in the error colour; Passed and Note stay calm. */
+.releaseLabel {
+  flex: 0 0 72px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.releaseLabel[data-state='blocking'] {
+  color: var(--wp-error);
+}
+.releaseLabel[data-state='passed'] {
+  color: var(--wp-success);
+}
+.releaseLabel[data-state='note'] {
+  color: var(--wp-muted);
+}
+.releaseAction,
+.releaseDetails > summary,
+.orderingHelp > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 8px 0;
+  color: var(--wp-link);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.releaseAction {
+  flex: 0 0 auto;
+}
+.releaseAction:hover,
+.releaseDetails > summary:hover,
+.orderingHelp > summary:hover {
+  color: var(--wp-ink);
+}
+.releaseDetails,
+.orderingHelp {
+  margin-top: 10px;
+}
+.releaseDetails > summary,
+.orderingHelp > summary {
+  list-style: none;
+}
+.releaseDetails > summary::-webkit-details-marker,
+.orderingHelp > summary::-webkit-details-marker {
+  display: none;
+}
+.releaseDetails[open] > summary {
+  margin-bottom: 6px;
+}
+/* The ring repeats the share of checks passed, which the summary states in words. */
+.releaseRing {
+  position: relative;
+  flex: 0 0 160px;
+  align-self: center;
+  aspect-ratio: 1;
+}
+.releaseRing svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+.releaseRing circle {
+  fill: none;
+  stroke-width: 16;
+}
+.releaseRing .ringTrack {
+  stroke: var(--wp-tint);
+}
+.releaseRing .ringValue {
+  stroke: var(--wp-blue);
+  stroke-linecap: round;
+  animation: ring-fill 900ms var(--wp-ease);
+}
+@keyframes ring-fill {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+.releaseRing span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--wp-muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.releaseRing strong {
+  color: var(--wp-ink);
+  font: 48px/1 var(--wp-serif);
+}
+.statusCard h2 {
+  margin-bottom: 14px;
+}
+.statusCard dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 0;
+}
+.statusCard dt,
+.statusCard dd {
+  padding: 12px 0;
+  border-top: 1px solid var(--wp-line);
+}
+.statusCard dt {
+  font-size: 16px;
+}
+.statusCard dd {
+  margin: 0;
+  font: 400 28px/1 var(--wp-serif);
+  text-align: right;
+}
+
+/* Research notes band: heading and intro left, New research note right. */
+.notesBand {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-block: 40px;
+}
+.notesHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 24px;
+}
+.notesHead > div {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.notesHead .sectionIntro {
+  max-width: 72ch;
+}
+.orderingHelp {
+  margin-top: 0;
+  color: var(--wp-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.orderingHelp p {
+  max-width: 72ch;
+  margin: 4px 0 0;
+}
+.organizer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.homeLimit {
+  margin: 0;
+  color: var(--wp-muted);
+  font-size: 14px;
+}
+.homeLimit[data-tone='error'] {
+  color: var(--wp-error);
+}
+
+/* The table: one white card, a hairline between 78 px rows (57 px art + 2 x 10 px + 1 px). */
+.organizerList {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--wp-card-line);
+  border-bottom: 0;
+  border-radius: var(--wp-radius-card);
+  background: var(--wp-surface);
+  box-shadow: var(--wp-shadow-card);
+}
+.organizerRow {
+  display: grid;
+  grid-template-columns: 84px 48px 92px minmax(0, 2.2fr) minmax(0, 1fr) 120px 150px auto;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--wp-line);
+}
+.organizerRow[data-dragging] {
+  position: relative;
+  z-index: 1;
+  background: var(--wp-tint);
+  box-shadow: inset 3px 0 0 var(--wp-blue);
+}
+/* Wrappers whose children are the grid cells on desktop. */
+.rowTools,
+.rowMeta {
+  display: contents;
+}
+.rowArrows {
+  display: flex;
+  gap: 4px;
+}
+/* The number doubles as the drag handle (see ResearchOrganizer). */
+.dragHandle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wp-radius-control);
+  background: transparent;
+  color: var(--wp-muted);
+  font: 14px/1 var(--wp-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.dragHandle svg {
+  color: var(--wp-mark);
+}
+.dragHandle:hover:not(:disabled) {
+  background: var(--wp-tint);
+  color: var(--wp-ink);
+}
+.dragHandle:active,
+.organizerRow[data-dragging] .dragHandle {
+  cursor: grabbing;
+}
+.dragHandle:disabled {
+  color: var(--wp-disabled-muted);
+  cursor: default;
+}
+/* 92 px wide, so the 16:10 art box is 57.5 px and shows the 1x bitmap cropped and centred. */
+.rowArt {
+  width: 92px;
+}
+.rowArt :global(.research-art) {
+  pointer-events: none;
+}
+.rowTitle {
+  min-width: 0;
+  color: var(--wp-ink);
+  font: 400 22px/1.15 var(--wp-serif);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.rowTitle:hover {
+  color: var(--wp-link);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.rowCategory {
+  min-width: 0;
+  color: var(--wp-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+/* On the desktop table the pill fills its 120 px column, as drawn. */
+.organizerRow .badge {
+  width: auto;
+}
+.homeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Drawn as a switch; it stays a checkbox, so its role and keyboard behaviour are native. */
+.homeToggle input {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--wp-control-strong);
+  appearance: none;
+  cursor: inherit;
+  transition: background var(--wp-medium) var(--wp-ease);
+}
+.homeToggle input::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--wp-surface);
+  box-shadow: 0 1px 2px rgb(15 23 48 / 0.3);
+  content: '';
+  transition: transform var(--wp-medium) cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.homeToggle input:checked {
+  background: var(--wp-blue);
+}
+.homeToggle input:checked::after {
+  transform: translateX(18px);
+}
+.homeToggle input:disabled {
+  background: var(--wp-disabled);
+}
+@media (forced-colors: active) {
+  .homeToggle input {
+    appearance: auto;
+  }
+}
+.homeToggle[data-disabled] {
+  color: var(--wp-disabled-muted);
+  cursor: default;
+}
+.rowActions {
+  display: flex;
+  gap: 16px;
+}
+.rowEdit,
+.rowPreview {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--wp-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rowPreview {
+  color: var(--wp-muted);
+}
+.rowEdit:hover,
+.rowPreview:hover {
+  color: var(--wp-ink);
+}
+/* Only phones collapse the list (see the 640 px rule). */
+.showAll {
+  display: none;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 12px 4px;
+  border: 0;
+  background: none;
+  color: var(--wp-link);
+  font: 600 16px/1.2 var(--wp-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Save order bar: out of sight while nothing is pending (its status stays mounted for screen
+   readers); visible after a save; pinned to the window bottom only while there is an order to
+   save or a problem, so on load it never covers a row. */
+.orderBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--wp-card-line);
+  border-radius: var(--wp-radius-card);
+  background: var(--wp-surface);
+}
+.orderBar:not([data-visible]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.orderBar .status {
+  font-size: 14px;
+}
+.orderBar[data-sticky] {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  box-shadow: var(--wp-shadow-window);
+}
+/* Rows moved by keyboard scroll into view clear of the pinned bar (WCAG 2.4.11). */
+:root:has(.orderBar[data-sticky]) {
+  scroll-padding-bottom: 96px;
+}
+.organizer:has(.orderBar[data-sticky]) .organizerRow {
+  scroll-margin-bottom: 96px;
+}
+
+.homepageBand {
+  padding-top: 32px;
+}
+.homepageCard {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.homepageCard p {
+  margin: 0;
+  color: var(--wp-muted);
+  font-size: 15px;
+}
+
+/* Between the table and the phone cards: two lines per row, the meta under the title. */
+@media (max-width: 1199px) {
+  .organizerRow {
+    grid-template-columns: 84px 48px 92px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'move num art title actions'
+      'move num art meta actions';
+    row-gap: 4px;
+  }
+  .rowArrows {
+    grid-area: move;
+  }
+  .dragHandle {
+    grid-area: num;
+  }
+  .rowArt {
+    grid-area: art;
+  }
+  .rowTitle {
+    grid-area: title;
+    align-self: end;
+  }
+  .rowMeta {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: meta;
+    align-items: center;
+    gap: 0 14px;
+  }
+  .rowActions {
+    grid-area: actions;
+  }
+  .organizerRow .badge {
+    width: fit-content;
+  }
+}
+@media (max-width: 900px) {
+  .overviewStatus {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  /* The board's small ring beside the heading; the summary carries the words. */
+  .releaseRing {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 64px;
+  }
+  .releaseCard {
+    position: relative;
+  }
+  .releaseCard :is(h2, .releaseSummary) {
+    padding-right: 76px;
+  }
+  .releaseRing span {
+    font-size: 0;
+  }
+  .releaseRing strong {
+    font-size: 20px;
+  }
+}
+
+/* Phone: the board's cards, plus a tools row that keeps reordering and Preview. */
+@media (max-width: 640px) {
+  .overviewStatus {
+    padding: 20px 16px;
+  }
+  .releaseCard {
+    padding: 20px;
+  }
+  .releaseCard h2 {
+    font-size: 30px;
+  }
+  .releaseSummary {
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .releaseRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .releaseLabel {
+    flex-basis: 64px;
+  }
+  .releaseAction,
+  .releaseDetails > summary,
+  .orderingHelp > summary {
+    min-height: 44px;
+  }
+  /* As on the phone board: the counts and the Homepage card stay on desktop; the menu still
+     links to Homepage. */
+  .statusCard,
+  .section:has(> .homepageBand) {
+    display: none;
+  }
+  .notesBand {
+    gap: 12px;
+    padding: 20px 16px 32px;
+  }
+  .notesBand .sectionHeading {
+    margin: 0 4px;
+    font-size: 36px;
+  }
+  .notesHead .sectionIntro,
+  .notesHead > [data-phone-hidden] {
+    display: none;
+  }
+  .organizerList {
+    display: grid;
+    gap: 12px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .organizerList:not([data-expanded]) > .organizerRow:nth-child(n + 6) {
+    display: none;
+  }
+  .organizerRow {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'art title edit'
+      'art meta edit'
+      'tools tools preview';
+    gap: 4px 12px;
+    padding: 12px;
+    border: 1px solid var(--wp-card-line);
+    border-radius: var(--wp-radius-card);
+    background: var(--wp-surface);
+    box-shadow: var(--wp-shadow-card);
+  }
+  /* The rule above the tools row spans the card; tools and Preview sit on top of it. */
+  .organizerRow::after {
+    content: '';
+    grid-row: 3;
+    grid-column: 1 / -1;
+    align-self: start;
+    margin-top: 8px;
+    border-top: 1px solid var(--wp-line);
+  }
+  .rowArt {
+    width: 72px;
+  }
+  .rowTitle {
+    font-size: 19px;
+  }
+  .rowTools {
+    display: flex;
+    grid-area: tools;
+    align-items: center;
+    gap: 8px;
+    padding-top: 17px;
+  }
+  .rowArrows,
+  .dragHandle {
+    grid-area: auto;
+  }
+  .dragHandle {
+    order: -1;
+    width: 52px;
+  }
+  .rowArrows .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+  .rowMeta {
+    align-self: start;
+  }
+  .rowCategory,
+  .homeToggle {
+    display: none;
+  }
+  .rowActions {
+    display: contents;
+  }
+  .rowEdit {
+    grid-area: edit;
+    padding: 0 4px;
+  }
+  .rowPreview {
+    grid-area: preview;
+    padding: 17px 4px 0;
+  }
+  .showAll {
+    display: inline-flex;
+  }
+  .orderBar .actions {
+    width: 100%;
+  }
+  .orderBar .actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* ==========================================================================================
+ * Research editor (research-editor and research-editor-phone boards)
+ * ResearchEditor, ResearchSections, RichTextEditor, SheetEditor, ArtworkEditor and the image
+ * dialogs. Built on the shared cards, fields and buttons above; only the editor's own layout
+ * and parts live here, prefixed `re` where a name is new.
+ * ========================================================================================== */
+
+/* The form holds the head and the body band, so it takes the page's remaining height. */
+.reForm {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.reForm > .section:last-child {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.reForm > .section:last-child > .sectionInner {
+  flex: 1 0 auto;
+  padding-bottom: 56px;
+}
+.reMeta {
+  grid-area: meta;
+  margin-top: 4px;
+}
+
+/*
+ * The head stays in view on tall desktop windows, so Save is always one click away on notes
+ * that run to many thousands of pixels (this replaces the old bottom bar, which covered
+ * fields). Phones and short windows keep it static: there it would take a third of the screen.
+ * The scroll padding keeps focused fields and jump-link targets clear of it.
+ */
+@media (min-width: 900px) and (min-height: 700px) {
+  .reForm > header {
+    position: sticky;
+    z-index: 5;
+    top: 0;
+  }
+  :global(html):has(.reForm) {
+    scroll-padding-top: 180px;
+  }
+}
+
+.reJumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: -12px 0 12px;
+  font-size: 14px;
+}
+.reJumps a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--wp-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reJumps a:hover {
+  color: var(--wp-ink);
+}
+
+/* Main column and a 360-400 px aside from 1100 px; one column (aside last) below that. */
+.reLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 1100px) {
+  .reLayout {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 400px);
+  }
+}
+.reColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+/* Cards stack their parts on an 18 px gap (the board's rhythm) instead of field margins. */
+.reColumn > .fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+}
+.reColumn .legend {
+  margin: 0;
+}
+.reColumn .intro {
+  margin: -12px 0 0;
+}
+.reColumn .field {
+  margin: 0;
+}
+.reColumn .row2 {
+  gap: 18px 16px;
+}
+.reColumn .reDates {
+  gap: 18px 12px;
+}
+.reShortText,
+textarea.reShortText {
+  min-height: 44px;
+  line-height: 1.5;
+}
+.reBreak {
+  overflow-wrap: anywhere;
+}
+.reHintLine {
+  display: block;
+}
+.reCheckHint {
+  margin: 0 0 0 30px;
+}
+
+/* Compact bordered buttons: section Remove, source Remove, image actions. */
+.reSmallButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--wp-control);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 500 14px/1 var(--wp-sans);
+}
+.reSmallButton:hover:not(:disabled) {
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
+}
+.reSmallButton:disabled {
+  border-style: dashed;
+  background: var(--wp-paper);
+  color: var(--wp-disabled-muted);
+  cursor: default;
+}
+/* Underlined text actions ('Edit details', 'Use no cover', 'Reset levels'). */
+.reTextAction {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wp-link);
+  font: 600 14px/1.2 var(--wp-sans);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.reTextAction:hover:not(:disabled) {
+  color: var(--wp-ink);
+}
+.reTextAction:disabled {
+  color: var(--wp-disabled-muted);
+  cursor: default;
+}
+.reTextAction[aria-pressed='true'] {
+  color: var(--wp-ink);
+  text-decoration: none;
+}
+.reDanger {
+  color: var(--wp-error);
+}
+/* A <label> drawn as a button around a visually hidden file input; it shows the input's ring. */
+.reFileButton {
+  position: relative;
+  cursor: pointer;
+}
+.reFileButton:has(input:focus-visible) {
+  outline: var(--wp-focus-width) solid var(--wp-blue);
+  outline-offset: var(--wp-focus-offset);
+}
+/* Local errors (role=alert) from uploads, Unsplash and provider links. */
+.reAlert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-error-tint);
+  color: var(--wp-error);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.reSubPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-paper);
+}
+.reSubPanel[hidden] {
+  display: none;
+}
+
+/* ---- Sections: open cards and collapsed rows ---- */
+.reSectionList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.reSectionCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-paper);
+}
+.reSectionRow {
+  min-width: 0;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
+}
+.reSectionRow:hover {
+  border-color: var(--wp-blue);
+}
+.reSectionGrip {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 40px;
+  place-items: center;
+  color: var(--wp-mark);
+  cursor: grab;
+}
+/* Native dragging needs a mouse; touch screens use the arrows. */
+@media (pointer: coarse) {
+  .reSectionGrip {
+    display: none;
+  }
+}
+.reSectionList > [data-dragging] {
+  opacity: 0.45;
+}
+.reSectionList > [data-over] {
+  box-shadow: inset 0 3px 0 var(--wp-blue);
+}
+.reSectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.reSectionToggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wp-ink);
+  font: 600 15px/1.3 var(--wp-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.reSectionToggle[aria-disabled='true'] {
+  cursor: default;
+}
+.reSectionRow .reSectionToggle {
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: var(--wp-radius-control);
+}
+.reSectionSummary {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reSectionSummary > span {
+  color: var(--wp-muted);
+  font-weight: 400;
+}
+.reEdit {
+  flex: none;
+  color: var(--wp-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.reSectionBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.reSectionBody[hidden] {
+  display: none;
+}
+
+/* ---- Rich-text editor: framed field with the board's compact toolbar ---- */
+.richEditor {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--wp-control-strong);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+}
+.richEditor:focus-within {
+  border-color: var(--wp-blue);
+}
+.richToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid var(--wp-line);
+  background: var(--wp-paper);
+}
+.richToolbar button {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--wp-control);
+  border-radius: 6px;
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 400 14px/1 var(--wp-sans);
+  cursor: pointer;
+}
+.richToolbar button:hover:not(:disabled) {
+  border-color: var(--wp-blue);
+}
+.richToolbar button:is([aria-pressed='true'], [aria-expanded='true']) {
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
+  color: var(--wp-link);
+}
+.richToolbar button:disabled {
+  border-color: var(--wp-line);
+  background: var(--wp-paper);
+  color: var(--wp-disabled-muted);
+  cursor: default;
+}
+.reToolbarDivider {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 2px;
+  background: var(--wp-line);
+}
+.writingHint {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--wp-line);
+}
+/* The image panel opens from the toolbar's Image button. */
+.articleImageControls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--wp-line);
+  background: var(--wp-paper);
+}
+.articleImageControls[hidden] {
+  display: none;
+}
+.articleImageControls .row2 {
+  gap: 12px 16px;
+}
+.imageSettings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
+}
+.richContent :global(.tiptap) {
+  min-height: 180px;
+  padding: 14px 16px;
+  color: var(--wp-copy);
+  font: 16px/1.65 var(--wp-sans);
+  overflow-wrap: anywhere;
+  outline-offset: -3px;
+}
+.richContent :global(.tiptap strong) {
+  color: var(--wp-ink);
+}
+.richContent :global(.tiptap p) {
+  margin: 0 0 12px;
+}
+.richContent :global(.tiptap h3) {
+  margin: 20px 0 10px;
+  color: var(--wp-ink);
+  font: 400 28px/1.1 var(--wp-serif);
+}
+.richContent :global(.tiptap h4) {
+  margin: 18px 0 8px;
+  color: var(--wp-ink);
+  font-size: 18px;
+  font-weight: 600;
+}
 .richContent :global(.tiptap a) {
   display: inline-block;
   min-height: 28px;
   max-width: 100%;
-  color: var(--green);
+  color: var(--wp-link);
   text-decoration: underline;
 }
-
-.writingHint {
-  padding: 10px 16px;
-  margin: 0;
-  border-bottom: 1px solid var(--line);
+.richContent :global(.tiptap ul),
+.richContent :global(.tiptap ol) {
+  margin: 8px 0 12px;
+  padding-left: 22px;
 }
 .richContent :global(.tiptap ul) {
   list-style: disc outside;
@@ -1629,380 +2865,979 @@ textarea.tall {
 .richContent :global(.tiptap ol[data-list-style='upper-alpha']) {
   list-style-type: upper-alpha;
 }
+.richContent :global(.node-image) {
+  display: block;
+  width: 100%;
+}
+.richContent :global(.editor-article-image) {
+  display: block;
+  max-width: 100%;
+  margin: 16px auto;
+}
+.richContent :global(.editor-article-image img) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .richContent :global(.editor-article-image small) {
+  display: block;
+  color: var(--wp-muted);
+  font-size: 13px;
   text-align: center;
 }
+.richContent :global(.ProseMirror-selectednode) {
+  outline: var(--wp-focus-width) solid var(--wp-blue);
+  outline-offset: 3px;
+}
 
-.organizerHint {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.7;
-  margin: 8px 0 20px;
-}
-/* Dragging moves cards visually; keyboard buttons use the same saved order. */
-.organizerCards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.organizerCard {
-  display: grid;
-  grid-template-columns: 88px 104px minmax(0, 1fr) auto;
-  gap: 14px;
-  align-items: center;
-  min-width: 0;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.organizerCard[data-dragging='true'] {
-  background: var(--admin-tint);
-  box-shadow: inset 3px 0 0 var(--green);
-}
-.organizerCardHead {
+/* ---- Sheets & models: summary rows, preview window, add buttons and connect forms ---- */
+.reSheetList {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.dragHandle {
+.reSheetRow {
+  min-width: 0;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-paper);
+}
+.reSheetSummary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 16px;
+}
+.reSheetName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reSheetName strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.reSheetName span {
+  color: var(--wp-muted);
+  font-size: 13px;
+}
+.reSheetActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.reSheetDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--wp-line);
+}
+.reSheetDetails[hidden] {
+  display: none;
+}
+.reSheetPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.reSheetPreviewHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 12px;
+  color: var(--wp-muted);
+  font-size: 13px;
+}
+.reConnectForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-paper);
+}
+.reConnectForm h3 {
+  margin: 0;
+  font: 400 24px/1.1 var(--wp-serif);
+}
+
+/* ---- Publishing card foot ---- */
+.reCardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--wp-line);
+}
+.reRemove {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--wp-error);
+  font: 600 14px/1 var(--wp-sans);
+  cursor: pointer;
+}
+.reRemove:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Sources ---- */
+.reSourceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.reSourceRow .reSmallButton {
+  min-height: 44px;
+}
+
+/* ---- Cover: 3x3 scene tiles, image sub-panel, Unsplash search ---- */
+.reSceneGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.reSceneTile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: var(--wp-paper);
+  box-shadow: inset 0 0 0 1px var(--wp-line);
+  cursor: pointer;
+}
+/* Each tile shows the scene's centre at 1x: pixel art is never scaled by a fraction. */
+.reSceneTile img {
+  flex: none;
+  width: 180px;
+  max-width: none;
+  height: 112px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.reSceneTile:hover {
+  box-shadow: inset 0 0 0 1px var(--wp-blue);
+}
+.reSceneTile[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--wp-blue);
+}
+/* Clear of the selected ring, so focus and selection read as two different marks. */
+.reSceneTile:focus-visible {
+  outline-offset: 5px;
+}
+.reSuggestedDot,
+.reDotKey {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wp-blue);
+  box-shadow: 0 0 0 2px var(--wp-surface);
+}
+.reSuggestedDot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.reDotKey {
+  margin: 0 8px 1px 2px;
+  vertical-align: middle;
+}
+.unsplashSearch {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.unsplashSearch .field {
+  flex: 1;
+  min-width: 0;
+}
+.unsplashGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.unsplashGrid:empty {
+  display: none;
+}
+.unsplashChoice {
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--wp-line);
+  border-radius: 6px;
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  text-align: left;
+}
+.unsplashChoice:hover:not(:disabled) {
+  border-color: var(--wp-blue);
+}
+.unsplashChoice img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.unsplashChoice span,
+.unsplashChoice small {
+  display: block;
+  padding: 4px 2px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.unsplashChoice small {
+  color: var(--wp-muted);
+}
+.unsplashChoice:disabled {
+  opacity: 0.65;
+}
+.ditherControls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ditherLevel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.ditherLevel input {
+  width: 100%;
+  min-width: 0;
+  min-height: 24px;
+  accent-color: var(--wp-blue);
+}
+.ditherLevel input:disabled {
+  opacity: 0.5;
+}
+.ditherLevel output {
+  min-width: 40px;
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The preview reuses the public card as is; it is inert, so it cannot be clicked away. */
+.previewCard {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Crop dialog sliders. */
+.cropSlider {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.cropSlider input {
+  width: 100%;
+  min-height: 24px;
+  accent-color: var(--wp-blue);
+}
+
+@media (max-width: 640px) {
+  /* Preview, Save draft and the primary fit one 350 px row, as on the phone board. */
+  .reForm > header :is(:global(.button-primary), :global(.button-secondary)) {
+    padding-inline: 14px;
+  }
+  .reJumps {
+    margin-top: -4px;
+  }
+  .reColumn > .fieldset {
+    padding: 18px;
+  }
+  .reSectionCard {
+    padding: 14px;
+  }
+  /* With 44 px targets beside it, 'Section 1 of 3' keeps one line only without the chevron
+     (the phone board has none); the button still reports aria-expanded. */
+  .reSectionHead {
+    gap: 8px;
+  }
+  .reSectionCard .reSectionToggle svg {
+    display: none;
+  }
+  .reSectionHead .iconButton,
+  .reSmallButton,
+  .richToolbar button {
+    min-height: 44px;
+  }
+  .reSectionHead .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+  .richToolbar button {
+    height: 44px;
+  }
+  .reSourceRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reSourceRow .reSmallButton {
+    width: 100%;
+  }
+  .unsplashGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .unsplashSearch {
+    flex-wrap: wrap;
+  }
+}
+
+/* ==========================================================================
+ * Area: Homepage and profile (ProfileEditor) and Admin management (AdminAccounts)
+ * From the homepage-and-profile and admin-management boards. Classes start with hp (editor)
+ * or am (accounts); shared pieces (.fieldset, .legend, .field, .input, .row2, .check,
+ * .rowList, .disclosure, .textLink, .dangerLink, .secondary, .addButton, .iconButton) are reused.
+ * ========================================================================== */
+
+/* The head and body sit inside the form (Save changes is a real submit), so the form and its
+   lock fieldset continue the main column and let the body band reach the window bottom. */
+.hpForm,
+.hpLock {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.hpLock > .section {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.hpBody,
+.amBody {
+  flex: 1 0 auto;
+  padding-bottom: 56px;
+}
+
+/* The board sets this page's two-sentence sub-line on one row at 1440 px. */
+.hpForm .pageIntro {
+  max-width: 680px;
+}
+
+/* Main column of cards and an aside that wraps below it once both no longer fit (about 1100 px
+   of frame), which gives the phone order: cards, then the previews. */
+.hpLayout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+.hpMain {
+  display: flex;
+  flex: 999 1 640px;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.hpAside {
+  display: flex;
+  flex: 1 1 380px;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  max-width: 420px;
+}
+.hpMain > .summary {
+  margin: 0;
+}
+
+/* A card of fields: flex column with the board's 18 px rhythm (the legend floats, so it is a
+   flex item); fields drop their own margins here. */
+.hpCard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+}
+.hpCard > .legend {
+  margin: 0;
+}
+.hpCard .field {
+  margin: 0;
+}
+.hpCard .row2 {
+  gap: 18px 16px;
+}
+.hpLegend {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.hpLegendTitle {
+  margin: 0;
+  color: var(--wp-ink);
+  font: 400 32px/1 var(--wp-serif);
+  letter-spacing: 0;
+}
+.hpLegendMeta {
+  color: var(--wp-muted);
+  font: 400 14px/1.4 var(--wp-sans);
+  white-space: nowrap;
+}
+.hpNote {
+  margin: 0;
+  color: var(--wp-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.hpCard textarea.hpShortText {
+  min-height: 0;
+}
+.hpSubheading {
+  margin: 6px 0 0;
+  font: 600 16px/1.4 var(--wp-sans);
+}
+
+/* Logo radio cards: badge and name, tint with a blue edge when chosen. */
+.hpLogoChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.hpLogoChoice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
+  font-size: 15px;
+  cursor: pointer;
+}
+.hpLogoChoice:hover {
+  border-color: var(--wp-mark);
+}
+.hpLogoChoice:has(input:checked) {
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
+}
+.hpLogoChoice:has(input:focus-visible) {
+  outline: var(--wp-focus-width) solid var(--wp-blue);
+  outline-offset: var(--wp-focus-offset);
+}
+.hpLogoChoice input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--wp-blue);
+}
+/* The card draws the ring, so the radio does not add a second one. */
+.hpLogoChoice input:focus-visible {
+  outline: none;
+}
+
+/* Résumé file panel: dashed while empty, a white row once a file is set. */
+.hpFilePanel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed var(--wp-control);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-paper);
+}
+.hpFilePanel[data-state='uploaded'] {
+  border-style: solid;
+  border-color: var(--wp-line);
+  background: var(--wp-surface);
+}
+.hpFilePanel strong,
+.hpFilePanel .hint {
+  display: block;
+}
+.hpFileActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.hpUploadButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-width: 44px;
   min-height: 44px;
-  padding: 4px;
-  border: 1px solid var(--admin-control);
-  border-radius: 3px;
-  color: var(--ink);
-  background: var(--admin-surface);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.dragHandle:active,
-.organizerCard[data-dragging='true'] .dragHandle {
-  cursor: grabbing;
-}
-.dragHandle:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.organizerArt {
-  --green: var(--portfolio-green);
-  --ink: var(--portfolio-ink);
-  --paper: var(--portfolio-paper);
-  width: 104px;
-  overflow: hidden;
-}
-.organizerArt :global(.research-art) {
-  pointer-events: none;
-}
-.organizerCopy {
-  min-width: 0;
-}
-.organizerCard .noteTitle {
-  display: block;
-  overflow-wrap: anywhere;
-  font-size: 22px;
-  margin-top: 6px;
-}
-
-/* The overview keeps the public grid visible while presenting real editing work. */
-.overviewHero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 0.8fr);
-  gap: 28px;
-  min-height: 340px;
-  align-items: center;
-  overflow: hidden;
-  padding: clamp(28px, 4vw, 56px);
-  border: 1px solid #5c66c0;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 78% 40%, #3d48b8 0, transparent 36%),
-    linear-gradient(145deg, #00007f, #101492);
-  color: #fff;
-}
-.overviewHeroCopy {
-  position: relative;
-  z-index: 1;
-}
-.overviewHeroCopy :global(.eyebrow) {
-  color: var(--portfolio-brass-light);
-}
-.overviewHero h1 {
-  max-width: 580px;
-  margin: 15px 0 14px;
-  font-size: clamp(42px, 5vw, 68px);
-  line-height: 0.98;
-}
-.overviewHero h1 em {
-  color: var(--portfolio-brass-light);
-}
-.overviewHeroCopy > p {
-  max-width: 460px;
-  color: #d9defe;
-  font-size: 14px;
-  line-height: 1.65;
-}
-.overviewActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 22px;
-  align-items: center;
-  margin-top: 24px;
-}
-.overviewActions :global(.button-primary) {
-  background: var(--portfolio-brass-light);
-  border-color: var(--portfolio-brass-light);
-  color: var(--portfolio-ink);
-}
-.overviewActions :global(.button-primary):hover {
-  background: #eadcb5;
-}
-.overviewViewSite {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  min-height: 44px;
-  color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-.overviewCardScene {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  perspective: 650px;
-}
-.overviewCard {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto 1fr auto auto;
-  width: min(100%, 340px);
-  aspect-ratio: 1.62;
-  gap: 9px;
-  padding: 22px;
-  overflow: hidden;
-  border: 2px solid #eadcb5;
-  border-radius: 24px;
-  background:
-    linear-gradient(120deg, transparent 29%, #ffffffb0 42%, transparent 54%),
-    repeating-linear-gradient(116deg, #ffffff10 0 2px, transparent 2px 8px),
-    linear-gradient(145deg, #fffef6, #dce1e7 73%, #f4f1e9);
-  box-shadow:
-    14px 28px 44px #00004c88,
-    inset 0 0 0 2px #ffffffb0;
-  color: #10145a;
-  transform: rotate(-7deg) rotateY(-12deg);
-  transition:
-    transform 300ms ease,
-    box-shadow 300ms ease;
-}
-.overviewCardScene:hover .overviewCard {
-  transform: rotate(-3deg) rotateY(0deg) translateY(-5px);
-  box-shadow:
-    18px 32px 48px #00004c99,
-    inset 0 0 0 2px #ffffffb0;
-}
-.overviewCardMark {
-  display: block;
-  width: 40px;
-  height: 40px;
-}
-.overviewCardBrand {
-  align-self: start;
-  max-width: 125px;
-  text-align: right;
-  font-size: 11px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.overviewCardChip {
-  width: 46px;
-  height: 32px;
-  align-self: center;
-  border: 1px solid #9d8231;
-  border-radius: 5px;
-  background: linear-gradient(135deg, #f9e69f, #caa549 60%, #f9e69f);
-}
-.overviewCard strong {
-  grid-column: 1 / -1;
-  font: italic 34px var(--serif);
-}
-.overviewCard small {
-  grid-column: 1 / -1;
-  font: 8px var(--mono);
-  letter-spacing: 0.12em;
-}
-.overviewMetrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin: 18px 0 28px;
-}
-.overviewMetric {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 10px;
-  align-items: baseline;
-  padding: 19px 22px;
-  border: 1px solid #9da8e3;
-  border-radius: 12px;
-  background: var(--admin-surface);
-}
-.overviewMetric > span {
-  color: #4e5884;
-  font-size: 12px;
-  font-weight: 600;
-}
-.overviewMetric strong {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  font: 34px var(--serif);
-  white-space: nowrap;
-}
-.overviewMetric small {
-  color: #56628e;
-  font-size: 11px;
-}
-.overviewMetric[data-state='ready'] strong {
-  color: var(--admin-success);
-}
-.overviewMetric[data-state='blocked'] strong {
-  color: var(--admin-error);
-  font-size: 26px;
-}
-.overviewGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 18px;
-  align-items: start;
-}
-.overviewGrid .stack {
-  gap: 18px;
-}
-.overviewGrid .panel {
-  box-shadow: 0 18px 40px #0000532e;
-}
-.panelKicker {
-  color: #3945a5;
-  font: 10px var(--mono);
-  letter-spacing: 0.14em;
-}
-.overviewGrid .panel h2 {
-  margin-top: 8px;
-}
-.overviewSectionIntro {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
-  margin-bottom: 12px;
-}
-.overviewAddNote,
-.overviewPanelLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  color: var(--green);
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.overviewHomepageCopy {
-  margin: 18px 0;
-  padding: 17px 0;
-  border-block: 1px solid var(--line);
-}
-.overviewHomepageCopy strong {
-  display: block;
-  font: 27px var(--serif);
-  line-height: 1.1;
-}
-.overviewHomepageCopy p {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.65;
-  margin-top: 8px;
-}
-.overviewReady {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  color: var(--admin-success);
-  font-size: 12px;
-}
-.overviewDetails {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-.overviewDetails summary {
-  width: fit-content;
-  min-height: 30px;
-  color: var(--green);
+  padding: 0 20px;
+  border: 1px solid var(--wp-control);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 600 14px/1 var(--wp-sans);
   cursor: pointer;
 }
-.overviewDetails p {
-  margin-top: 7px;
+.hpUploadButton:hover {
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
 }
-@media (max-width: 900px) {
-  .overviewGrid {
+/* The file input is visually hidden, so its label shows the keyboard focus. */
+.hpFilePanel:has(input:focus-visible) .hpUploadButton {
+  outline: var(--wp-focus-width) solid var(--wp-blue);
+  outline-offset: var(--wp-focus-offset);
+}
+.hpLock:disabled .hpUploadButton {
+  border-style: dashed;
+  background: var(--wp-paper);
+  color: var(--wp-disabled-muted);
+  cursor: default;
+}
+
+/* Certification rows: a summary line, and the full editor below it after Edit. */
+.hpCertRow {
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-surface);
+}
+.hpCertRow[data-open] {
+  border-color: var(--wp-blue);
+}
+.hpCertSummary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px 16px;
+}
+.hpCertText {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hpCertText strong,
+.hpCertText .hint {
+  display: block;
+}
+.hpCertActions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.hpInlineCheck {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.hpInlineCheck input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--wp-blue);
+}
+.hpCertEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px;
+  border-top: 1px solid var(--wp-line);
+}
+.hpCertEditor[hidden] {
+  display: none;
+}
+.hpInlineActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+}
+.hpRowTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.hpRowTools .iconButton {
+  width: 44px;
+  height: 44px;
+}
+.hpRemove {
+  padding: 0 12px;
+  font-weight: 400;
+  font-size: 14px;
+}
+
+/* Contact link row: label, URL, then reorder and Remove, bottoms aligned. */
+.hpLinkRow {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+/* 'Saved for later': a closed card whose summary reads as a card title. */
+.hpSaved > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.hpSaved > summary::-webkit-details-marker {
+  display: none;
+}
+.hpSavedBody {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 18px;
+}
+.hpSavedBody .field {
+  margin: 0;
+}
+
+/* The miniature hero (and the contact preview) on paper, as on the public home. */
+.hpHero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--wp-line);
+  border-radius: var(--wp-radius-window);
+  background: var(--wp-paper);
+  overflow-wrap: anywhere;
+}
+.hpHeroBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 18px/1.1 var(--wp-serif);
+}
+.hpHeroTitle {
+  font: 52px/0.92 var(--wp-serif);
+  letter-spacing: -0.03em;
+}
+.hpHeroRole {
+  color: var(--wp-muted);
+  font-size: 14px;
+}
+.hpHeroIntro {
+  color: var(--wp-copy);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.hpHeroButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hpHeroPrimary,
+.hpHeroSecondary {
+  border-radius: var(--wp-radius-control);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hpHeroPrimary {
+  padding: 9px 14px;
+  background: var(--wp-ink);
+  color: var(--wp-on-blue);
+}
+.hpHeroSecondary {
+  padding: 8px 14px;
+  border: 1px solid var(--wp-control);
+  background: var(--wp-surface);
+}
+.hpHeroResearch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hpHeroButtons + .hpHeroResearch {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--wp-line);
+}
+.hpHeroResearch > :first-child {
+  font: 20px/1.1 var(--wp-serif);
+}
+.hpHeroResearch > :last-child {
+  color: var(--wp-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.hpDetailList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.hpDetailList li {
+  padding: 8px 0;
+  border-top: 1px solid var(--wp-line);
+}
+.hpReleaseCopy {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.hpReleaseLink {
+  align-self: flex-start;
+  padding: 8px 0;
+  color: var(--wp-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hpReleaseLink:hover {
+  color: var(--wp-ink);
+}
+
+/* Shown once there are edits or a save outcome, so Reset and Save stay in reach on a long page. */
+.hpSaveBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 24px;
+  padding: 12px 0;
+  border-top: 1px solid var(--wp-line);
+  background: var(--wp-paper);
+  box-shadow: 0 -12px 20px -18px rgb(15 23 48 / 0.3);
+}
+
+/* Admin management: the Admins card beside 'Your sign-in details' and the scene. */
+.amLayout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+.amMain {
+  display: flex;
+  flex: 999 1 600px;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.amAside {
+  display: flex;
+  flex: 1 1 380px;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  max-width: 440px;
+}
+.amList {
+  box-shadow: var(--wp-shadow-card);
+}
+.amText {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.amText strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+.amYou {
+  color: var(--wp-muted);
+  font-weight: 400;
+}
+.amMeta {
+  display: block;
+  color: var(--wp-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.amActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+.amSelfNote {
+  margin: 0;
+  color: var(--wp-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+/* An inline form under its row: the board's invite grid (fields, then the submit). */
+.amForm {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--wp-line);
+}
+.amFormGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.amFormGrid[data-columns='1'] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.amFormGrid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.amFormGrid input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--wp-control-strong);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 400 15px/1.4 var(--wp-sans);
+}
+.amFormGrid input:hover {
+  border-color: var(--wp-blue);
+}
+.amFoot {
+  margin: 0;
+  color: var(--wp-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.amMessage {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--wp-success) 30%, white);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-success-tint);
+  color: var(--wp-success);
+  font-size: 14px;
+  line-height: 1.45;
+}
+[role='alert'] > .amMessage {
+  border-color: var(--wp-error-line);
+  background: var(--wp-error-tint);
+  color: var(--wp-error);
+}
+.amCard .authForm {
+  max-width: none;
+}
+.amCard p {
+  margin: 0;
+}
+/* Empty live regions keep their place in the accessibility tree but take no room in the flow. */
+.amCard :is([role='status'], [role='alert']):empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* The board sets the password hint close under its field rather than a full form gap below. */
+.amCard .amHint {
+  margin-top: -10px;
+}
+/* Decorative bank scene at 2x, cropped by its 16:10 box like the public cards. */
+.amScene {
+  padding: 14px;
+  border: 1px solid var(--wp-card-line);
+  border-radius: var(--wp-radius-card);
+  background: var(--wp-surface);
+  box-shadow: var(--wp-shadow-card);
+}
+.amScene :global(.research-art) {
+  border-radius: var(--wp-radius-control);
+}
+.amScene :global(.research-art)::after {
+  content: none;
+}
+
+@media (max-width: 1050px) {
+  .hpBody,
+  .amBody {
+    width: 100%;
+  }
+}
+/* Once the aside wraps under the cards it may use the full width. */
+@media (max-width: 1240px) {
+  .hpAside,
+  .amAside {
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  .hpBody,
+  .amBody {
+    padding-bottom: 32px;
+  }
+  .hpCard,
+  .hpSaved,
+  .amCard {
+    padding: 18px;
+  }
+  .hpLogoChoices,
+  .hpLinkRow,
+  .amFormGrid,
+  .amFormGrid[data-columns='1'] {
     grid-template-columns: minmax(0, 1fr);
   }
-  .overviewGrid .stack {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .hpHeroTitle {
+    font-size: 40px;
+  }
+  .hpRowTools .hpRemove {
+    flex: 1;
+  }
+  .hpInlineCheck,
+  .hpCertActions .textLink,
+  .amActions :is(.textLink, .dangerLink) {
+    min-height: 44px;
+  }
+  .amFormGrid > button {
+    width: 100%;
+  }
+  .hpSaveBar .actions {
+    width: 100%;
+  }
+  .hpSaveBar .actions > * {
+    flex: 1;
   }
 }
-@media (max-width: 760px) {
-  .overviewHero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .overviewCardScene {
-    max-width: 340px;
-    margin-inline: auto;
-  }
-  .overviewMetrics,
-  .overviewGrid .stack {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .organizerCard {
-    grid-template-columns: 70px 88px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .organizerArt {
-    width: 88px;
-  }
-  .organizerCard .rowActions {
-    grid-column: 3;
-  }
-}
-@media (max-width: 520px) {
-  .organizerCard {
-    grid-template-columns: 56px minmax(0, 1fr);
-  }
-  .organizerArt {
-    display: none;
-  }
-  .organizerCard .rowActions {
-    grid-column: 2;
-  }
-  .organizerCard .noteTitle {
-    font-size: 19px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .overviewCard {
-    transition: none;
-  }
-}
+/* ========== End of area: Homepage and profile, Admin management ========== */

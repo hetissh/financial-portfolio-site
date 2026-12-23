@@ -1,18 +1,15 @@
-// Coordinates research-note draft fields, validation, save, and preview.
+// Coordinates research-note draft fields, validation, save, and preview, and draws the editor page.
 'use client';
-import { RichTextEditor } from './RichTextEditor';
-import { paragraphsToDocument } from '@/lib/rich-content';
 import { ArtworkEditor } from './ArtworkEditor';
 import { SheetEditor } from './SheetEditor';
+import { ResearchSections } from './ResearchSections';
 import { useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowUp, Eye, Plus, Trash2, X } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { researchSchema, researchStatuses, type Research } from '@/lib/content-schema';
 import {
   draftToResearch,
-  splitParagraphs,
-  emptySection,
   emptySource,
   groupIssues,
   researchToDraft,
@@ -20,9 +17,9 @@ import {
   slugify,
   type ContentIssue,
   type ResearchDraft,
-  type SectionDraft,
 } from '@/lib/admin/form';
 import { ResearchCard } from '@/components/ResearchCard';
+import { HOME_PAGE_LIMIT } from '@/lib/home-selection';
 import {
   ErrorSummary,
   Field,
@@ -32,30 +29,54 @@ import {
   useEditorState,
   type SaveState,
 } from './fields';
+import { AdminEditorBar } from './AdminPageHead';
+import { AdminSection } from './AdminSection';
+import { StatusPill } from './StatusPill';
 import styles from './admin.module.css';
 
-const statusCopy: Record<Research['status'], { label: string; detail: string }> = {
-  draft: { label: 'Draft', detail: 'Hidden everywhere. Only visible here.' },
+type Status = Research['status'];
+
+// Short and accurate: Examples appear only in preview builds (see docs/decisions.md).
+const statusCopy: Record<Status, { label: string; detail: string }> = {
+  draft: { label: 'Draft', detail: 'Hidden from the site. Only visible here.' },
   sample: {
     label: 'Example',
-    detail: 'Shown in preview builds with example labels; excluded from production.',
+    detail: 'Shown in preview builds, labelled as an example. Not in production.',
   },
-  published: {
-    label: 'Published',
-    detail: 'Shown in preview and production. Sources are optional.',
-  },
+  published: { label: 'Published', detail: 'Shown as research in preview and production.' },
 };
+
+// Cloud mode keeps notes in D1 and removed notes in the cloud trash, not in local files.
+const isCloud = process.env.NEXT_PUBLIC_PORTFOLIO_DATA_SOURCE === 'cloudflare';
+
+/**
+ * The head's primary button, named after what it will save. Choosing Example in the Publishing
+ * card turns it into 'Save example'; otherwise it publishes ('Publish changes' once the saved
+ * note is already published). 'Save draft' beside it always saves a draft.
+ */
+export function primaryAction(chosen: Status, saved: Status): { status: Status; label: string } {
+  if (chosen === 'sample') return { status: 'sample', label: 'Save example' };
+  return { status: 'published', label: saved === 'published' ? 'Publish changes' : 'Publish' };
+}
+
+const savedTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export function ResearchEditor({
   record,
   file,
   version,
   number = 1,
+  otherHomeNotes = 0,
+  siteHost,
 }: {
   number?: number;
+  /** How many other notes are ticked for the home page; at the cap a new tick is disabled. */
+  otherHomeNotes?: number;
   record?: Research;
   file?: string;
   version?: string;
+  /** Host of the configured SITE_URL, shown in the slug hint; omitted when none is set. */
+  siteHost?: string;
 }) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
@@ -73,37 +94,43 @@ export function ResearchEditor({
   const [failure, setFailure] = useState<string>();
   // A new note follows its category's suggested scene until the author picks artwork.
   const [coverChosen, setCoverChosen] = useState(Boolean(record));
+  // The head shows the last SAVED title and status, so the pill never claims an unsaved choice.
+  const [savedNote, setSavedNote] = useState<{ title?: string; status: Status }>({
+    title: record?.title,
+    status: record?.status ?? 'draft',
+  });
   const [state, setState] = useState<SaveState>({
     tone: 'idle',
-    text: record ? `Saved in src/content/research/${file}` : 'Not saved yet',
+    text: record ? (isCloud ? 'Saved' : `Saved as ${file}`) : 'Not saved yet',
   });
   const grouped = groupIssues(issues);
   const isNew = !record;
+  const locked = !ready || state.tone === 'saving' || refreshing || uploading;
+  const primary = primaryAction(draft.status, savedNote.status);
+  // A note saved on the home page can always stay ticked (older content may tick more than
+  // three); only a new tick is held back while the home page is full.
+  const homeFull =
+    draft.featuredOrder === '' &&
+    record?.featuredOrder === undefined &&
+    otherHomeNotes >= HOME_PAGE_LIMIT;
+  // Older content may tick more than three notes; say so rather than imply this one will show.
+  const overHomeLimit = draft.featuredOrder !== '' && otherHomeNotes >= HOME_PAGE_LIMIT;
 
-  // Keep section edits in the draft until the author explicitly saves the note.
-  const updateSection = (index: number, patch: Partial<SectionDraft>) =>
-    setDraft((current) => ({
-      ...current,
-      sections: current.sections.map((section, i) =>
-        i === index ? { ...section, ...patch } : section,
-      ),
-    }));
-  const moveSection = (index: number, offset: number) =>
-    setDraft((current) => {
-      const sections = [...current.sections];
-      [sections[index], sections[index + offset]] = [sections[index + offset], sections[index]];
-      return { ...current, sections };
-    });
-
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    if (state.tone === 'saving' || refreshing || uploading) return;
+  /**
+   * Saves the draft. `status` comes from the head's buttons and also moves the Publishing radio,
+   * so a failed save leaves the intended status in place for the retry; ⌘S / Ctrl+S saves the
+   * status chosen in the radios.
+   */
+  async function save(status?: Status) {
+    if (locked) return;
+    const target = status ? { ...draft, status } : draft;
+    if (status) setDraft((current) => ({ ...current, status }));
     // The server checks currentVersion so an older tab cannot overwrite a newer save.
     setState({ tone: 'saving', text: 'Saving…' });
     const { ok, payload } = await sendJson(
       isNew ? '/admin/api/research/' : `/admin/api/research/${encodeURIComponent(draft.id)}/`,
       isNew ? 'POST' : 'PUT',
-      draftToResearch(draft),
+      draftToResearch(target),
       currentVersion,
     );
     setIssues(payload.issues ?? []);
@@ -126,7 +153,7 @@ export function ResearchEditor({
       return;
     }
     const next = {
-      ...draft,
+      ...target,
       id: saved.data.id,
       slug: saved.data.slug,
       cover: saved.data.cover,
@@ -134,18 +161,39 @@ export function ResearchEditor({
     setVersion(nextVersion);
     setDraft(next);
     markSaved(next);
-    setState({ tone: 'ok', text: `Saved to src/content/research/${savedFile}` });
+    setSavedNote({ title: saved.data.title, status: saved.data.status });
+    // No save time is stored, so the line reports this session's save by the browser clock.
+    setState({
+      tone: 'ok',
+      text: isCloud ? `Saved at ${savedTime()}` : `Saved to ${savedFile} at ${savedTime()}`,
+    });
     startRefresh(() => {
       if (isNew) router.replace(`/admin/research/${encodeURIComponent(saved.data.id)}/`);
       else router.refresh();
     });
   }
 
+  function saveDraft() {
+    // Saving a live note as a draft takes it off the site, so that needs a confirmation.
+    if (
+      savedNote.status !== 'draft' &&
+      !window.confirm(
+        savedNote.status === 'published'
+          ? `Save “${savedNote.title}” as a draft? Drafts are hidden, so this unpublishes it.`
+          : `Save “${savedNote.title}” as a draft? Drafts are hidden, so it leaves preview builds.`,
+      )
+    )
+      return;
+    void save('draft');
+  }
+
   async function remove() {
     if (
       !record ||
       !window.confirm(
-        `Move “${record.title}” to the admin trash? It will be removed from the site. The file is kept in web/.admin-trash/.`,
+        isCloud
+          ? `Move “${record.title}” to the trash? It will be removed from the site and kept in the cloud trash.`
+          : `Move “${record.title}” to the admin trash? It will be removed from the site. The file is kept in web/.admin-trash/.`,
       )
     )
       return;
@@ -165,6 +213,23 @@ export function ResearchEditor({
     router.refresh();
   }
 
+  function resetEdits() {
+    if (!window.confirm('Discard unsaved edits?')) return;
+    reset();
+    // The restored draft has its saved (or first suggested) cover again.
+    setCoverChosen(Boolean(record));
+    setWritingReset((value) => value + 1);
+    setIssues([]);
+    setFailure(undefined);
+    setState({ tone: 'idle', text: 'Edits reset to the last saved version' });
+  }
+
+  const updateSource = (index: number, patch: { title?: string; url?: string }) =>
+    update(
+      'sources',
+      draft.sources.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    );
+
   // The live preview uses fallback text without writing those placeholders to disk.
   const preview = {
     ...draftToResearch(draft),
@@ -173,358 +238,308 @@ export function ResearchEditor({
     category: draft.category || 'Category',
     slug: draft.slug || 'untitled',
   } as Research;
+  const publicPath = `${siteHost ?? ''}/research/${draft.slug || 'url-slug'}/`;
+  const slugNote =
+    !isNew && draft.slug !== record.slug
+      ? 'Changing the slug changes the public URL and renames the file.'
+      : isNew && !slugEdited
+        ? 'Generated from the title until you edit it.'
+        : undefined;
+  const summaryLength = draft.summary.trim().length;
 
   return (
-    <form ref={formRef} onSubmit={save} autoComplete="off" noValidate>
-      <ErrorSummary issues={issues} message={failure} />
-      <fieldset
-        className={styles.editorLock}
-        disabled={!ready || state.tone === 'saving' || refreshing || uploading}
-      >
-        <legend className={styles.srOnly}>Research editor</legend>
-        <nav className={styles.editorJumps} aria-label="Editor sections">
-          <a href="#editor-note">Details</a>
-          <a href="#editor-cover">Cover</a>
-          <a href="#editor-sections">Writing</a>
-          <a href="#editor-sheets">Sheets &amp; models</a>
-          <a href="#editor-sources">Sources</a>
-        </nav>
-        <div className={styles.editorGrid}>
-          <div>
-            <fieldset className={styles.fieldset} id="editor-note">
-              <legend className={styles.legend}>The note</legend>
-              <p className={styles.intro}>
-                What readers see on cards and at the top of the article.
-              </p>
-              <Field field="title" label="Title" issues={grouped}>
-                {(props) => (
-                  <input
-                    {...props}
-                    className={styles.input}
-                    value={draft.title}
-                    onChange={(event) => {
-                      const title = event.target.value;
-                      setDraft((current) => ({
-                        ...current,
-                        title,
-                        slug: slugEdited ? current.slug : slugify(title),
-                      }));
-                    }}
-                  />
-                )}
-              </Field>
-              <Field
-                field="slug"
-                label="URL slug"
-                issues={grouped}
-                hint={
-                  !isNew && draft.slug !== record.slug
-                    ? 'Changing the slug changes the public URL and renames the file.'
-                    : isNew && !slugEdited
-                      ? 'Generated from the title until you edit it.'
-                      : undefined
-                }
-              >
-                {(props) => (
-                  <div className={styles.slugInput}>
-                    <span className={styles.slugPrefix} aria-hidden="true">
-                      /research/
-                    </span>
-                    <input
-                      {...props}
-                      className={styles.input}
-                      value={draft.slug}
-                      spellCheck={false}
-                      autoCapitalize="none"
-                      onChange={(event) => {
-                        setSlugEdited(true);
-                        update('slug', event.target.value);
-                      }}
-                    />
-                  </div>
-                )}
-              </Field>
-              <Field
-                field="summary"
-                label="Summary"
-                hint="One or two sentences for cards and search results."
-                issues={grouped}
-              >
-                {(props) => (
-                  <textarea
-                    {...props}
-                    className={styles.input}
-                    rows={3}
-                    value={draft.summary}
-                    onChange={(event) => update('summary', event.target.value)}
-                  />
-                )}
-              </Field>
-              <div className={styles.row2}>
-                <Field field="category" label="Category" issues={grouped}>
+    <form
+      ref={formRef}
+      className={styles.reForm}
+      onSubmit={(event) => {
+        // Only ⌘S / Ctrl+S submits: the head's buttons are type="button", so pressing Enter in a
+        // field can never publish or unpublish a note by accident.
+        event.preventDefault();
+        void save();
+      }}
+      autoComplete="off"
+      noValidate
+    >
+      <AdminEditorBar>
+        <AdminEditorBar.Back href="/admin/">Back to overview</AdminEditorBar.Back>
+        <AdminEditorBar.Heading>
+          <AdminEditorBar.Title>{savedNote.title ?? 'New research note'}</AdminEditorBar.Title>
+          <StatusPill status={savedNote.status} />
+        </AdminEditorBar.Heading>
+        <div className={styles.reMeta}>
+          <SaveStatus
+            state={refreshing ? { tone: 'saving', text: 'Updating preview…' } : state}
+            dirty={dirty}
+          />
+        </div>
+        <AdminEditorBar.Actions>
+          {record && (
+            <Link
+              className="button-secondary"
+              href={`/admin/research/${encodeURIComponent(record.id)}/preview/`}
+              aria-label={dirty ? 'Preview last saved version' : undefined}
+            >
+              Preview
+            </Link>
+          )}
+          <button type="button" className="button-secondary" disabled={locked} onClick={saveDraft}>
+            Save draft
+          </button>
+          <button
+            type="button"
+            className="button-primary"
+            disabled={locked}
+            onClick={() => void save(primary.status)}
+          >
+            {state.tone === 'saving' && <span className="hourglass" aria-hidden="true" />}
+            {primary.label}
+          </button>
+        </AdminEditorBar.Actions>
+      </AdminEditorBar>
+
+      <AdminSection>
+        <ErrorSummary issues={issues} message={failure} />
+        <fieldset className={styles.editorLock} disabled={locked}>
+          <legend className={styles.srOnly}>Research editor</legend>
+          <nav className={styles.reJumps} aria-label="Editor sections">
+            <a href="#editor-note">Details</a>
+            <a href="#editor-sections">Writing</a>
+            <a href="#editor-sheets">Sheets &amp; models</a>
+            <a href="#editor-sources">Sources</a>
+            <a href="#editor-publishing">Publishing</a>
+            <a href="#editor-cover">Cover</a>
+          </nav>
+          <div className={styles.reLayout}>
+            <div className={styles.reColumn}>
+              <fieldset className={styles.fieldset} id="editor-note">
+                <legend className={styles.legend}>The note</legend>
+                <Field
+                  field="title"
+                  label="Title"
+                  hint="Up to about 70 characters reads best on cards."
+                  issues={grouped}
+                >
                   {(props) => (
                     <input
                       {...props}
                       className={styles.input}
-                      value={draft.category}
+                      value={draft.title}
                       onChange={(event) => {
-                        const category = event.target.value;
-                        if (coverChosen) update('category', category);
-                        else
-                          setDraft((current) => {
-                            const next = { ...current, category };
-                            const scene = draftSuggestedScene(next, number).id;
-                            return { ...next, cover: { type: 'scene', scene } };
-                          });
+                        const title = event.target.value;
+                        setDraft((current) => ({
+                          ...current,
+                          title,
+                          slug: slugEdited ? current.slug : slugify(title),
+                        }));
                       }}
                     />
                   )}
                 </Field>
-                <Field field="tags" label="Tags" optional issues={grouped}>
+                <div className={styles.row2}>
+                  <Field
+                    field="slug"
+                    label="URL slug"
+                    issues={grouped}
+                    hint={
+                      <>
+                        <span className={styles.reBreak}>{publicPath}</span>
+                        {slugNote && <span className={styles.reHintLine}>{slugNote}</span>}
+                      </>
+                    }
+                  >
+                    {(props) => (
+                      <input
+                        {...props}
+                        className={styles.input}
+                        value={draft.slug}
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        onChange={(event) => {
+                          setSlugEdited(true);
+                          update('slug', event.target.value);
+                        }}
+                      />
+                    )}
+                  </Field>
+                  <Field field="category" label="Category" issues={grouped}>
+                    {(props) => (
+                      <input
+                        {...props}
+                        className={styles.input}
+                        value={draft.category}
+                        onChange={(event) => {
+                          const category = event.target.value;
+                          if (coverChosen) update('category', category);
+                          else
+                            setDraft((current) => {
+                              const next = { ...current, category };
+                              const scene = draftSuggestedScene(next, number).id;
+                              return { ...next, cover: { type: 'scene', scene } };
+                            });
+                        }}
+                      />
+                    )}
+                  </Field>
+                </div>
+                <Field
+                  field="tags"
+                  label="Tags"
+                  optional
+                  hint="Separate tags with commas."
+                  issues={grouped}
+                >
                   {(props) => (
                     <input
                       {...props}
                       className={styles.input}
-                      placeholder="Separate with commas."
                       value={draft.tags}
                       onChange={(event) => update('tags', event.target.value)}
                     />
                   )}
                 </Field>
-              </div>
-              <Field
-                field="question"
-                label="Guiding question"
-                hint="Displayed as the opening pull quote."
+                <Field
+                  field="summary"
+                  label="Summary"
+                  hint={`${summaryLength} ${summaryLength === 1 ? 'character' : 'characters'}. Shown on cards and under the title.`}
+                  issues={grouped}
+                >
+                  {(props) => (
+                    <textarea
+                      {...props}
+                      className={`${styles.input} ${styles.reShortText}`}
+                      rows={2}
+                      value={draft.summary}
+                      onChange={(event) => update('summary', event.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field
+                  field="question"
+                  label="Opening line"
+                  optional
+                  hint="A question or a plain statement, set large at the top of the note. Leave it empty to skip it."
+                  issues={grouped}
+                >
+                  {(props) => (
+                    <textarea
+                      {...props}
+                      className={`${styles.input} ${styles.reShortText}`}
+                      rows={2}
+                      value={draft.question}
+                      // It is one line of text; a textarea only gives long ones room.
+                      onChange={(event) =>
+                        update('question', event.target.value.replace(/\s*[\r\n]+\s*/g, ' '))
+                      }
+                    />
+                  )}
+                </Field>
+              </fieldset>
+
+              <ResearchSections
+                sections={draft.sections}
+                setDraft={setDraft}
                 issues={grouped}
-              >
-                {(props) => (
-                  <input
-                    {...props}
-                    className={styles.input}
-                    value={draft.question}
-                    onChange={(event) => update('question', event.target.value)}
-                  />
+                resetKey={writingReset}
+                onBusy={setUploading}
+                writingDisabled={locked}
+              />
+
+              <SheetEditor
+                issues={grouped}
+                attachments={draft.attachments}
+                onChange={(value) => update('attachments', value)}
+                onBusy={setUploading}
+              />
+
+              <fieldset className={styles.fieldset} id="editor-sources">
+                <legend className={styles.legend}>Sources</legend>
+                <p className={styles.intro}>
+                  Optional, including for published notes. Listed under “Further reading” when
+                  added. Use full https:// addresses.
+                </p>
+                {grouped.get('sources') && (
+                  <p className={styles.error} id="field-sources">
+                    {grouped.get('sources')!.join(' ')}
+                  </p>
                 )}
-              </Field>
-            </fieldset>
-
-            <ArtworkEditor
-              number={number}
-              draft={draft}
-              setDraft={setDraft}
-              issues={grouped}
-              onBusy={setUploading}
-              onCoverChosen={() => setCoverChosen(true)}
-              followsSuggestion={!coverChosen}
-            />
-
-            <fieldset className={styles.fieldset} id="editor-sections">
-              <legend className={styles.legend}>Sections</legend>
-              <p className={styles.intro}>
-                Each section appears in the article’s table of contents. Use the writing toolbar for
-                formatting, subheadings and lists. Select words before making them bold or italic.
-              </p>
-              {grouped.get('sections') && (
-                <p className={styles.error} id="field-sections">
-                  {grouped.get('sections')!.join(' ')}
-                </p>
-              )}
-              {draft.sections.map((section, index) => (
-                <div
-                  className={styles.card}
-                  key={section.key}
-                  role="group"
-                  aria-labelledby={`section-label-${index}`}
-                >
-                  <div className={styles.cardHead}>
-                    <span className="small-label" id={`section-label-${index}`}>
-                      Section {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <div className={styles.iconButtons}>
-                      <button
-                        type="button"
-                        className={styles.iconButton}
-                        onClick={() => moveSection(index, -1)}
-                        disabled={index === 0}
-                        aria-label={`Move section ${index + 1} up`}
-                      >
-                        <ArrowUp size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.iconButton}
-                        onClick={() => moveSection(index, 1)}
-                        disabled={index === draft.sections.length - 1}
-                        aria-label={`Move section ${index + 1} down`}
-                      >
-                        <ArrowDown size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className={`${styles.iconButton} ${styles.danger}`}
-                        onClick={() =>
-                          setDraft((current) => ({
-                            ...current,
-                            sections: current.sections.filter((_, i) => i !== index),
-                          }))
-                        }
-                        disabled={draft.sections.length === 1}
-                        aria-label={`Remove section ${index + 1}`}
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                      </button>
-                    </div>
+                {draft.sources.map((source, index) => (
+                  <div
+                    className={styles.reSourceRow}
+                    key={source.key}
+                    role="group"
+                    aria-label={`Source ${index + 1}`}
+                  >
+                    {/* The board's short visible labels; the hidden prefix keeps each row's
+                        names unique ('Source 2 Title') for screen readers and voice control. */}
+                    <Field
+                      field={`sources.${index}.title`}
+                      label={
+                        <>
+                          <span className={styles.srOnly}>Source {index + 1} </span>Title
+                        </>
+                      }
+                      issues={grouped}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          className={styles.input}
+                          value={source.title}
+                          onChange={(event) => updateSource(index, { title: event.target.value })}
+                        />
+                      )}
+                    </Field>
+                    <Field
+                      field={`sources.${index}.url`}
+                      label={
+                        <>
+                          <span className={styles.srOnly}>Source {index + 1} </span>URL
+                        </>
+                      }
+                      issues={grouped}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          className={styles.input}
+                          type="url"
+                          inputMode="url"
+                          placeholder="https://"
+                          value={source.url}
+                          onChange={(event) => updateSource(index, { url: event.target.value })}
+                        />
+                      )}
+                    </Field>
+                    <button
+                      type="button"
+                      className={styles.reSmallButton}
+                      onClick={() =>
+                        update(
+                          'sources',
+                          draft.sources.filter((_, i) => i !== index),
+                        )
+                      }
+                      aria-label={`Remove source ${index + 1}`}
+                    >
+                      Remove
+                    </button>
                   </div>
-                  <Field field={`sections.${index}.heading`} label="Heading" issues={grouped}>
-                    {(props) => (
-                      <input
-                        {...props}
-                        className={styles.input}
-                        value={section.heading}
-                        onChange={(event) => updateSection(index, { heading: event.target.value })}
-                      />
-                    )}
-                  </Field>
-                  <Field field={`sections.${index}.paragraphs`} label="Paragraphs" issues={grouped}>
-                    {(props) => (
-                      <RichTextEditor
-                        {...props}
-                        resetKey={writingReset}
-                        label="Paragraphs"
-                        value={
-                          section.body ?? paragraphsToDocument(splitParagraphs(section.paragraphs))
-                        }
-                        onChange={(body) => updateSection(index, { body })}
-                        onBusy={setUploading}
-                        disabled={!ready || uploading || state.tone === 'saving' || refreshing}
-                      />
-                    )}
-                  </Field>
-                  <Field
-                    field={`sections.${index}.prompts`}
-                    label="Reflection prompts"
-                    optional
-                    hint="One per line. Shown as a list after the paragraphs."
-                    issues={grouped}
-                  >
-                    {(props) => (
-                      <textarea
-                        {...props}
-                        className={styles.input}
-                        rows={3}
-                        value={section.prompts}
-                        onChange={(event) => updateSection(index, { prompts: event.target.value })}
-                      />
-                    )}
-                  </Field>
-                </div>
-              ))}
-              <button
-                type="button"
-                className={styles.addButton}
-                onClick={() => update('sections', [...draft.sections, emptySection()])}
-              >
-                <Plus size={15} aria-hidden="true" /> Add section
-              </button>
-            </fieldset>
-
-            <SheetEditor
-              issues={grouped}
-              attachments={draft.attachments}
-              onChange={(value) => update('attachments', value)}
-              onBusy={setUploading}
-            />
-            <fieldset className={styles.fieldset} id="editor-sources">
-              <legend className={styles.legend}>Sources</legend>
-              <p className={styles.intro}>
-                Optional, including for published notes. Listed under “Further reading” when added.
-                Use full https:// addresses.
-              </p>
-              {grouped.get('sources') && (
-                <p className={styles.error} id="field-sources">
-                  {grouped.get('sources')!.join(' ')}
-                </p>
-              )}
-              {draft.sources.map((source, index) => (
-                <div
-                  className={styles.linkRow}
-                  key={source.key}
-                  role="group"
-                  aria-label={`Source ${index + 1}`}
+                ))}
+                <button
+                  type="button"
+                  className={styles.addButton}
+                  onClick={() => update('sources', [...draft.sources, emptySource()])}
                 >
-                  <Field
-                    field={`sources.${index}.title`}
-                    label={`Source ${index + 1} title`}
-                    issues={grouped}
-                  >
-                    {(props) => (
-                      <input
-                        {...props}
-                        className={styles.input}
-                        value={source.title}
-                        onChange={(event) =>
-                          update(
-                            'sources',
-                            draft.sources.map((item, i) =>
-                              i === index ? { ...item, title: event.target.value } : item,
-                            ),
-                          )
-                        }
-                      />
-                    )}
-                  </Field>
-                  <Field field={`sources.${index}.url`} label="URL" issues={grouped}>
-                    {(props) => (
-                      <input
-                        {...props}
-                        className={styles.input}
-                        type="url"
-                        inputMode="url"
-                        placeholder="https://"
-                        value={source.url}
-                        onChange={(event) =>
-                          update(
-                            'sources',
-                            draft.sources.map((item, i) =>
-                              i === index ? { ...item, url: event.target.value } : item,
-                            ),
-                          )
-                        }
-                      />
-                    )}
-                  </Field>
-                  <button
-                    type="button"
-                    className={`${styles.iconButton} ${styles.danger}`}
-                    onClick={() =>
-                      update(
-                        'sources',
-                        draft.sources.filter((_, i) => i !== index),
-                      )
-                    }
-                    aria-label={`Remove source ${index + 1}`}
-                  >
-                    <X size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                className={styles.addButton}
-                onClick={() => update('sources', [...draft.sources, emptySource()])}
-              >
-                <Plus size={15} aria-hidden="true" /> Add source
-              </button>
-            </fieldset>
-          </div>
+                  Add a source
+                </button>
+              </fieldset>
+            </div>
 
-          <aside className={styles.side} aria-label="Publishing">
-            <div className={styles.panel}>
-              <fieldset className={styles.fieldset}>
+            <aside className={styles.reColumn} aria-label="Note settings">
+              <fieldset className={styles.fieldset} id="editor-publishing">
                 <legend className={styles.legend}>Publishing</legend>
                 <fieldset className={styles.group} id="field-status">
-                  <legend className={styles.label}>Status</legend>
+                  <legend className={styles.srOnly}>Status</legend>
                   <div className={styles.choices}>
                     {researchStatuses.map((status) => (
                       <label className={styles.choice} key={status}>
@@ -543,7 +558,7 @@ export function ResearchEditor({
                     ))}
                   </div>
                 </fieldset>
-                <div className={styles.row2}>
+                <div className={`${styles.row2} ${styles.reDates}`}>
                   <Field field="publishedAt" label="Published" issues={grouped}>
                     {(props) => (
                       <input
@@ -568,11 +583,12 @@ export function ResearchEditor({
                   </Field>
                 </div>
                 <div className={styles.field}>
-                  <label className={styles.choice}>
+                  <label className={styles.check}>
                     <input
                       id="field-featuredOrder"
                       type="checkbox"
                       checked={draft.featuredOrder !== ''}
+                      disabled={homeFull}
                       onChange={(event) =>
                         update(
                           'featuredOrder',
@@ -583,18 +599,53 @@ export function ResearchEditor({
                       }
                       aria-describedby="field-featuredOrder-hint"
                     />
-                    <span>
-                      <strong>Show on home page</strong>
-                      <small id="field-featuredOrder-hint">
-                        Include in Selected research. Arrange cards in Overview. If no notes are
-                        selected, the home page shows all visible notes.
-                      </small>
-                    </span>
+                    <span>Show on home page</span>
                   </label>
+                  <p
+                    className={`${styles.hint} ${styles.reCheckHint}`}
+                    id="field-featuredOrder-hint"
+                  >
+                    {homeFull
+                      ? 'Three notes are already on the home page. Untick one in Overview to add this note.'
+                      : overHomeLimit
+                        ? 'More than three notes are ticked (saved before the limit), so the home page shows only three of them. Untick some in Overview.'
+                        : 'Include in Selected research, up to three notes. With none ticked, the home page shows the first three in notebook order.'}
+                  </p>
                   {grouped.get('featuredOrder') && (
                     <p className={styles.error}>{grouped.get('featuredOrder')!.join(' ')}</p>
                   )}
                 </div>
+                <Field
+                  field="noteNumber"
+                  label="Note number"
+                  optional
+                  hint="Leave blank to number this note automatically from its position in the notebook."
+                  issues={grouped}
+                >
+                  {(props) => (
+                    <input
+                      {...props}
+                      className={styles.input}
+                      type="number"
+                      min={1}
+                      max={9999}
+                      step={1}
+                      inputMode="numeric"
+                      placeholder={`Automatic (${String(number).padStart(2, '0')})`}
+                      value={draft.noteNumber}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setDraft((current) => {
+                          const next = { ...current, noteNumber: value };
+                          // Until artwork is picked, the suggested scene follows the number.
+                          if (coverChosen) return next;
+                          const scene = draftSuggestedScene(next, number).id;
+                          return { ...next, cover: { type: 'scene', scene } };
+                        });
+                      }}
+                    />
+                  )}
+                </Field>
                 <Field
                   field="download"
                   label="Download"
@@ -617,71 +668,46 @@ export function ResearchEditor({
                     />
                   )}
                 </Field>
+                <div className={styles.reCardFoot}>
+                  <button
+                    type="button"
+                    className="button-secondary"
+                    disabled={locked || !dirty}
+                    onClick={resetEdits}
+                  >
+                    Reset edits
+                  </button>
+                  {record && (
+                    <button type="button" className={styles.reRemove} onClick={remove}>
+                      <Trash2 size={15} aria-hidden="true" />
+                      Remove note
+                    </button>
+                  )}
+                </div>
               </fieldset>
-            </div>
-            <div className={styles.panel}>
-              <p className={`small-label ${styles.previewLabel}`}>Card preview</p>
-              <div className={styles.previewCard} inert>
-                <ResearchCard item={preview} number={number} privatePreview />
-              </div>
-            </div>
-          </aside>
-        </div>
 
-        <div className={styles.saveBar}>
-          <SaveStatus
-            state={refreshing ? { tone: 'saving', text: 'Updating preview…' } : state}
-            dirty={dirty}
-          />
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.secondary}
-              disabled={!ready || !dirty || state.tone === 'saving' || refreshing || uploading}
-              onClick={() => {
-                if (window.confirm('Discard unsaved edits?')) {
-                  reset();
-                  // The restored draft has its saved (or first suggested) cover again.
-                  setCoverChosen(Boolean(record));
-                  setWritingReset((value) => value + 1);
-                  setIssues([]);
-                  setFailure(undefined);
-                  setState({ tone: 'idle', text: 'Edits reset to the last saved version' });
-                }
-              }}
-            >
-              Reset edits
-            </button>
-            {record && (
-              <button
-                type="button"
-                className={`${styles.secondary} ${styles.delete}`}
-                onClick={remove}
-              >
-                <Trash2 size={15} aria-hidden="true" />
-                <span className={styles.buttonText}>Remove</span>
-              </button>
-            )}
-            {record && (
-              <Link
-                className={styles.secondary}
-                href={`/admin/research/${encodeURIComponent(record.id)}/preview/`}
-                aria-label={dirty ? 'Preview last saved version' : undefined}
-              >
-                <Eye size={15} aria-hidden="true" />
-                <span className={styles.buttonText}>Preview</span>
-              </Link>
-            )}
-            <button
-              type="submit"
-              className="button-primary"
-              disabled={!ready || state.tone === 'saving' || refreshing || uploading}
-            >
-              {isNew ? 'Create note' : 'Save changes'}
-            </button>
+              <ArtworkEditor
+                number={number}
+                draft={draft}
+                setDraft={setDraft}
+                issues={grouped}
+                onBusy={setUploading}
+                onCoverChosen={() => setCoverChosen(true)}
+              />
+
+              <section className={styles.fieldset} aria-labelledby="card-preview-heading">
+                <h2 className={styles.legend} id="card-preview-heading">
+                  Card preview
+                </h2>
+                {/* The public card itself, inert so its links cannot leave the editor. */}
+                <div className={styles.previewCard} inert>
+                  <ResearchCard item={preview} number={number} privatePreview />
+                </div>
+              </section>
+            </aside>
           </div>
-        </div>
-      </fieldset>
+        </fieldset>
+      </AdminSection>
     </form>
   );
 }

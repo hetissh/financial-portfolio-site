@@ -1,7 +1,6 @@
 // Attaches validated local and hosted spreadsheet viewers to a note.
 'use client';
 import { useState } from 'react';
-import { FileSpreadsheet, Plus, Upload, X } from 'lucide-react';
 import { attachmentSchema, googleSheetUrl, type Attachment } from '@/lib/content-schema';
 import { parseEmbedInput, sheetEmbed } from '@/lib/sheet-embed';
 import {
@@ -19,6 +18,18 @@ type Preview =
   | { kind: 'local'; label: string; data: WorkbookPreview }
   | { kind: 'embed'; attachment: Attachment };
 const noIssues = new Map<string, string[]>();
+
+/** The row's one-line description. Size and sheet count are not stored, so they are not shown. */
+function describeAttachment(attachment: Attachment) {
+  if (attachment.kind === 'google')
+    return attachment.embedUrl
+      ? 'Published Google Sheet, shown in the note'
+      : 'Google Sheets, opens in a new tab';
+  if (attachment.kind === 'microsoft') return 'Hosted Excel workbook';
+  return attachment.embedUrl
+    ? 'Uploaded Excel workbook with a hosted viewer. Visitors can download it.'
+    : 'Uploaded Excel workbook. Visitors can download it.';
+}
 
 export function SheetEditor({
   attachments,
@@ -40,6 +51,10 @@ export function SheetEditor({
   const [excelEmbed, setExcelEmbed] = useState('');
   const [excelOriginal, setExcelOriginal] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
+  // Attachment fields fold away behind 'Edit details'; a new attachment opens its own.
+  const [openDetails, setOpenDetails] = useState(() => new Set<string>());
+  // One connect form at a time, opened from its button in the add row.
+  const [connectForm, setConnectForm] = useState<'google' | 'microsoft' | null>(null);
   const failure = (cause: unknown) =>
     setError(cause instanceof Error ? cause.message : 'Could not read this sheet. Try again.');
   async function upload(file?: File) {
@@ -66,6 +81,7 @@ export function SheetEditor({
       if (!value.success)
         throw new Error('The admin returned an invalid workbook response. Try again.');
       onChange([...attachments, value.data.attachment]);
+      setOpenDetails((current) => new Set(current).add(value.data.attachment.id));
       setPreview({ kind: 'local', label: value.data.attachment.label, data: value.data.preview });
     } catch (cause) {
       failure(cause);
@@ -120,6 +136,8 @@ export function SheetEditor({
         return;
       }
       onChange([...attachments, attachment]);
+      setOpenDetails((current) => new Set(current).add(attachment.id));
+      setConnectForm(null);
       if (sheetEmbed(attachment)) setPreview({ kind: 'embed', attachment });
       if (provider === 'google') {
         setLabel('');
@@ -182,15 +200,21 @@ export function SheetEditor({
     }
   }
   const embedPreview = preview?.kind === 'embed' ? sheetEmbed(preview.attachment) : undefined;
+  const hasIssues = (index: number) =>
+    [...issues.keys()].some((key) => key.startsWith(`attachments.${index}.`));
+  function toggleDetails(id: string) {
+    setOpenDetails((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
   return (
     <fieldset className={styles.fieldset} disabled={busy} id="editor-sheets">
       <legend className={styles.legend}>Sheets &amp; models</legend>
-      <p className={styles.intro}>
-        Embed a hosted spreadsheet or upload an Excel file. Save the note after changing
-        attachments.
-      </p>
+      <p className={styles.intro}>Up to 12 per note. Save the note after changing attachments.</p>
       {error && (
-        <p role="alert" className={styles.uploadError}>
+        <p role="alert" className={styles.reAlert}>
           {error}
         </p>
       )}
@@ -199,263 +223,157 @@ export function SheetEditor({
           {issues.get('attachments')!.join(' ')}
         </p>
       )}
-      {attachments.map((attachment, index) => (
-        <div className={styles.sheetItem} key={attachment.id}>
-          <FileSpreadsheet size={22} aria-hidden="true" />
-          <div>
-            <Field
-              field={`attachments.${index}.label`}
-              label={`Sheet ${index + 1} name`}
-              issues={issues}
-            >
-              {(props) => (
-                <input
-                  {...props}
-                  className={styles.input}
-                  value={attachment.label}
-                  maxLength={120}
-                  onChange={(event) => change(attachment.id, 'label', event.target.value)}
-                />
-              )}
-            </Field>
-            <p className={styles.hint}>
-              {attachment.kind === 'google'
-                ? 'Google Sheets'
-                : attachment.kind === 'microsoft'
-                  ? 'Hosted Excel workbook'
-                  : 'Uploaded Excel workbook'}
-            </p>
-            {attachment.kind === 'google' && (
-              <Field
-                field={`attachments.${index}.url`}
-                label={`Sheet ${index + 1} link`}
-                issues={issues}
-              >
-                {(props) => (
-                  <input
-                    {...props}
-                    className={styles.input}
-                    type="url"
-                    value={attachment.url}
-                    onChange={(event) => change(attachment.id, 'url', event.target.value)}
-                  />
-                )}
-              </Field>
-            )}
-            <Field
-              field={`attachments.${index}.embedUrl`}
-              label={`Sheet ${index + 1} embed URL or code`}
-              optional={attachment.kind !== 'microsoft'}
-              hint={
-                attachment.kind === 'google'
-                  ? 'Use Publish to web → Embed in Google Sheets. Without an embed link, this stays an Open sheet link.'
-                  : 'Paste the generated embed link or iframe from OneDrive or SharePoint. Uploaded files keep their local preview when this is blank.'
-              }
-              issues={issues}
-            >
-              {(props) => (
-                <textarea
-                  {...props}
-                  className={styles.input}
-                  rows={2}
-                  maxLength={8192}
-                  value={attachment.embedUrl ?? ''}
-                  onChange={(event) => change(attachment.id, 'embedUrl', event.target.value)}
-                />
-              )}
-            </Field>
-            {attachment.kind !== 'google' && (
-              <Field
-                field={`attachments.${index}.originalUrl`}
-                label={`Sheet ${index + 1} original workbook link`}
-                optional
-                hint="Used by Open original. Defaults to the embed link."
-                issues={issues}
-              >
-                {(props) => (
-                  <input
-                    {...props}
-                    className={styles.input}
-                    type="url"
-                    value={attachment.originalUrl ?? ''}
-                    onChange={(event) => change(attachment.id, 'originalUrl', event.target.value)}
-                  />
-                )}
-              </Field>
-            )}
-            <div className={styles.actions}>
-              <button
-                className={styles.sheetAction}
-                type="button"
-                onClick={() => void showPreview(attachment)}
-              >
-                {attachment.kind === 'excel' && !attachment.embedUrl
-                  ? 'Preview workbook'
-                  : 'Preview embed'}
-              </button>
-              {attachment.kind === 'google' && (
-                <a
-                  className={styles.sheetAction}
-                  href={
-                    googleSheetUrl.safeParse(attachment.url).success ? attachment.url : undefined
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open Google Sheet ↗
-                </a>
-              )}
-              <button
-                className={styles.sheetAction}
-                type="button"
-                onClick={() => {
-                  onChange(attachments.filter((item) => item.id !== attachment.id));
-                  setPreview(null);
-                }}
-              >
-                <X size={14} aria-hidden="true" /> Remove attachment
-              </button>
-            </div>
-          </div>
-        </div>
-      ))}
-      {attachments.length < 12 && (
-        <>
-          <div className={styles.upload}>
-            <Upload size={23} aria-hidden="true" />
-            <div>
-              <label className={styles.label}>
-                Upload Excel workbook
-                <input
-                  type="file"
-                  accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                  onChange={(event) => {
-                    void upload(event.target.files?.[0]);
-                    event.target.value = '';
-                  }}
-                />
-              </label>
-              <p className={styles.hint}>
-                .xlsx · up to 5 MB · no macros or external workbook links. Publishing includes the
-                original file, including hidden content.
-              </p>
-              {busy && <p role="status">Reading workbook…</p>}
-            </div>
-          </div>
-          <div className={styles.google}>
-            <h3>Connect a Google Sheet</h3>
-            <label className={styles.sheetUrl}>
-              Google Sheet name
-              <input
-                className={styles.input}
-                value={label}
-                maxLength={120}
-                onChange={(event) => setLabel(event.target.value)}
-              />
-            </label>
-            <label className={styles.sheetUrl}>
-              Google Sheets sharing link
-              <input
-                className={styles.input}
-                type="url"
-                value={url}
-                onChange={(event) => setUrl(event.target.value)}
-                placeholder="https://docs.google.com/spreadsheets/d/…"
-              />
-            </label>
-            <div className={styles.sheetUrl}>
-              <label htmlFor="new-google-embed">Google Sheets embed URL or code</label>
-              <textarea
-                id="new-google-embed"
-                className={styles.input}
-                rows={2}
-                maxLength={8192}
-                value={googleEmbed}
-                onChange={(event) => setGoogleEmbed(event.target.value)}
-                placeholder="Paste the published /pubhtml link or iframe code"
-              />
-            </div>
-            <p className={styles.hint}>
-              In Google Sheets, choose File → Share → Publish to web → Embed. You can publish
-              selected sheets; the published view is read-only and does not show formulas. Only
-              embed content intended for your visitors. A sharing link alone remains an Open sheet
-              link.
-            </p>
-            <div className={styles.actions}>
-              <button className={styles.addButton} type="button" onClick={() => connect('google')}>
-                <Plus size={15} aria-hidden="true" /> Attach Google Sheet
-              </button>
-              <button
-                className={styles.sheetAction}
-                type="button"
-                onClick={() => connect('google', true)}
-              >
-                Preview Google embed
-              </button>
-            </div>
-          </div>
-          <div className={styles.google}>
-            <h3>Embed an Excel workbook</h3>
-            <label className={styles.sheetUrl}>
-              Excel workbook name
-              <input
-                className={styles.input}
-                value={excelLabel}
-                maxLength={120}
-                onChange={(event) => setExcelLabel(event.target.value)}
-              />
-            </label>
-            <div className={styles.sheetUrl}>
-              <label htmlFor="new-excel-embed">Excel embed URL or code</label>
-              <textarea
-                id="new-excel-embed"
-                className={styles.input}
-                rows={2}
-                maxLength={8192}
-                value={excelEmbed}
-                onChange={(event) => setExcelEmbed(event.target.value)}
-                placeholder="Paste the embed link or iframe from OneDrive or SharePoint"
-              />
-            </div>
-            <label className={styles.sheetUrl}>
-              Original Excel workbook link (optional)
-              <input
-                className={styles.input}
-                type="url"
-                value={excelOriginal}
-                onChange={(event) => setExcelOriginal(event.target.value)}
-                placeholder="https://onedrive.live.com/…"
-              />
-            </label>
-            <p className={styles.hint}>
-              Host the workbook on OneDrive or SharePoint, then use its Embed option. Visitors need
-              permission to view it. This adds a hosted viewer; it does not upload your file to
-              Microsoft.
-            </p>
-            <div className={styles.actions}>
-              <button
-                className={styles.addButton}
-                type="button"
-                onClick={() => connect('microsoft')}
-              >
-                <Plus size={15} aria-hidden="true" /> Attach Excel embed
-              </button>
-              <button
-                className={styles.sheetAction}
-                type="button"
-                onClick={() => connect('microsoft', true)}
-              >
-                Preview Excel embed
-              </button>
-            </div>
-          </div>
-        </>
+      {attachments.length > 0 && (
+        <ul className={styles.reSheetList} aria-label="Attached sheets">
+          {attachments.map((attachment, index) => {
+            // Fields with validation issues stay visible so the error summary can reach them.
+            const detailsOpen = openDetails.has(attachment.id) || hasIssues(index);
+            const detailsId = `sheet-details-${attachment.id}`;
+            return (
+              <li className={styles.reSheetRow} key={attachment.id}>
+                <div className={styles.reSheetSummary}>
+                  <div className={styles.reSheetName}>
+                    <strong>{attachment.label || `Sheet ${index + 1}`}</strong>
+                    <span>{describeAttachment(attachment)}</span>
+                  </div>
+                  <div className={styles.reSheetActions}>
+                    <button
+                      className={styles.reTextAction}
+                      type="button"
+                      onClick={() => void showPreview(attachment)}
+                    >
+                      Preview
+                      <span className={styles.srOnly}>
+                        {attachment.kind === 'excel' && !attachment.embedUrl
+                          ? ' workbook'
+                          : ' embed'}
+                      </span>
+                    </button>
+                    <button
+                      className={styles.reTextAction}
+                      type="button"
+                      aria-expanded={detailsOpen}
+                      aria-controls={detailsId}
+                      onClick={() => {
+                        if (!(detailsOpen && hasIssues(index))) toggleDetails(attachment.id);
+                      }}
+                    >
+                      Edit details
+                      <span className={styles.srOnly}> for sheet {index + 1}</span>
+                    </button>
+                    <button
+                      className={`${styles.reTextAction} ${styles.reDanger}`}
+                      type="button"
+                      onClick={() => {
+                        onChange(attachments.filter((item) => item.id !== attachment.id));
+                        setPreview(null);
+                      }}
+                    >
+                      Remove
+                      <span className={styles.srOnly}> attachment {attachment.label}</span>
+                    </button>
+                  </div>
+                </div>
+                <div id={detailsId} className={styles.reSheetDetails} hidden={!detailsOpen}>
+                  <Field
+                    field={`attachments.${index}.label`}
+                    label={`Sheet ${index + 1} name`}
+                    issues={issues}
+                  >
+                    {(props) => (
+                      <input
+                        {...props}
+                        className={styles.input}
+                        value={attachment.label}
+                        maxLength={120}
+                        onChange={(event) => change(attachment.id, 'label', event.target.value)}
+                      />
+                    )}
+                  </Field>
+                  {attachment.kind === 'google' && (
+                    <Field
+                      field={`attachments.${index}.url`}
+                      label={`Sheet ${index + 1} link`}
+                      issues={issues}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          className={styles.input}
+                          type="url"
+                          value={attachment.url}
+                          onChange={(event) => change(attachment.id, 'url', event.target.value)}
+                        />
+                      )}
+                    </Field>
+                  )}
+                  <Field
+                    field={`attachments.${index}.embedUrl`}
+                    label={`Sheet ${index + 1} embed URL or code`}
+                    optional={attachment.kind !== 'microsoft'}
+                    hint={
+                      attachment.kind === 'google'
+                        ? 'Use Publish to web → Embed in Google Sheets. Without an embed link, this stays an Open sheet link.'
+                        : 'Paste the generated embed link or iframe from OneDrive or SharePoint. Uploaded files keep their local preview when this is blank.'
+                    }
+                    issues={issues}
+                  >
+                    {(props) => (
+                      <textarea
+                        {...props}
+                        className={styles.input}
+                        rows={2}
+                        maxLength={8192}
+                        value={attachment.embedUrl ?? ''}
+                        onChange={(event) => change(attachment.id, 'embedUrl', event.target.value)}
+                      />
+                    )}
+                  </Field>
+                  {attachment.kind !== 'google' && (
+                    <Field
+                      field={`attachments.${index}.originalUrl`}
+                      label={`Sheet ${index + 1} original workbook link`}
+                      optional
+                      hint="Used by Open original. Defaults to the embed link."
+                      issues={issues}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          className={styles.input}
+                          type="url"
+                          value={attachment.originalUrl ?? ''}
+                          onChange={(event) =>
+                            change(attachment.id, 'originalUrl', event.target.value)
+                          }
+                        />
+                      )}
+                    </Field>
+                  )}
+                  {attachment.kind === 'google' &&
+                    googleSheetUrl.safeParse(attachment.url).success && (
+                      <a
+                        className={styles.reTextAction}
+                        href={attachment.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open Google Sheet ↗
+                      </a>
+                    )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
       {preview && (
-        <div className={styles.sheetPreview}>
-          <div className={styles.panelHead}>
-            <h3>{preview.kind === 'local' ? preview.label : preview.attachment.label}</h3>
-            <button className={styles.sheetAction} type="button" onClick={() => setPreview(null)}>
+        <div className={styles.reSheetPreview}>
+          <div className={styles.reSheetPreviewHead}>
+            <span>
+              Preview: {preview.kind === 'local' ? preview.label : preview.attachment.label}
+            </span>
+            <button className={styles.reTextAction} type="button" onClick={() => setPreview(null)}>
               Close preview
             </button>
           </div>
@@ -465,6 +383,175 @@ export function SheetEditor({
             embedPreview && <SheetEmbed label={preview.attachment.label} {...embedPreview} />
           )}
         </div>
+      )}
+      {attachments.length < 12 && (
+        <>
+          <div className={styles.actions}>
+            {/* A label styled as the button opens the visually hidden file picker. */}
+            <label className={`${styles.secondary} ${styles.reFileButton}`}>
+              Upload a workbook
+              <input
+                className={styles.srOnly}
+                type="file"
+                aria-describedby="sheet-upload-hint"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                onChange={(event) => {
+                  void upload(event.target.files?.[0]);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className={styles.secondary}
+              aria-expanded={connectForm === 'google'}
+              aria-controls="sheet-connect-form"
+              onClick={() => setConnectForm(connectForm === 'google' ? null : 'google')}
+            >
+              Connect a Google Sheet
+            </button>
+            <button
+              type="button"
+              className={styles.secondary}
+              aria-expanded={connectForm === 'microsoft'}
+              aria-controls="sheet-connect-form"
+              onClick={() => setConnectForm(connectForm === 'microsoft' ? null : 'microsoft')}
+            >
+              Embed an Excel workbook
+            </button>
+          </div>
+          <p className={styles.hint} id="sheet-upload-hint">
+            .xlsx · up to 5 MB · no macros or external workbook links. Publishing includes the
+            original file, including hidden content.
+          </p>
+          {/* Mounted only while busy: the editor's save line is the page's one lasting status. */}
+          {busy && (
+            <p className={styles.hint} role="status">
+              Reading workbook…
+            </p>
+          )}
+          <div id="sheet-connect-form" hidden={!connectForm}>
+            {connectForm === 'google' && (
+              <div className={styles.reConnectForm} role="group" aria-labelledby="google-heading">
+                <h3 id="google-heading">Connect a Google Sheet</h3>
+                <label className={styles.field}>
+                  <span className={styles.label}>Google Sheet name</span>
+                  <input
+                    className={styles.input}
+                    value={label}
+                    maxLength={120}
+                    onChange={(event) => setLabel(event.target.value)}
+                  />
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.label}>Google Sheets sharing link</span>
+                  <input
+                    className={styles.input}
+                    type="url"
+                    value={url}
+                    onChange={(event) => setUrl(event.target.value)}
+                    placeholder="https://docs.google.com/spreadsheets/d/…"
+                  />
+                </label>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="new-google-embed">
+                    Google Sheets embed URL or code
+                  </label>
+                  <textarea
+                    id="new-google-embed"
+                    className={styles.input}
+                    rows={2}
+                    maxLength={8192}
+                    value={googleEmbed}
+                    onChange={(event) => setGoogleEmbed(event.target.value)}
+                    placeholder="Paste the published /pubhtml link or iframe code"
+                  />
+                </div>
+                <p className={styles.hint}>
+                  In Google Sheets, choose File → Share → Publish to web → Embed. You can publish
+                  selected sheets; the published view is read-only and does not show formulas. Only
+                  embed content intended for your visitors. A sharing link alone remains an Open
+                  sheet link.
+                </p>
+                <div className={styles.actions}>
+                  <button
+                    className="button-primary"
+                    type="button"
+                    onClick={() => connect('google')}
+                  >
+                    Attach Google Sheet
+                  </button>
+                  <button
+                    className={styles.reTextAction}
+                    type="button"
+                    onClick={() => connect('google', true)}
+                  >
+                    Preview Google embed
+                  </button>
+                </div>
+              </div>
+            )}
+            {connectForm === 'microsoft' && (
+              <div className={styles.reConnectForm} role="group" aria-labelledby="excel-heading">
+                <h3 id="excel-heading">Embed an Excel workbook</h3>
+                <label className={styles.field}>
+                  <span className={styles.label}>Excel workbook name</span>
+                  <input
+                    className={styles.input}
+                    value={excelLabel}
+                    maxLength={120}
+                    onChange={(event) => setExcelLabel(event.target.value)}
+                  />
+                </label>
+                <div className={styles.field}>
+                  <label className={styles.label} htmlFor="new-excel-embed">
+                    Excel embed URL or code
+                  </label>
+                  <textarea
+                    id="new-excel-embed"
+                    className={styles.input}
+                    rows={2}
+                    maxLength={8192}
+                    value={excelEmbed}
+                    onChange={(event) => setExcelEmbed(event.target.value)}
+                    placeholder="Paste the embed link or iframe from OneDrive or SharePoint"
+                  />
+                </div>
+                <label className={styles.field}>
+                  <span className={styles.label}>Original Excel workbook link (optional)</span>
+                  <input
+                    className={styles.input}
+                    type="url"
+                    value={excelOriginal}
+                    onChange={(event) => setExcelOriginal(event.target.value)}
+                    placeholder="https://onedrive.live.com/…"
+                  />
+                </label>
+                <p className={styles.hint}>
+                  Host the workbook on OneDrive or SharePoint, then use its Embed option. Visitors
+                  need permission to view it. This adds a hosted viewer; it does not upload your
+                  file to Microsoft.
+                </p>
+                <div className={styles.actions}>
+                  <button
+                    className="button-primary"
+                    type="button"
+                    onClick={() => connect('microsoft')}
+                  >
+                    Attach Excel embed
+                  </button>
+                  <button
+                    className={styles.reTextAction}
+                    type="button"
+                    onClick={() => connect('microsoft', true)}
+                  >
+                    Preview Excel embed
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </>
       )}
     </fieldset>
   );

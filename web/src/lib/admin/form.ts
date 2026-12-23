@@ -126,11 +126,11 @@ export const emptyCertification = (): CertificationDraft => ({
   visible: true,
 });
 
-/** New notes start with the scene suggested for their (still empty) category and number. */
 /**
  * The scene a draft suggests: from its category, else from the number it will show, which is
  * the typed Note number when set and the automatic position otherwise. The picker's
- * "Suggested" caption and a new note's default cover both use this, so they always agree.
+ * "Suggested" caption and the re-suggestion on Category or Note number edits (until a cover
+ * is chosen) both use this, so they always agree.
  */
 export function draftSuggestedScene(
   draft: Pick<ResearchDraft, 'category' | 'noteNumber'>,
@@ -153,6 +153,7 @@ export function researchToDraft(record?: Research, number = 1): ResearchDraft {
     status: record?.status ?? 'draft',
     featuredOrder: record?.featuredOrder?.toString() ?? '',
     noteNumber: record?.noteNumber?.toString() ?? '',
+    // New notes start with the scene suggested for their (still empty) category and number.
     cover: record ? record.cover : { type: 'scene', scene: suggestedScene('', number).id },
     question: record?.question ?? '',
     sections: record?.sections.map((section) => ({
@@ -310,7 +311,7 @@ const labels: Record<string, string> = {
   status: 'Status',
   noteNumber: 'Note number',
   featuredOrder: 'Home page selection',
-  question: 'Guiding question',
+  question: 'Opening line',
   sections: 'Sections',
   heading: 'Heading',
   paragraphs: 'Paragraphs',

@@ -1,8 +1,11 @@
 // Filters the public notebook while preserving server-rendered cards and their numbering.
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { flipPositions, playFlip } from '@/lib/motion';
+import { entryLabel } from '@/lib/research-order';
+import { TiltGroup } from './PointerDepth';
 
 type ArchiveEntry = {
   id: string;
@@ -23,6 +26,18 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
   const searchInput = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<'cards' | 'list'>('cards');
   const [expanded, setExpanded] = useState(false);
+  const results = useRef<HTMLDivElement>(null);
+  const before = useRef<ReturnType<typeof flipPositions> | null>(null);
+  // Notes glide to their new places after a filter, search or view change.
+  const change = (update: () => void) => {
+    before.current = flipPositions(results.current);
+    update();
+  };
+  useLayoutEffect(() => {
+    if (!before.current) return;
+    playFlip(results.current, before.current);
+    before.current = null;
+  });
   const categories = [...new Set(entries.map((entry) => entry.category))];
   const words = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const matches = entries.filter(
@@ -43,8 +58,8 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
 
   return (
     <>
-      <div className="public-section archive-tools">
-        <div className="public-frame archive-toolbar">
+      <div className="archive-tools">
+        <div className="public-wide archive-toolbar">
           <div className="archive-filters" role="group" aria-label="Filter by category">
             {[null, ...categories].map((option) => (
               <button
@@ -52,10 +67,12 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
                 className="archive-chip"
                 type="button"
                 aria-pressed={category === option}
-                onClick={() => {
-                  setCategory(option);
-                  setExpanded(false);
-                }}
+                onClick={() =>
+                  change(() => {
+                    setCategory(option);
+                    setExpanded(false);
+                  })
+                }
               >
                 {option ?? 'All'}
               </button>
@@ -70,30 +87,36 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
                 name="q"
                 autoComplete="off"
                 value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setExpanded(false);
-                }}
+                onChange={(event) =>
+                  change(() => {
+                    setSearch(event.target.value);
+                    setExpanded(false);
+                  })
+                }
               />
             </label>
             <div className="archive-views" role="group" aria-label="Research view">
               <button
                 type="button"
                 aria-pressed={view === 'cards'}
-                onClick={() => setView('cards')}
+                onClick={() => change(() => setView('cards'))}
               >
                 Cards
               </button>
-              <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+              <button
+                type="button"
+                aria-pressed={view === 'list'}
+                onClick={() => change(() => setView('list'))}
+              >
                 List
               </button>
             </div>
           </div>
         </div>
       </div>
-      <div className="public-section">
-        <div className="public-frame archive-results">
-          <p className="archive-count" role="status">
+      <TiltGroup>
+        <div ref={results} className="public-wide archive-results">
+          <p className="archive-count data-label" role="status">
             <span className={hasMore ? 'archive-desktop-count' : undefined}>Showing {count}</span>
             {hasMore && (
               <span className="archive-mobile-count">
@@ -101,6 +124,7 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
               </span>
             )}
             {category && ` in ${category}`}
+            {search.trim() && ` for “${search.trim()}”`}
           </p>
           {matches.length ? (
             // An ordered list: notebook order is meaningful, as on the design's list view.
@@ -108,6 +132,7 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
               {matches.map((entry, index) => (
                 <li
                   key={entry.id}
+                  data-flip={entry.id}
                   id={index === mobileLimit ? 'archive-more-start' : undefined}
                   className={hasMore && index >= mobileLimit ? 'archive-overflow' : undefined}
                 >
@@ -115,8 +140,10 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
                     entry.card
                   ) : (
                     <Link className="archive-row" href={`/research/${entry.slug}/`}>
-                      <span>{entry.number}</span>
-                      <span className="archive-row-title">{entry.title}</span>
+                      <span className="data-label">{entryLabel(entry.number)}</span>
+                      <span className="archive-row-title">
+                        <Highlighted text={entry.title} words={words} />
+                      </span>
                       <span>{entry.category}</span>
                       <span>{entry.label}</span>
                     </Link>
@@ -126,8 +153,7 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
             </ol>
           ) : (
             <div className="empty-state">
-              <h2>No matching notes</h2>
-              <p>Try another search or category.</p>
+              <h2>No notes match that search</h2>
               <button
                 className="button-secondary"
                 type="button"
@@ -137,7 +163,7 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
                   searchInput.current?.focus();
                 }}
               >
-                Clear filters
+                Clear search and filters
               </button>
             </div>
           )}
@@ -147,7 +173,17 @@ export function ResearchArchive({ entries }: { entries: ArchiveEntry[] }) {
             </button>
           )}
         </div>
-      </div>
+      </TiltGroup>
     </>
   );
+}
+
+/** Marks the searched words inside a title; the text itself is unchanged for screen readers. */
+function Highlighted({ text, words }: { text: string; words: string[] }) {
+  if (!words.length) return text;
+  // Words are matched literally, so a search such as "a+b" cannot break the pattern.
+  const pattern = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return text
+    .split(new RegExp(`(${pattern})`, 'gi'))
+    .map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : part));
 }
