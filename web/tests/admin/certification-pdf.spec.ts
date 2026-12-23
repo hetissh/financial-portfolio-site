@@ -26,9 +26,10 @@ test('certification PDF publishes with its entry and disappears when hidden', as
   await page.goto('/');
   // The phone capsule leaves out links to sections of the same page.
   const link = page.getByRole('link', { name: 'Credentials' });
-  if (await link.isVisible()) await link.click();
-  else await page.goto('/#credentials');
-  await expect(page).toHaveURL(/#credentials$/);
+  if (await link.isVisible()) {
+    await link.click();
+    await expect(page).toHaveURL(/#credentials$/);
+  }
   const credential = page.locator('.home-credentials li').filter({ hasText: 'Sample PDF award' });
   await expect(credential.getByRole('link', { name: /PDF/ })).toBeVisible();
   const publicUrl = await credential.getByRole('link', { name: /PDF/ }).getAttribute('href');
