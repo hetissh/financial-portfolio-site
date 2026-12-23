@@ -826,3 +826,47 @@ research and uploaded assets were preserved.
   hydration warning seen in the earlier run.
 - Verification used local and isolated test content. The hosted Worker and its
   production data were outside this verification run.
+
+## CR: Navy stages for the public site — 23 December 2026
+
+Applied the updated "Final design" boards to the home page, research index, note
+page and 404. Refreshed `showcase-formatting`, `showcase-images` and
+`showcase-workflow` with checks for the capsule navigation, note wall, tickets,
+model slider, email row and Pause motion. They remain
+`sample`; no other file under `web/src/content/` changed.
+
+- Content validation, source comments, lint, public and admin type checks, all
+  251 unit tests and the static preview build passed. Prettier passed on
+  maintained files; two untracked `.tmp-*revvis*` scripts that predate this CR
+  still fail `format:check`.
+- The static browser run passed 113 tests with 12 skips across Chromium,
+  Firefox, WebKit, mobile Chromium and mobile WebKit, including axe checks. The
+  contents heading size in notes was corrected after that run and checked in a
+  rebuilt preview by screenshot only.
+- Compared the rebuilt pages with the boards at 390 and 1440 pixels, and checked
+  for sideways overflow from 320 to 1920 pixels.
+- Applied the updated Admin boards: navy header, titles and sign-in, release ring,
+  home-page switches, section dragging and an optional opening line. Fixed two
+  server/browser ID mismatches in the section and certification rows. All 252 unit
+  tests and a second public browser run (113 passed, 12 skipped) passed after this.
+- Admin browser tests pass in Chromium, Firefox and mobile WebKit except in
+  `auth.spec.ts`: one test looks for a "Two accounts." heading the page does not
+  have (all three browsers) and one cannot reach Sign out inside the phone menu
+  (mobile WebKit). That file is protected from automated edits. A new test in
+  `theme.spec.ts` covers phone sign-out. The runs were split by browser and file
+  while tests were being corrected, not one uninterrupted run.
+- The Cloudflare Worker build was not run.
+- Follow-up: removed the bracketed labels ("[ Admin ]", "[ Fig. 01 ]" and similar)
+  from every page on request. All 252 unit tests passed, and the Chromium and mobile
+  WebKit public runs passed 45 tests with 5 skips. The admin browser suite was not
+  repeated for this copy change.
+- Follow-up: removed the "Inside the model" text block and the Methodology drawer,
+  menu item and corner button on request. Unit tests and the Chromium and mobile
+  WebKit public browser runs were repeated and passed.
+- Follow-up: the home stage now fills the window with one fixed picture at every
+  size, with only its pixel edges animated. Checked by screenshot at 390, 820, 1440 and 2000 pixels wide. All 251 unit
+  tests passed; Chromium and mobile WebKit public runs passed 43 with 5 skips.
+- Follow-up: added a glow around the capsule navigation and removed the home page map.
+  Unit tests and the Chromium and mobile WebKit public runs passed again.
+- Follow-up: the note wall now loops with any number of notes and has no arrow buttons.
+  Unit tests and the Chromium, desktop WebKit and mobile WebKit public runs passed.

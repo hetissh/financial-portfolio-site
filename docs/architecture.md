@@ -78,13 +78,22 @@ The optional `portfolioTitle`, `researchLead`, and `researchAccent` profile
 fields control the home hero title and the introduction under Selected
 research. Existing profiles fall back to `displayName` and the default research
 lines. `role` appears under the hero title, and the existing `intro` is the hero
-description and search description. Homepage and Profile admin routes show
-focused sections of the same editor draft and save through the same validated,
-versioned profile API; the legacy
+description and search description. `/admin/home/` and `/admin/profile/` render
+the same merged "Homepage and profile" editor (`ProfileEditorPage` →
+`ProfileEditor`), which saves the whole draft through the same validated,
+versioned profile API; the Homepage route only marks its nav item and moves
+focus to the Home page card. Fields the site does not show (Name, the About
+section and the long Contact heading) stay editable in a closed "Saved for
+later" card so they keep round-tripping. Its Release card holds "Approved for
+release" with copy chosen from the runtime (`SITE_MODE` locally; the Cloudflare
+site always reads as production and refuses an unapproved profile). The legacy
 `headline` fields remain in JSON for compatibility but are no longer shown
 in the home hero.
 Profile contact links and the optional contact email render in a compact
-contact section after page content. The home page renders a separate
+contact section after page content. Its line under "Get in touch" is the saved
+`contact.intro` (at most 200 characters; empty is allowed) or, when empty or
+absent, the design sentence `contactIntroFallback` in `lib/profile-sections.ts`,
+which is also the editor's default. The home page renders a separate
 credentials section after selected research, containing only the visible
 résumé and certifications.
 Legacy profiles parse with an empty certification list and a hidden résumé.
@@ -124,19 +133,22 @@ the lede, calls to action, the art credit and up to four visible notes in
 publication-date order, with numbers resolved from the saved notebook order.
 `HomeModel` is a small client component that shows a fictional five-year
 discounted-cash-flow workbook with DCF, Inputs and Sensitivity sheets (WAI-ARIA
-tabs). The fixed cash flows and exact NPV maths live in `lib/home-model.ts`. The
-Inputs sheet keeps an 11/12/13% rate select that recalculates the DCF sheet;
-Recalculate (hidden on phones, as on the board) replays a row-by-row reveal,
-which also plays once when the model first scrolls into view. Server and
+tabs). The fixed cash flows and exact NPV maths live in `lib/home-model.ts`. A
+discount-rate slider (10 to 14% in half points) recalculates every sheet;
+Recalculate replays a row-by-row reveal, which also plays once when the model
+first scrolls into view. Server and
 no-script renders show the complete DCF sheet. The example is independent of
 attached workbooks, whose previews still show cached values. Selected research
-reuses the shared card in a wrapping grid on wide screens and a swipe rail
-without arrow buttons on phones, in notebook order. Credentials show the still
+shows ticket cards, one per row, and at most three notes
+(`lib/home-selection.ts`): those ticked for the home page (`featuredOrder`), or
+the first three in notebook order when none are. Stored content that ticks more
+than three still loads and validates; the three with the lowest `featuredOrder`
+are shown. Credentials show the still
 life beside the visible résumé and certification rows, with a native disclosure
 for longer certification lists. The optional `profile.resumeUpdatedAt` date is
 stamped with the editor's local date when a résumé is uploaded in admin,
-editable there, dropped when the résumé is removed, and shown as "PDF, updated
-Month YYYY"; profiles without it show "PDF". It is part of the profile JSON in
+editable there, dropped when the résumé is removed, and shown in the ledger as "Mon YYYY"
+in the Issued column; profiles without it leave that column empty. It is part of the profile JSON in
 both the local file and D1, so it needs no migration and older backups restore
 unchanged.
 
@@ -184,15 +196,81 @@ also the number the admin picker's "Suggested" caption uses. Stored data is not
 rewritten; the next admin save writes the new shape. New notes start with the
 scene suggested for their category until the author picks artwork.
 
-`working-papers.css` provides the public palette and responsive layout. The
-shared header includes a native mobile menu. A full-bleed blue contact band
-with the armillary sprite (played once when scrolled into view, still under
-reduced motion) appears on content pages when contact information is available,
-and the contact navigation link points to it. The footer shares the band's
-blue and fills the rest of short pages. The protected editor keeps its own
-palette while rendering public surfaces for the saved article preview. The
-design illustrations in `public/images/working-papers/` are static site assets
-separate from uploaded content and generated media.
+`working-papers.css` holds the shared public controls, the archive and the article
+body; `stage.css` holds the page openings and chrome. Every public page opens on a
+navy stage with one-bit art and joins paper sections through a dithered `.seam`.
+`SiteHeader` renders the capsule navigation in a sticky, zero-height dock.
+Phones keep the badge, Research and the motion switch in the capsule, plus Admin
+on the combined site.
+The navy contact band appears when contact information is available; its email row
+is a mailto link that also copies the address. The footer shares the navy and
+fills the rest of short pages. The design illustrations in
+`public/images/working-papers/` are static site assets separate from uploaded
+content and generated media.
+
+Motion is decoration over server-rendered HTML. `lib/motion.ts` owns reduced
+motion, the Pause motion choice (localStorage `fp-motion`, applied as
+`html[data-motion='paused']`) and list glides. `MotionEffects` draws the progress
+bar and hides an element for a reveal only after hydration and only while it is
+below the window, so a missing script never hides content. `PointerDepth` feeds
+pointer positions to CSS variables for card tilt. The home stage fills the
+window with one fixed picture at every size; only the sprite's broken edges animate. The home model's tilt uses CSS
+scroll timelines where the browser has them. `ResearchWall` hangs notes on a
+curved wall that loops endlessly; short lists repeat, and only one copy of each
+note is exposed to the keyboard and screen readers. The home page
+renders tickets for the chosen notes and the first three of each topic on the
+server; `SelectedResearch` only switches between them. Reading times are estimated
+from each note's own words (`lib/reading-time.ts`).
+
+The root layout wraps that visitor chrome (preview strip and header, contact
+band, footer) in the client `VisitorOnly` gate, which leaves it out of the HTML
+of admin and sign-in routes (`isAdminSurface`: first path segment `admin`,
+`login`, `forgot-password`, `reset-password` or `confirm-email`). It decides
+with `usePathname()` during server rendering, so it works in the Node admin,
+the Cloudflare Worker and the static export without making public pages
+dynamic. The protected admin layout draws its own header (`AdminHeader`: brand,
+the Admin navigation, View site and a plain-POST Sign out; below 1024 px a menu
+that also says which admin is signed in) and pages compose the
+`AdminSection`, `AdminPageHead` and `AdminEditorBar` blocks. The header and page
+heads use the public navy stage and seam; sections share the public column. The sign-in pages use `SignInShell`, a split
+with the one-bit rider painting. Both opt into the public buttons, text links
+and focus ring through `[data-admin-surface]`; the shared admin field, card and
+status styles live in `admin.module.css`. The saved-article preview renders the
+public article unchanged under the admin header.
+
+The overview (`admin/page.admin.tsx`) shows release readiness from the real
+build checks, content counts, the research table (`ResearchOrganizer` with
+presentational `OrganizerRow`s) and a homepage link. Order changes stay a draft
+until Save order, whose bar appears only while there is something to save so it
+never covers a row on load. Each row's "On home page" tick saves at once through
+`PUT /admin/api/research-home/` (`{ id, onHomePage }`) with the same collection
+version as the order save; the response returns the new version, so an unsaved
+order can still be saved, and a stale tab gets a conflict. Only the note's
+`featuredOrder` changes in its stored JSON (local file or D1 row), so other
+stored fields, including retired covers, are written back as they were. The
+server refuses a fourth tick, there and in note create/update, but a note that
+is already ticked may stay ticked; D1 re-counts ticked rows inside the update to
+close the race between two tabs. Phones show the board's note cards with a
+tools row for reordering, five at a time until Show all.
+
+The research editor (`ResearchEditor`) renders its own `AdminEditorBar` inside
+the note form, so the head's buttons share the form's lock while a save, upload
+or refresh is running. The head shows the last saved title and status (never
+the unsaved radio choice), the save line, Preview of the saved version, Save
+draft (saves with status Draft, and asks first when that would take a live
+note off the site) and a primary button named after its effect: Publish /
+Publish changes, or Save example when Example is chosen. Both send the same
+versioned `PUT`/`POST` with `If-Match` as before; ⌘S / Ctrl+S saves the status
+chosen in the Publishing radios, and Enter in a field never submits. The head
+is sticky on tall desktop windows, replacing the old bottom save bar. The body
+is a main column (The note, whose opening line may be empty, Sections, Sheets & models, Sources) and an aside
+(Publishing with note number, download, Reset edits and Remove note; Cover;
+the public `ResearchCard` as the card preview). Sections (`ResearchSections`),
+attachment fields and the rich-text image controls collapse with `hidden`
+rather than unmounting, so error-summary links and editor undo history
+survive, and any part with a validation issue stays open. Copy that names
+storage follows `NEXT_PUBLIC_PORTFOLIO_DATA_SOURCE` (file names locally, D1
+and the cloud trash in the Worker).
 
 1. **Public build:** `npm run build` validates all JSON with Zod and checks
    referenced assets, selects notes for `SITE_MODE`, prepares visible downloads
@@ -210,6 +288,12 @@ separate from uploaded content and generated media.
    temporary file and rename. A slug change changes the filename. Deletes move
    note JSON into ignored `.admin-trash/`. A successful server-mode edit
    revalidates visitor pages; saving content does not rebuild the static export.
+   Admin management (`AdminAccounts`) lists the two equal slots (no invitations
+   or roles): rename, remove or restore the other admin's access (`PUT
+   /admin/api/admins/{id}/` with the slot's `updatedAt`, 409 when stale) and,
+   with password sign-in only, email changes and the own password change. In
+   cloud mode the page passes `signIn="access"`, hides those forms (their routes
+   answer 404) and says that Cloudflare Access one-time codes handle sign-in.
 3. **Uploads and embeds:** Sharp normalizes/crops accepted local images. In
    Cloudflare Workers, the browser normalizes images to bounded WebP objects
    before upload, and the Worker stores them directly in the private R2
@@ -269,6 +353,17 @@ separate from uploaded content and generated media.
    The Worker entrypoint stays on Vinext's fetch handler so bindings remain
    available in that runtime; browser-visible mode flags are separately
    compiled into the client bundle.
+
+### LinkedIn OAuth groundwork
+
+The server-side client in `web/src/lib/linkedin/oauth.ts` exchanges an
+authorization code and resolves the LinkedIn member through UserInfo.
+Migration `0002_linkedin_oauth.sql` seeds a disabled setting and stores hashes
+of pending state and browser proof values. State expires after ten minutes and
+is bound to the initiating admin slot and its current auth version. D1 consumes
+a matching state with one conditional delete, and disabling the integration
+clears pending state. The [integration plan](../plans/LINKEDIN_INTEGRATION.md)
+tracks the admin routes, connection storage and posting jobs.
 
 ## Security and failure boundaries
 

@@ -29,6 +29,12 @@ import {
   readResearchOrder,
 } from '@/lib/content';
 import { automaticNoteNumber, noteNumber, researchOrderSchema } from '../research-order';
+import {
+  HOME_PAGE_LIMIT_MESSAGE,
+  applyHomePageChoice,
+  exceedsHomePageLimit,
+  homePageChoiceSchema,
+} from '../home-selection';
 import type { ContentIssue } from './form';
 
 export class ContentValidationError extends Error {
@@ -219,6 +225,7 @@ function validateResearch(
   others: StoredResearch[],
   root: string,
   ownFile?: string,
+  previous?: Research,
 ): Research {
   const parsed = researchSchema.safeParse(input);
   if (!parsed.success) throw new ContentValidationError(toIssues(parsed.error, input));
@@ -235,6 +242,14 @@ function validateResearch(
     issues.push({ path: 'id', message: 'Another note already uses this ID' });
   if (record.download && !assetExists(record.download))
     issues.push({ path: 'download', message: `No file at public${record.download}` });
+  if (
+    exceedsHomePageLimit(
+      record,
+      previous,
+      others.map((entry) => entry.record),
+    )
+  )
+    issues.push({ path: 'featuredOrder', message: HOME_PAGE_LIMIT_MESSAGE });
   if (
     record.cover?.type === 'image' &&
     !record.cover.unsplash &&
@@ -299,6 +314,7 @@ export function updateResearch(
     existing.filter((entry) => entry !== current),
     root,
     current.file,
+    current.record,
   );
   // Files are named after the slug; a slug change renames the file.
   const file = `${record.slug}.json`;
@@ -363,4 +379,49 @@ export function reorderResearch(
   }
   writeJson(path.join(root, 'research-order.json'), { ids });
   return { ids, version: collectionVersion(existing, ids) };
+}
+
+/**
+ * Ticks or unticks one note for the home page from the overview. It is checked against the same
+ * collection version as the notebook order (every note's version is part of it), so a stale tab
+ * gets a conflict instead of overwriting a newer save, and only that note's file is rewritten.
+ * The response carries the new collection version, so the overview can keep saving the order.
+ */
+export function setHomePage(
+  input: unknown,
+  { root = contentRoot(), expectedVersion }: StoreOptions = {},
+) {
+  const existing = readStoredResearch(root);
+  const ids = readResearchOrder(root);
+  if (!expectedVersion || collectionVersion(existing, ids) !== expectedVersion)
+    throw new VersionConflictError();
+  const parsed = homePageChoiceSchema.safeParse(input);
+  if (!parsed.success) throw new ContentValidationError(toIssues(parsed.error, input));
+  const current = existing.find((entry) => entry.record.id === parsed.data.id);
+  if (!current) throw new RecordNotFoundError(`No research note with ID ${parsed.data.id}`);
+  const file = path.join(root, 'research', current.file);
+  const stored = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+  const result = applyHomePageChoice(
+    stored,
+    sortResearch(
+      existing.map((entry) => entry.record),
+      ids,
+    ),
+    parsed.data,
+  );
+  if (!result.ok)
+    throw new ContentValidationError([{ path: 'onHomePage', message: result.message }]);
+  if (result.changed) {
+    // The stored body was valid when read; parse again so a write can never break the file.
+    researchSchema.parse(result.body);
+    writeJson(file, result.body);
+  }
+  const saved = readStoredResearch(root);
+  const record = saved.find((entry) => entry.record.id === parsed.data.id)!.record;
+  return {
+    id: record.id,
+    onHomePage: record.featuredOrder !== undefined,
+    noteVersion: recordVersion(record),
+    version: collectionVersion(saved, ids),
+  };
 }

@@ -16,7 +16,7 @@ export const showcaseImageIds = [
   '90f3fe01-a1b2-4c33-8d44-e55500000002',
 ] as const;
 const currentChange =
-  'Refresh Working Papers with one-bit artwork, revised page layouts and interactive model tabs.';
+  'Open every public page on a navy one-bit stage, with capsule navigation, a note wall, ticket cards and a pause for motion.';
 const text = (value: string, marks?: RichMark[]): RichNode => ({
   type: 'text',
   text: value,
@@ -89,13 +89,13 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'In the admin editor and Overview, newly uploaded cover art loads through the authenticated preview route before publication and after reload; no broken image or hydration warning appears.',
       ),
       item(
-        'Overview keeps the blue grid visible, shows real published, draft and release counts, and lists compact research rows with usable order, edit and preview controls. Sample notes stay labelled as examples.',
+        'Every admin page opens on the navy stage used by the public site. Overview shows a ring with the share of release checks passed, real published, draft and example counts, and compact research rows with usable order, home-page switch, edit and preview controls. Sample notes stay labelled as examples.',
       ),
       item(
         'Compare the Evidence in pictures dithered cover in Overview, the research archive and the article. The same crop and tone settings should carry through.',
       ),
       item(
-        'Check the cool paper background, navy headings, cobalt links, ruled margins and one-bit illustrations on home, the research index, a note and a missing page.',
+        'Open home, the research index, a note and a missing page. Each opens on a navy stage with one-bit art, and a dithered seam joins navy to paper. The contact band and footer are navy on every page.',
       ),
       item(
         'Scroll to the bottom of the home, research, article and admin pages, including with a fast trackpad gesture. The footer should stay at the viewport edge without a large empty grid below it.',
@@ -110,13 +110,13 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'Open Homepage from the navigation or yellow overview action. Edit the portfolio title, introduction and two research transition lines; the preview should respond, and saving should update the public page. Profile still edits identity and saved About and Contact content.',
       ),
       item(
-        'On the home page, three or fewer selected notes rest in one row on a wide screen with no arrow controls; on tablets and phones, or with four or more notes, the rail scrolls and its arrows appear. Visible résumé and certifications appear together in a compact Credentials section after selected research. Hide them in Profile and confirm they disappear from the public home page.',
+        'On home, Selected research shows up to three notes as tickets, stacked one per row. When the notebook has more than one topic, topic buttons switch between the chosen notes and the first three notes of a topic. Credentials follow as a ledger of item, issuer, date and check links. Hide them in Profile and confirm they disappear from the public home page.',
       ),
       item(
         'In Profile, attach a PDF up to 5 MB to a certification. Preview it before saving, then save and confirm its PDF action appears in the dedicated home credentials section. Hide the certification and confirm the public PDF link disappears. Invalid files should leave the draft editable.',
       ),
       item(
-        'When the profile has visible credentials, the Credentials navigation link should take you to their home-page section from home or a research page. Contact should appear only when a contact method exists and should lead to the illustrated Get in touch panel on home.',
+        'When the profile has visible credentials, the Credentials navigation link should take you to their home-page section from home or a research page. Contact should appear only when a contact method exists and should lead to the Get in touch band.',
       ),
       item(
         'In the combined cloud server after the migration, sign in to Admin on the same origin as the public site; save a profile edit, image, workbook and certification PDF, then reload the public page. The saved files and content should persist after a server restart. Keep draft media inaccessible without an admin session.',
@@ -146,13 +146,13 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin home hero preview updates before saving; after saving, reload home to see the title in the header and hero heading, the role and description beneath it, and the two research lines under Selected research.',
       ),
       item(
-        'On home, check the still-life illustration and its caption, the research link and up to four latest notes. On a screen 1600 px or wider, the hero heading, notes list and illustration grow with the frame, so no wide empty band sits between the copy and the art. In the example model, select Inputs and change the discount rate. Compare all three rates on Sensitivity, then return to DCF and check that the formula and present value reflect your selection. Recalculate replays the animation when motion is allowed.',
+        'On home, move the discount rate slider under the example model. The formula, table and total change together and changed figures flash. Compare one point either side on Sensitivity. Recalculate replays the rows when motion is allowed. The floating figures over the title are examples and say so.',
       ),
       item(
-        'In the archive, filter by category, search by title, try Cards and List, and clear a search with no matches. In a note, use In this note to jump to the question, a body section and any attached sheets. On a phone, open its disclosure first.',
+        'On the research index, the note wall drifts in an endless loop: drag it or scroll it sideways; tabbing to a card turns the wall to it. Below, filter by category, search by title and see the match marked, try Cards and List, and clear a search with no matches. In a note, use In this note to jump to a section and any attached sheets. On a phone, open its disclosure first.',
       ),
       item(
-        'At 390px, use Menu to open the header links and check the one-column reading layout. At 320px, check both card and list views for sideways overflow. Back to top should restore focus to the page heading.',
+        'At 390px, the capsule keeps the badge, Research and the motion switch. At 320px, check the pages for sideways overflow. Back to top should restore focus to the page heading.',
       ),
       item(
         'With credentials hidden and no contact methods, their links and panels should disappear. With more than three visible certifications, expand the credentials list and verify that every visible entry remains available.',
@@ -394,7 +394,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
               'When hosted admin access is enabled, sign in through Cloudflare Access with each of the two bound admin emails using the emailed one-time code. Each email should map to its fixed slot; disabling the other slot should end its access even though Access still lets it through, the current account cannot disable itself, and Sign out should return to the Access sign-in page.',
             ),
             item(
-              'The email link opens a draft in your email app addressed to the saved profile email. Sending happens in that app.',
+              'The email row opens a draft in your email app addressed to the saved profile email and also copies the address. A short notice confirms the copy, or shows the address if the browser blocks it. Sending happens in your app.',
             ),
             item('An invalid email should prevent saving and explain the issue.'),
           ),
@@ -482,7 +482,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
           numbers(
             '1',
             item(
-              'Use Show on home page in Publishing to select cards for the home rail; Overview arranges the selected cards too.',
+              'Use Show on home page in Publishing to select tickets for the home page; Overview arranges the selected cards too.',
             ),
             item(
               'In Admin Overview, drag a handle to move a research card. Dragging also works with touch; the page can scroll normally away from the handles.',
@@ -511,13 +511,13 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
           'Portfolio admin palette',
           bullets(
             item(
-              'Overview, Homepage, Profile and New note show the blue grid around warm ivory editing panels, navy actions and brass focus and active accents.',
+              'Overview, Homepage, Profile and New note show a navy header and title, a dithered seam, white editing cards on paper and blue focus and active accents.',
             ),
             item(
               'Active navigation, keyboard focus, checked controls and crop dialogs remain clear on desktop and mobile.',
             ),
             item(
-              'Selected green controls and Save buttons keep light, readable labels against their accent backgrounds.',
+              'Save, Publish and Preview stay readable on the navy title bar, including while disabled, and an hourglass turns while a save runs.',
             ),
             item(
               'Successful saves and published badges remain green; invalid fields and failed saves remain red.',
@@ -526,7 +526,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
               'The Homepage hero preview shows the title, role, description, Read the research action and research introduction in the public blue and yellow. Saved article previews keep the same reading colours.',
             ),
             item(
-              'Choose View site, then return to admin. The public pages use a cool paper background and cobalt contact panel. The saved article preview uses the same reading layout.',
+              'Choose View site, then return to admin. The public pages open on navy stages and end with a navy contact band. The saved article preview uses the same reading layout.',
             ),
             item(
               'At the end of an admin or public page, scroll past the footer and confirm the page stops at the footer edge on desktop and mobile.',

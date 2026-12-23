@@ -56,6 +56,8 @@ describe('public professional details', () => {
     const markup = renderToStaticMarkup(<ContactCredentials profile={sample} />);
     expect(markup).toContain('mailto:hello@example.com?subject=Research%20question');
     expect(markup).toContain('LinkedIn');
+    // The address is shown because the row also copies it.
+    expect(markup).toContain('<small>copies hello@example.com</small>');
     // Rows are a real list, email first, then each saved link in its saved order.
     expect(markup).toContain('<ul class="contact-links" role="list">');
     expect(markup.match(/<li>/g)).toHaveLength(2);
@@ -63,15 +65,17 @@ describe('public professional details', () => {
     // The band is full bleed (no frame rules), and the sprite is decorative and still until seen.
     expect(markup).not.toContain('public-frame');
     expect(markup).toContain('<span class="contact-armillary" aria-hidden="true"></span>');
+    // The saved Contact introduction is the line under the heading.
+    expect(markup).toContain('<p>Say hello</p>');
     const credentials = renderToStaticMarkup(<HomeCredentials profile={sample} />);
     expect(credentials).toContain('Read my CV');
     expect(credentials).toContain('Financial Modelling');
     expect(credentials).toContain('Verify');
     // Without a saved date the résumé row says only "PDF"; certificate links name their row.
-    expect(credentials).toContain('<span>PDF</span>');
-    expect(credentials).toContain('aria-label="View certificate for Financial Modelling"');
-    expect(credentials).toContain('>View certificate</a>');
-    expect(credentials).toContain('Issued February 2026');
+    expect(credentials).toContain('<span class="ledger-issuer">PDF</span>');
+    expect(credentials).toContain('aria-label="Certificate for Financial Modelling"');
+    expect(credentials).toContain('>Certificate</a>');
+    expect(credentials).toContain('Feb 2026');
     expect(credentials).toContain(
       '/downloads/certifications/00000000-0000-4000-8000-000000000001.pdf',
     );
@@ -95,13 +99,40 @@ describe('public professional details', () => {
       ],
     });
     const markup = renderToStaticMarkup(<HomeCredentials profile={sample} />);
-    expect(markup).toContain('PDF, updated March 2026');
+    expect(markup).toContain('Mar 2026');
     expect(markup).toContain('Credential ID EX-20417');
-    expect(markup).toContain('Issued November 2025');
-    expect(markup).toContain('Expires June 2028');
-    expect(markup).toContain('Résumé and certifications, with links to check each one.');
+    expect(markup).toContain('Nov 2025');
+    expect(markup).toContain('Expires Jun 2028');
+    expect(markup).toContain('Résumé and certifications, with a way to check each one.');
     expect(markup.indexOf('credentials-title')).toBeLessThan(markup.indexOf('still-life.png'));
     expect(markup).toContain('loading="lazy"');
+  });
+  it('falls back to the design sentence when the Contact introduction is empty or absent', () => {
+    const fallback = '<p>For questions about the research, collaboration or roles.</p>';
+    const contact = {
+      label: 'Contact',
+      heading: 'Hello',
+      accent: '',
+      intro: '   ',
+      email: 'hello@example.com',
+      emailLabel: 'Email',
+      emailSubject: 'Research question',
+    };
+    const empty = profileSchema.parse({ ...profile, contact });
+    // Whitespace trims to an empty (now valid) introduction.
+    expect(empty.contact?.intro).toBe('');
+    expect(renderToStaticMarkup(<ContactCredentials profile={empty} />)).toContain(fallback);
+    const absent = profileSchema.parse({
+      ...profile,
+      contact: undefined,
+      contactLinks: [{ label: 'LinkedIn', href: 'https://example.com/profile' }],
+    });
+    expect(renderToStaticMarkup(<ContactCredentials profile={absent} />)).toContain(fallback);
+    // The admin field and the schema share a 200-character limit.
+    expect(
+      profileSchema.safeParse({ ...profile, contact: { ...contact, intro: 'x'.repeat(201) } })
+        .success,
+    ).toBe(false);
   });
   it('rejects an invalid résumé date', () => {
     expect(profileSchema.safeParse({ ...profile, resumeUpdatedAt: '2026-02-30' }).success).toBe(

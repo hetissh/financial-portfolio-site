@@ -26,6 +26,21 @@ export function activeSectionId(
   return active;
 }
 
+/**
+ * The contents section a URL hash points at, or undefined. A malformed shared link (such as a
+ * cut-off `#%E0%A4%A`) makes decodeURIComponent throw; it is treated as no target so the
+ * highlight keeps working instead of raising a page error.
+ */
+export function sectionFromHash(hash: string, ids: ReadonlySet<string>): string | undefined {
+  let id: string;
+  try {
+    id = decodeURIComponent(hash.replace(/^#/, ''));
+  } catch {
+    return undefined;
+  }
+  return ids.has(id) ? id : undefined;
+}
+
 /** Scrolling further than this from where a followed link landed releases its highlight. */
 const PIN_SCROLL_TOLERANCE = 8;
 
@@ -54,8 +69,9 @@ export function keepsPin(
  * initial state shows without JavaScript; links work either way. After hydration a
  * rAF-throttled scroll listener and a ResizeObserver keep `aria-current` on the section
  * being read. A followed contents link stays current while its section is on screen and the
- * reader stays where the link landed, even if it is too short to reach the reading line. Phones show the native disclosure instead
- * of the sticky list (CSS switches them); it closes when a link is chosen.
+ * reader stays where the link landed, even if it is too short to reach the reading line.
+ * Phones show the native disclosure instead of the sticky list (CSS switches them); it closes
+ * when a link is chosen.
  */
 export function ArticleContents({ items }: { items: ContentsItem[] }) {
   const [active, setActive] = useState<string | undefined>(items[0]?.id);
@@ -87,14 +103,8 @@ export function ArticleContents({ items }: { items: ContentsItem[] }) {
       if (!frame) frame = requestAnimationFrame(update);
     };
     const followHash = () => {
-      let id: string;
-      // A malformed shared link (such as a cut-off %E0%A4) must not break the highlight.
-      try {
-        id = decodeURIComponent(window.location.hash.slice(1));
-      } catch {
-        return;
-      }
-      if (!ids.has(id)) return;
+      const id = sectionFromHash(window.location.hash, ids);
+      if (!id) return;
       // The browser has already scrolled to the fragment when hashchange fires.
       pinned = id;
       pinnedY = window.scrollY;
@@ -142,7 +152,7 @@ export function ArticleContents({ items }: { items: ContentsItem[] }) {
   return (
     <>
       <div className="article-toc">
-        <h2>In this note</h2>
+        <h2 className="data-label">In this note</h2>
         {list()}
       </div>
       <details className="article-toc-mobile">

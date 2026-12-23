@@ -16,6 +16,7 @@ const {
   createCloudResearch,
   readCloudAdminContent,
   reorderCloudResearch,
+  setCloudHomePage,
   trashCloudResearch,
   updateCloudResearch,
   saveCloudProfile,
@@ -23,7 +24,7 @@ const {
 const { readPublicPortfolio } = await import('../../src/lib/cloud/reader');
 const { accessAdmin, cloudPublicAdmins, cloudUpdateAdmin } =
   await import('../../src/lib/cloud/admins');
-const { VersionConflictError } = await import('../../src/lib/admin/store');
+const { ContentValidationError, VersionConflictError } = await import('../../src/lib/admin/store');
 const { AuthInputError } = await import('../../src/lib/admin/auth-store');
 
 const profile = {
@@ -72,6 +73,65 @@ describe('D1 content store', () => {
     expect(trash).toEqual([{ note_id: first.id }]);
     // A trashed ID stays reserved.
     expect((await createCloudResearch(draft('third'))).id).toBe('note-03');
+  });
+
+  it('ticks notes for the home page against the collection version, up to three', async () => {
+    const notes: Awaited<ReturnType<typeof createCloudResearch>>[] = [];
+    for (const slug of ['one', 'two', 'three', 'four'])
+      notes.push(await createCloudResearch(draft(slug)));
+    let { orderVersion } = await readCloudAdminContent();
+    for (const item of notes.slice(0, 3)) {
+      const saved = await setCloudHomePage({ id: item.id, onHomePage: true }, orderVersion);
+      expect(saved).toMatchObject({ id: item.id, onHomePage: true });
+      expect(saved.version).toBe((await readCloudAdminContent()).orderVersion);
+      orderVersion = saved.version;
+    }
+    await expect(
+      setCloudHomePage({ id: notes[3].id, onHomePage: true }, orderVersion),
+    ).rejects.toBeInstanceOf(ContentValidationError);
+    const stale = orderVersion;
+    const removed = await setCloudHomePage({ id: notes[0].id, onHomePage: false }, orderVersion);
+    await expect(
+      setCloudHomePage({ id: notes[3].id, onHomePage: true }, stale),
+    ).rejects.toBeInstanceOf(VersionConflictError);
+    await setCloudHomePage({ id: notes[3].id, onHomePage: true }, removed.version);
+    const content = await readCloudAdminContent();
+    expect(content.research.filter((item) => item.featuredOrder !== undefined)).toHaveLength(3);
+    // An editor save cannot add a fourth tick either.
+    const first = content.research.find((item) => item.id === notes[0].id)!;
+    await expect(
+      updateCloudResearch(first.id, { ...first, featuredOrder: 0 }, first.version),
+    ).rejects.toBeInstanceOf(ContentValidationError);
+  });
+
+  it('refuses a tick when another tab fills the home page between the read and the write', async () => {
+    const notes: Awaited<ReturnType<typeof createCloudResearch>>[] = [];
+    for (const slug of ['one', 'two', 'three', 'four'])
+      notes.push(await createCloudResearch(draft(slug)));
+    const { orderVersion } = await readCloudAdminContent();
+    // Another writer ticks three notes after this request has checked the version, just before
+    // its UPDATE runs: only the count inside the UPDATE can catch that.
+    const db = state.d1!.db;
+    const prepare = db.prepare.bind(db);
+    db.prepare = (sql: string) => {
+      if (sql.startsWith('UPDATE portfolio_research SET body = ?1'))
+        for (const item of notes.slice(0, 3))
+          state
+            .d1!.sqlite.prepare(
+              'UPDATE portfolio_research SET body = json_set(body, ?, 0) WHERE id = ?',
+            )
+            .run('$.featuredOrder', item.id);
+      return prepare(sql);
+    };
+    await expect(
+      setCloudHomePage({ id: notes[3].id, onHomePage: true }, orderVersion),
+    ).rejects.toBeInstanceOf(VersionConflictError);
+    const row = state
+      .d1!.sqlite.prepare(
+        "SELECT json_extract(body, '$.featuredOrder') AS value FROM portfolio_research WHERE id = ?",
+      )
+      .get(notes[3].id) as { value: unknown };
+    expect(row.value).toBeNull();
   });
 
   it('rejects a stale profile save', async () => {

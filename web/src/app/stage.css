@@ -1,0 +1,2261 @@
+/* Implements the final design's stages, capsule navigation, seams, motion and page chrome. */
+
+/*
+ * One idea runs through the motion: pixels resolving out of noise. Loops (sprites, the live dot)
+ * stop with the Pause motion switch through html[data-motion='paused'] and never start under
+ * prefers-reduced-motion, where globals.css removes every animation and transition.
+ */
+
+/* Shared type and pieces */
+.data-label {
+  font: 12px/1.35 var(--wp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wp-muted);
+}
+
+.data-label strong {
+  font-weight: 400;
+  color: var(--wp-ink);
+}
+
+.mono-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--wp-link);
+  font: 13px/1.35 var(--wp-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mono-link:hover {
+  color: var(--wp-ink);
+}
+
+.mono-button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--wp-control);
+  border-radius: var(--wp-radius-control);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 12px var(--wp-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mono-button:hover {
+  border-color: var(--wp-blue);
+  background: var(--wp-tint);
+}
+
+/* A 96 px dither tile joins paper to navy; flipped, it goes from navy back to paper. */
+.seam {
+  height: 96px;
+  background: var(--wp-paper) url('/images/working-papers/seam.png') 0 0 / 96px 96px repeat-x;
+  image-rendering: pixelated;
+}
+
+.seam-up {
+  transform: scaleY(-1);
+}
+
+/* Labels roll to a drawn copy of themselves; the empty alternative keeps it out of the name. */
+.roll {
+  display: inline-block;
+  overflow: hidden;
+  height: 1.3em;
+  line-height: 1.3em;
+  vertical-align: middle;
+}
+
+.roll > span,
+.roll::after {
+  display: block;
+  transition: transform 520ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.roll::after {
+  content: attr(data-label);
+  content: attr(data-label) / '';
+}
+
+:is(a, button):is(:hover, :focus-visible) .roll > span,
+:is(a, button):is(:hover, :focus-visible) .roll::after {
+  transform: translateY(-100%);
+}
+
+.live-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4f74ff;
+  animation: live-pulse 1.8s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(79 116 255 / 0.6);
+  }
+  to {
+    box-shadow: 0 0 0 8px rgb(79 116 255 / 0);
+  }
+}
+
+/* Pixel resolve: 8 px blocks arrive in six masks. */
+@keyframes pixel-resolve {
+  0% {
+    mask-image: linear-gradient(transparent, transparent);
+  }
+  14% {
+    mask-image: url('/images/working-papers/resolve/resolve-1.png');
+  }
+  29% {
+    mask-image: url('/images/working-papers/resolve/resolve-2.png');
+  }
+  43% {
+    mask-image: url('/images/working-papers/resolve/resolve-3.png');
+  }
+  57% {
+    mask-image: url('/images/working-papers/resolve/resolve-4.png');
+  }
+  71% {
+    mask-image: url('/images/working-papers/resolve/resolve-5.png');
+  }
+  86% {
+    mask-image: url('/images/working-papers/resolve/resolve-6.png');
+  }
+  100% {
+    mask-image: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* MotionEffects marks only off-screen elements 'waiting', so nothing hides without it. */
+[data-reveal='pixels'][data-reveal-state='waiting'] {
+  opacity: 0;
+}
+
+[data-reveal='pixels'][data-reveal-state='in'] {
+  mask-size: 96px 96px;
+  animation: pixel-resolve var(--wp-slow) both;
+}
+
+[data-reveal='text'][data-reveal-state='waiting'] {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(14px);
+}
+
+[data-reveal='text'][data-reveal-state='in'] {
+  transition:
+    filter 800ms var(--wp-ease),
+    opacity 800ms var(--wp-ease),
+    transform 800ms var(--wp-ease);
+}
+
+html[data-motion='paused']
+  :is(.home-hero-art, .live-dot, .index-stage-art, .contact-armillary, .polyhedron, .hourglass) {
+  animation-play-state: paused;
+}
+
+/* Page progress */
+.page-progress {
+  position: fixed;
+  z-index: 60;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--wp-blue);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+/* Capsule navigation. The header has no box, so the sticky dock can follow the whole page. */
+.site-header {
+  display: contents;
+}
+
+.capsule-dock {
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  height: 0;
+  padding-inline: 12px;
+}
+
+/* The offset lives here, not on the dock, so it is 14 px both at rest and when stuck. */
+.capsule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 6px 8px 6px 6px;
+  border-radius: 12px;
+  background: var(--wp-ink);
+  /* A dark shadow vanishes on navy, so a blue glow lifts it there; the last layer is for paper. */
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.2),
+    0 0 28px 2px rgb(79 116 255 / 0.45),
+    0 14px 36px -8px rgb(47 79 214 / 0.55),
+    0 20px 40px -16px rgb(0 0 0 / 0.7);
+  color: var(--wp-on-blue);
+  transform: translateY(14px);
+}
+
+.capsule > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgb(247 248 251 / 0.82);
+  font: 12.5px var(--wp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.capsule > :is(a, button):hover,
+.capsule > a[aria-current] {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--wp-on-blue);
+}
+
+.capsule > .capsule-brand {
+  padding: 0 8px 0 3px;
+}
+
+.capsule-brand .brand-badge {
+  width: 30px;
+  height: 30px;
+}
+
+.capsule :is(a, button):focus-visible {
+  outline-color: var(--wp-on-blue);
+}
+
+/* Stages: the navy opening of every page. */
+.stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--wp-ink);
+  color: var(--wp-paper);
+}
+
+.stage .data-label {
+  color: var(--wp-on-blue-muted);
+}
+
+.stage h1 {
+  color: var(--wp-on-blue);
+  text-shadow:
+    0 0 30px var(--wp-ink),
+    0 0 10px var(--wp-ink);
+}
+
+.stage :is(a, button, h1):focus-visible {
+  outline-color: var(--wp-on-blue);
+}
+
+.stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.stage-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: var(--wp-paper);
+  color: var(--wp-ink);
+  font: 13px var(--wp-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.stage-button:hover {
+  background: var(--wp-tint);
+}
+
+.stage-button-quiet {
+  background: rgb(15 23 48 / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
+  color: var(--wp-on-blue);
+}
+
+.stage-button-quiet:hover {
+  background: rgb(47 79 214 / 0.55);
+}
+
+/* Home stage: always the full window, under the preview strip when there is one. */
+.home-hero {
+  --strip: 0px;
+  --stage-height: max(560px, calc(100svh - var(--strip)));
+  height: var(--stage-height);
+}
+
+body:has(.preview-note) .home-hero {
+  --strip: 32px;
+}
+
+/* The picture is fixed: centred, scaled to cover the stage, and the same on every screen. Only
+   the blocks along its top and bottom edges change, through the sprite's ten frames. */
+.home-hero-art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, calc(var(--stage-height) * 1.875));
+  aspect-ratio: 720 / 384;
+  background: url('/images/working-papers/school-of-athens.png') 0 0 / 1000% 100% no-repeat;
+  image-rendering: pixelated;
+  opacity: 0.92;
+  mask-size: 96px 96px;
+  translate: -50% -50%;
+  animation:
+    pixel-resolve 1s both,
+    hero-frames 4s steps(10) 1s infinite;
+}
+
+/* 111.1111% of the (container - sprite) span is exactly ten frames; steps() lands on each. */
+@keyframes hero-frames {
+  to {
+    background-position: 111.1111% 0;
+  }
+}
+
+.home-hero-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 46% 30% at 50% 54%,
+    rgb(15 23 48 / 0.86) 0%,
+    rgb(15 23 48 / 0.55) 55%,
+    rgb(15 23 48 / 0) 100%
+  );
+}
+
+.home-hero-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px var(--wp-gutter) 0;
+}
+
+.home-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  text-align: center;
+}
+
+.public-page .home-hero h1 {
+  font-size: clamp(64px, 11.5vw, 200px);
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+  text-shadow:
+    0 0 34px var(--wp-ink),
+    0 0 12px var(--wp-ink);
+  white-space: nowrap;
+}
+
+.public-page .home-hero h1.is-long {
+  font-size: clamp(44px, 6.5vw, 104px);
+  line-height: 0.95;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+/* Text never sits straight on the art: small labels get a navy panel. */
+:is(.home-hero-copy, .index-stage-foot) .data-label {
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: rgb(15 23 48 / 0.86);
+}
+
+.index-stage-foot .data-label {
+  margin-left: -9px;
+}
+
+/* Tight navy halos clear the dither behind the smaller words. */
+.home-hero-intro {
+  text-shadow:
+    0 0 14px var(--wp-ink),
+    0 0 6px var(--wp-ink),
+    0 0 4px var(--wp-ink),
+    0 0 2px var(--wp-ink);
+}
+
+.home-hero-copy .data-label {
+  color: var(--wp-on-blue);
+}
+
+.home-hero-intro {
+  max-width: 460px;
+  color: var(--wp-on-blue-copy);
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.home-hero-cards {
+  position: absolute;
+  inset: 90px 0;
+  perspective: 1100px;
+}
+
+.data-card {
+  --ry: -14deg;
+  --rx: 6deg;
+  --z: 60;
+  position: absolute;
+  top: 4%;
+  left: 4%;
+  display: grid;
+  width: 178px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(247 248 251 / 0.96);
+  box-shadow:
+    0 0 0 1px rgb(15 23 48 / 0.25),
+    0 24px 50px -22px rgb(0 0 0 / 0.8);
+  color: var(--wp-ink);
+  transform: translateZ(calc(var(--z) * 1px)) rotateY(var(--ry)) rotateX(var(--rx));
+}
+
+.data-card:nth-child(2) {
+  --ry: 12deg;
+  --rx: -6deg;
+  --z: 120;
+  top: 2%;
+  left: 80%;
+}
+
+.data-card:nth-child(3) {
+  --ry: 16deg;
+  --rx: 4deg;
+  --z: 30;
+  top: 64%;
+  left: 84%;
+}
+
+.data-card:nth-child(4) {
+  --ry: -8deg;
+  --rx: 8deg;
+  --z: 90;
+  top: 66%;
+  left: 6%;
+}
+
+.data-card-label {
+  color: var(--wp-muted);
+  font: 11px/1.35 var(--wp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.data-card-flag {
+  margin-top: 4px;
+}
+
+.data-card-value {
+  margin-top: 4px;
+  font: 26px/1.05 var(--wp-serif);
+}
+
+.data-card-detail {
+  margin-top: 2px;
+  color: var(--wp-link);
+  font: 12px/1.35 var(--wp-mono);
+}
+
+.data-card-detail[data-tone='gain'] {
+  color: var(--wp-gain);
+}
+
+.data-card-detail[data-tone='loss'] {
+  color: var(--wp-loss);
+}
+
+.data-card svg {
+  width: 100%;
+  height: 30px;
+  margin-top: 6px;
+}
+
+.data-card polyline {
+  fill: none;
+  stroke: var(--wp-blue);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Between phones and wide screens the cards would cover the title. */
+@media (min-width: 641px) and (max-width: 1099px) {
+  .home-hero-cards {
+    display: none;
+  }
+}
+
+/* Example model */
+/* Clips the tilted sheets sideways only; `hidden` would make it a scroller and stop view(). */
+.home-model {
+  overflow-x: clip;
+  padding-bottom: 64px;
+  background: var(--wp-ink);
+  color: var(--wp-paper);
+}
+
+.model-scene {
+  position: relative;
+  height: 720px;
+}
+
+.model-art {
+  height: 100%;
+  background: var(--wp-ink) url('/images/working-papers/death-of-socrates.png') center 30% / 1440px
+    855px no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Fades the picture's hard edges into the navy: top and bottom, then both sides. */
+.model-art::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      var(--wp-ink) 0%,
+      rgb(15 23 48 / 0) 12%,
+      rgb(15 23 48 / 0) 58%,
+      rgb(15 23 48 / 0.7) 84%,
+      var(--wp-ink) 100%
+    ),
+    linear-gradient(
+      90deg,
+      var(--wp-ink) calc(50% - 720px),
+      rgb(15 23 48 / 0) calc(50% - 600px),
+      rgb(15 23 48 / 0) calc(50% + 600px),
+      var(--wp-ink) calc(50% + 720px)
+    );
+  content: '';
+}
+
+/* The workbook overlaps the foot of the painting, centred beneath it. */
+.model-layout {
+  margin-top: -240px;
+}
+
+.model-stack {
+  max-width: 960px;
+  margin-inline: auto;
+  position: relative;
+  min-width: 0;
+  perspective: 1400px;
+}
+
+.model-window {
+  position: relative;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--wp-surface);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.2),
+    0 40px 80px -30px rgb(0 0 0 / 0.8);
+  color: var(--wp-ink);
+}
+
+/* Two blank sheets fan out behind the window while it scrolls in; at rest they are hidden. */
+.model-ghost {
+  position: absolute;
+  inset: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background:
+    linear-gradient(var(--wp-paper) 0 38px, transparent 38px),
+    repeating-linear-gradient(var(--wp-surface) 0 33px, var(--wp-line) 33px 34px);
+  box-shadow: 0 0 0 1px var(--wp-line);
+  color: var(--wp-muted);
+  font-size: 13px;
+  opacity: 0;
+}
+
+/* Scroll-linked where supported; other browsers simply show the window flat. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .model-window {
+      animation: sheet-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+
+    .model-ghost {
+      --depth: 2;
+      animation: ghost-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+
+    .model-ghost + .model-ghost {
+      --depth: 1;
+    }
+
+    .model-art {
+      animation: art-drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes sheet-settle {
+  from {
+    transform: rotateX(22deg) rotateZ(-5deg) translateY(30px);
+  }
+}
+
+@keyframes ghost-settle {
+  from {
+    opacity: 1;
+    transform: rotateX(22deg) rotateZ(-5deg)
+      translate3d(calc(44px * var(--depth)), calc(-40px * var(--depth)), calc(-80px * var(--depth)));
+  }
+}
+
+@keyframes art-drift {
+  from {
+    background-position-y: 14%;
+  }
+  to {
+    background-position-y: 46%;
+  }
+}
+
+.model-files {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--wp-line);
+  background: var(--wp-paper);
+}
+
+.model-files .data-label {
+  margin: 2px 10px 8px;
+  font-size: 11px;
+}
+
+.model-files button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--wp-copy);
+  font: 12px/1.35 var(--wp-mono);
+  text-align: left;
+}
+
+.model-files button:hover,
+.model-files button[data-current] {
+  background: var(--wp-tint);
+  color: var(--wp-link);
+}
+
+.model-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.model-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--wp-line);
+  background: var(--wp-paper);
+}
+
+.model-title .window-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: #cdd3e0;
+}
+
+.model-file {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-tabs {
+  display: flex;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--wp-line);
+}
+
+.model-tabs button {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  box-shadow: inset 0 -2px 0 transparent;
+  color: var(--wp-muted);
+  font-size: 14px;
+  transition: box-shadow var(--wp-medium) var(--wp-ease);
+}
+
+.model-tabs button:is(:hover, [aria-selected='true']) {
+  color: var(--wp-ink);
+}
+
+.model-tabs button[aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--wp-blue);
+}
+
+/* The window clips overflow, so the shared ring is drawn inside these. */
+.public-page :is(.model-tabs button, .model-table-wrap):focus-visible {
+  outline-offset: calc(var(--wp-focus-width) * -1);
+}
+
+.model-formula {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--wp-line);
+  font-size: 13px;
+}
+
+.model-formula i {
+  color: var(--wp-muted);
+  font: italic 13px var(--wp-serif);
+}
+
+.model-formula code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--wp-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-status[data-state='busy'] {
+  color: var(--wp-link);
+}
+
+.model-table-wrap {
+  overflow-x: auto;
+  padding: 14px;
+}
+
+/* Fixed layout with a <colgroup> matches the design's column fractions on every sheet. */
+.model-table {
+  width: 100%;
+  min-width: 460px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: normal;
+  table-layout: fixed;
+}
+
+.model-table :is(th, td) {
+  padding: 8px 10px;
+  border: 1px solid var(--wp-line);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+  transition: opacity 200ms;
+}
+
+.model-table :is(th, td):first-child {
+  text-align: left;
+}
+
+.model-table thead th {
+  background: #f2f4f9;
+  font-weight: 600;
+}
+
+.model-table tfoot :is(th, td) {
+  background: var(--wp-tint);
+  color: var(--wp-link);
+  font-weight: 600;
+}
+
+.model-table .is-gain {
+  color: var(--wp-gain);
+}
+
+.model-table .is-loss {
+  color: var(--wp-loss);
+}
+
+/* Rows not yet reached by the Recalculate reveal. */
+.model-table .is-pending > * {
+  opacity: 0.12;
+}
+
+.model-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 4px 14px 14px;
+}
+
+.model-actions label {
+  display: flex;
+  flex: 0 1 380px;
+  align-items: center;
+  gap: 12px;
+}
+
+.model-actions label .data-label {
+  color: var(--wp-ink);
+}
+
+.model-actions input {
+  flex: 1;
+  min-width: 80px;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--wp-blue);
+  cursor: pointer;
+}
+
+.model-rate {
+  min-width: 48px;
+  font: 13px var(--wp-mono);
+}
+
+.model-terminal {
+  margin-top: auto;
+  padding: 10px 14px;
+  background: var(--wp-ink);
+  color: var(--wp-on-blue-muted);
+  font: 13px/1.5 var(--wp-mono);
+}
+
+.model-terminal span {
+  color: var(--wp-on-ink-muted);
+}
+
+.model-terminal strong {
+  color: var(--wp-on-blue);
+  font-weight: 400;
+}
+
+.model-terminal em {
+  color: #7fd1a7;
+  font-style: normal;
+}
+
+/* Selected research */
+.selected-research {
+  display: grid;
+  gap: 20px;
+  padding-block: 40px 88px;
+}
+
+.selected-research-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.public-page :is(.selected-research, .home-credentials) h2 {
+  font-size: 56px;
+  line-height: 1;
+}
+
+.section-lead {
+  margin-top: 10px;
+  color: var(--wp-muted);
+  font-size: 17px;
+}
+
+.ticket-picker {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topic-chip,
+.archive-chip {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--wp-control);
+  border-radius: var(--wp-radius-pill);
+  background: var(--wp-surface);
+  color: var(--wp-ink);
+  font: 12px var(--wp-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    background var(--wp-fast),
+    color var(--wp-fast),
+    transform var(--wp-fast);
+}
+
+.topic-chip:hover {
+  border-color: var(--wp-ink);
+}
+
+.topic-chip[aria-pressed='true'] {
+  border-color: var(--wp-ink);
+  background: var(--wp-ink);
+  color: var(--wp-on-blue);
+}
+
+:is(.topic-chip, .archive-chip):active {
+  transform: scale(0.96);
+}
+
+.ticket-list {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  border-radius: 12px;
+  background: var(--wp-surface);
+  box-shadow:
+    0 0 0 1px var(--wp-card-line),
+    0 12px 28px -18px rgb(15 23 48 / 0.3);
+  color: var(--wp-ink);
+  transition:
+    transform var(--wp-medium) var(--wp-ease),
+    box-shadow var(--wp-medium) var(--wp-ease);
+}
+
+.ticket:is(:hover, :focus-visible) {
+  box-shadow:
+    0 0 0 1px var(--wp-ink),
+    0 26px 44px -22px rgb(15 23 48 / 0.5);
+  transform: translateY(-3px);
+}
+
+.ticket-stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-right: 2px dashed var(--wp-card-line);
+}
+
+/* The two punched holes at the ends of the perforation. */
+.ticket-stub::before,
+.ticket-stub::after {
+  position: absolute;
+  right: -11px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--wp-paper);
+  box-shadow: inset 0 0 0 1px var(--wp-card-line);
+  content: '';
+}
+
+.ticket-stub::before {
+  top: -11px;
+}
+
+.ticket-stub::after {
+  bottom: -11px;
+}
+
+/* Below 240 px of inner width covers drop to 1x; ticket stubs always keep the 2x bitmap. */
+.ticket .research-art:not(.art-band) :is(.cover-dither, img:not(.cover-image)) {
+  width: 360px;
+  height: 224px;
+}
+
+.ticket-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.ticket-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 22px 28px;
+}
+
+.ticket-body h3 {
+  font: 34px/1.1 var(--wp-serif);
+}
+
+.ticket-body p {
+  max-width: 640px;
+  color: var(--wp-muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.ticket-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* Drawn as a button; the whole ticket is the link. */
+.ticket-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--wp-ink);
+  color: var(--wp-on-blue);
+  font: 13px var(--wp-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background var(--wp-fast);
+}
+
+.ticket-action svg {
+  transition: transform var(--wp-medium) var(--wp-ease);
+}
+
+.ticket:is(:hover, :focus-visible) .ticket-action svg {
+  transform: translateX(4px);
+}
+
+.ticket:is(:hover, :focus-visible) .ticket-action {
+  background: var(--wp-blue);
+}
+
+/* Covers re-resolve once when a card is pointed at. */
+@media (hover: hover) {
+  :is(.ticket, .card-link):hover .research-art {
+    mask-size: 96px 96px;
+    animation: pixel-resolve 480ms both;
+  }
+}
+
+/* Credentials */
+.home-credentials {
+  display: grid;
+  gap: 32px 72px;
+  padding-block: 40px 88px;
+}
+
+.credentials-body {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  min-width: 0;
+}
+
+.credentials-art {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin: 0;
+}
+
+.credentials-art-frame {
+  padding: 14px;
+  border: 1px solid var(--wp-card-line);
+  background: var(--wp-surface);
+  box-shadow: var(--wp-shadow-card);
+  transform: perspective(900px) rotateY(calc(var(--mx, 0) * 7deg))
+    rotateX(calc(var(--my, 0) * -7deg));
+  transition: transform 500ms var(--wp-ease);
+}
+
+.credentials-art-frame img {
+  display: block;
+  width: 420px;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.ledger {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--wp-surface);
+  box-shadow:
+    0 0 0 1px var(--wp-card-line),
+    0 12px 28px -18px rgb(15 23 48 / 0.3);
+}
+
+.ledger-head,
+.ledger-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 96px 200px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+}
+
+.ledger-head {
+  background: var(--wp-tint);
+  color: var(--wp-link);
+  font: 12px/1.35 var(--wp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ledger-row {
+  padding-block: 8px;
+  border-top: 1px solid var(--wp-line);
+  line-height: 1.35;
+  transition:
+    background var(--wp-fast),
+    box-shadow var(--wp-medium) var(--wp-ease);
+}
+
+.credential-more .ledger-row:first-child {
+  border-top: 0;
+}
+
+.ledger-row:is(:hover, :focus-within) {
+  background: var(--wp-paper);
+  box-shadow: inset 3px 0 0 var(--wp-blue);
+}
+
+.ledger-row strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ledger-item span {
+  display: block;
+  margin-top: 2px;
+  color: var(--wp-muted);
+  font-size: 13px;
+}
+
+.ledger-origin {
+  display: contents;
+}
+
+.ledger-issuer {
+  color: var(--wp-muted);
+  font-size: 14px;
+}
+
+.ledger-date {
+  font: 12px/1.35 var(--wp-mono);
+  text-transform: uppercase;
+}
+
+.ledger-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+.ledger-links .mono-link {
+  font-size: 12px;
+}
+
+.credential-more summary {
+  width: fit-content;
+}
+
+.credential-more .ledger {
+  margin-top: 12px;
+}
+
+.credential-more[open] .when-closed,
+.credential-more:not([open]) .when-open {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .home-credentials {
+    grid-template-columns: 450px minmax(0, 1fr);
+  }
+
+  .credentials-art {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+/* Contact band and footer: navy on every page. */
+.contact-shell {
+  background: var(--wp-ink);
+}
+
+.contact-frame {
+  padding-block: 64px 32px;
+}
+
+.site-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+  color: var(--wp-on-blue);
+}
+
+.contact-heading {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.site-contact h2 {
+  margin-bottom: 10px;
+  font: 44px/1.1 var(--wp-serif);
+  letter-spacing: 0;
+}
+
+.contact-heading p {
+  max-width: 380px;
+  color: var(--wp-on-blue-copy);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+/* 24 frames of 160 px, white on transparent; 2x on desktop and 1x on phones. */
+.contact-armillary {
+  --size: 320px;
+  display: block;
+  width: var(--size);
+  max-width: 100%;
+  height: var(--size);
+  margin: 8px 0 0 -24px;
+  background: url('/images/working-papers/armillary.png') 0 0 / calc(24 * var(--size)) var(--size)
+    no-repeat;
+  image-rendering: pixelated;
+}
+
+.contact-armillary[data-playing] {
+  animation: armillary-turn 3.6s steps(24) infinite;
+}
+
+@keyframes armillary-turn {
+  to {
+    background-position-x: calc(-24 * var(--size));
+  }
+}
+
+.contact-links {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.contact-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--wp-on-blue-line);
+  font-size: 19px;
+  line-height: 1.2;
+  transition: padding var(--wp-medium) var(--wp-ease);
+}
+
+.contact-links a:is(:hover, :focus-visible) {
+  padding-left: 8px;
+}
+
+.contact-links small {
+  margin-left: 4px;
+  color: var(--wp-on-blue-muted);
+  font-size: 14px;
+}
+
+.contact-notice {
+  display: block;
+}
+
+.contact-notice > span {
+  display: inline-block;
+  margin-bottom: 16px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--wp-on-blue);
+  color: var(--wp-ink);
+  font-size: 14px;
+  font-weight: 600;
+  animation: rise var(--wp-medium) var(--wp-ease);
+}
+
+.site-footer {
+  flex: 1 0 auto;
+  border-top: 1px solid var(--wp-on-blue-line);
+  background: var(--wp-ink);
+  color: var(--wp-on-blue-muted);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 26px;
+  font-size: 14px;
+}
+
+.footer-inner > div {
+  display: grid;
+  flex: 1 1 200px;
+}
+
+.footer-inner > div > a {
+  position: relative;
+  width: fit-content;
+  color: var(--wp-on-blue);
+  font: 18px/1.25 var(--wp-serif);
+}
+
+/* Grows the hit area over the tagline, which is not interactive, without moving the row. */
+.footer-inner > div > a::after {
+  position: absolute;
+  inset: -11px 0;
+  content: '';
+}
+
+.footer-actions {
+  display: flex;
+  gap: 24px;
+}
+
+.footer-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--wp-on-blue);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+:is(.site-footer, .contact-shell, .capsule) :is(a, button):focus-visible {
+  outline: var(--wp-focus-width) solid var(--wp-on-blue);
+  outline-offset: var(--wp-focus-offset);
+}
+
+/* Research index stage */
+.index-stage {
+  height: clamp(700px, 92vh, 940px);
+}
+
+.index-stage-art {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  width: 1280px;
+  height: 560px;
+  margin: -280px 0 0 -640px;
+  background: url('/images/working-papers/piazza-dissolve.png') 0 0 / 600% 100% no-repeat;
+  image-rendering: pixelated;
+  opacity: 0.42;
+  animation: dissolve 4.8s steps(6) infinite;
+}
+
+@keyframes dissolve {
+  to {
+    background-position-x: 120%;
+  }
+}
+
+.index-stage-foot {
+  position: absolute;
+  right: 0;
+  bottom: 48px;
+  left: 0;
+  animation: rise 800ms var(--wp-ease) 300ms both;
+}
+
+.public-page .index-stage h1 {
+  margin: 14px 0 16px;
+  font-size: clamp(64px, 6.7vw, 96px);
+  line-height: 0.9;
+}
+
+.index-stage-foot p:not(.data-label) {
+  max-width: 520px;
+  color: var(--wp-on-blue-copy);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+/* The reader stands inside a cylinder 1300 px in radius; each card turns by its own --angle. */
+.wall-view {
+  --wall-radius: 1300px;
+  position: absolute;
+  inset: 0 0 260px;
+  overflow: hidden;
+  perspective: 1500px;
+  perspective-origin: 50% 42%;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.wall-view[data-loops] {
+  cursor: grab;
+}
+
+.wall-view[data-loops][data-dragging] {
+  cursor: grabbing;
+}
+
+.wall {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: translateZ(var(--wall-radius));
+  transform-style: preserve-3d;
+}
+
+.wall-card {
+  position: absolute;
+  top: -113px;
+  left: -118px;
+  width: 236px;
+  backface-visibility: hidden;
+  transform: rotateY(var(--angle)) translateZ(calc(-1 * var(--wall-radius)));
+}
+
+.wall-card a {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  border-radius: 10px;
+  background: var(--wp-paper);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.18),
+    0 30px 60px -30px rgb(0 0 0 / 0.9);
+  color: var(--wp-ink);
+}
+
+.wall-card a:is(:hover, :focus-visible) {
+  box-shadow:
+    0 0 0 3px var(--wp-blue),
+    0 30px 60px -30px rgb(0 0 0 / 0.9);
+}
+
+.wall-card .research-art {
+  pointer-events: none;
+}
+
+.wall-card .research-art:not(.art-band) :is(.cover-dither, img:not(.cover-image)) {
+  width: 360px;
+  height: 224px;
+}
+
+.stage .wall-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--wp-muted);
+  font-size: 10.5px;
+}
+
+.wall-meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wall-meta strong {
+  flex: none;
+}
+
+.wall-title {
+  font: 19px/1.15 var(--wp-serif);
+}
+
+.archive-search {
+  background: var(--wp-surface);
+}
+
+.public-page mark {
+  border-radius: 3px;
+  background: var(--wp-tint);
+  box-shadow: 0 0 0 2px var(--wp-tint);
+  color: var(--wp-link);
+}
+
+.card-meta {
+  font: 12px/1.35 var(--wp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.card-meta > span:last-child {
+  flex: none;
+  color: var(--wp-ink);
+}
+
+.card-foot > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-foot svg {
+  transition: transform var(--wp-medium) var(--wp-ease);
+}
+
+.card-link:is(:hover, :focus-visible) .card-foot svg {
+  transform: translateX(4px);
+}
+
+/* TiltGroup turns the card it is over; the admin's card preview has no group and stays flat. */
+.archive-results .card-link {
+  transition:
+    transform 350ms var(--wp-ease),
+    box-shadow var(--wp-medium) var(--wp-ease);
+}
+
+.archive-results .card-link:hover {
+  box-shadow:
+    0 2px 4px rgb(15 23 48 / 0.08),
+    0 26px 46px -22px rgb(15 23 48 / 0.5);
+  transform: perspective(900px) rotateY(calc(var(--mx, 0) * 8deg))
+    rotateX(calc(var(--my, 0) * -8deg)) translateY(-4px);
+}
+
+/* Note stage: the banner, a seam into navy, then the title and its facts. */
+.article-cover .research-art.art-band {
+  height: 540px;
+}
+
+.article-cover .art-banner img,
+.article-cover .art-band .cover-dither {
+  top: auto;
+  bottom: 0;
+  width: 2160px;
+  height: 540px;
+  transform: translateX(-50%);
+}
+
+/* The banner is drawn at whole scales; past 2160 px the next one is needed to reach both edges. */
+@media (min-width: 2161px) {
+  .article-cover .art-banner img,
+  .article-cover .art-band .cover-dither {
+    width: 2880px;
+    height: 720px;
+  }
+}
+
+.article-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding-block: 8px 56px;
+  animation: rise 800ms var(--wp-ease) 200ms both;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--wp-on-blue-muted);
+  font: 12.5px var(--wp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.back-link:hover {
+  color: var(--wp-on-blue);
+}
+
+.public-page .article-heading h1 {
+  max-width: 1040px;
+  font-size: clamp(48px, 5.9vw, 84px);
+  line-height: 0.92;
+}
+
+.article-summary {
+  max-width: 680px;
+  color: var(--wp-on-blue-copy);
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.article-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.article-facts > div {
+  display: flex;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--wp-on-ink-line);
+  font: 12px/1.35 var(--wp-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.article-facts dt {
+  color: var(--wp-on-ink-muted);
+}
+
+.article-facts dd {
+  margin: 0;
+  color: var(--wp-on-blue);
+}
+
+.article-cover-credit {
+  color: var(--wp-on-blue-muted);
+  font-size: 13px;
+}
+
+.article-cover-credit a {
+  color: var(--wp-on-blue);
+  text-decoration: underline;
+}
+
+/* Contents clear the fixed capsule, and so do sections reached from a link. */
+.article-toc {
+  top: 96px;
+  max-height: calc(100dvh - 120px);
+}
+
+/* The page heading rule outranks .data-label, so the label's own size is restated here. */
+.public-page .article-toc h2 {
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+}
+
+.article-toc a {
+  transition:
+    background var(--wp-medium) var(--wp-ease),
+    color var(--wp-fast);
+}
+
+.public-page [id] {
+  scroll-margin-top: 88px;
+}
+
+/* Back to top lands at the very top, not at the title lower down the stage. */
+.public-page #top {
+  scroll-margin-top: 100vh;
+}
+
+/* Not found */
+.not-found-stage {
+  display: flex;
+  align-items: center;
+  min-height: clamp(640px, 100vh, 1000px);
+}
+
+.not-found-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 720px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  padding-block: 96px 48px;
+}
+
+.not-found-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  animation: rise 800ms var(--wp-ease) 200ms both;
+}
+
+.public-page .not-found-copy h1 {
+  font-size: clamp(64px, 7.8vw, 112px);
+  line-height: 0.9;
+}
+
+.not-found-lead {
+  max-width: 460px;
+  color: var(--wp-on-blue-copy);
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.not-found-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 350px;
+}
+
+/* 24 frames of 120 px drawn in ink; inverted for navy. */
+.polyhedron {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  background: url('/images/working-papers/polyhedron-turn.png') 0 0 / 2304px 96px no-repeat;
+  filter: invert(1) hue-rotate(180deg) brightness(1.05);
+  image-rendering: pixelated;
+  animation: polyhedron-turn 4.8s steps(24) infinite;
+}
+
+@keyframes polyhedron-turn {
+  to {
+    background-position-x: -2304px;
+  }
+}
+
+.scatter-art {
+  position: relative;
+  aspect-ratio: 240 / 186;
+}
+
+.scatter-art > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.scatter-art canvas {
+  background: var(--wp-ink);
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.scatter-art canvas[data-ready] {
+  opacity: 1;
+}
+
+/* The boards drop the preview strip and the contact band from the 404 page. */
+body:has(> .not-found) .preview-note,
+.not-found ~ .contact-shell {
+  display: none;
+}
+
+/* The saving hourglass: 16 frames drawn in ink. */
+.hourglass {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: url('/images/working-papers/hourglass-flip.png') 0 0 / 256px 16px no-repeat;
+  image-rendering: pixelated;
+  animation: hourglass-flip 2.4s steps(16) infinite;
+}
+
+@keyframes hourglass-flip {
+  to {
+    background-position-x: -256px;
+  }
+}
+
+@media (max-width: 1099px) {
+  .model-layout {
+    margin-top: -120px;
+  }
+
+  .ledger-head,
+  .ledger-row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px 190px;
+  }
+
+  .not-found-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The art leads on phones and tablets, as on the phone board. */
+  .scatter-art {
+    order: -1;
+    width: 100%;
+    max-width: 560px;
+  }
+}
+
+/* The capsule shortens before its labels can collide with the edges. */
+@media (max-width: 760px) {
+  .capsule {
+    justify-content: space-between;
+    gap: 2px;
+    width: auto;
+  }
+
+  .capsule-brand {
+    margin-right: auto;
+  }
+
+  .capsule .capsule-wide {
+    display: none;
+  }
+
+  .capsule > :is(a, button) {
+    min-height: 44px;
+  }
+}
+
+/* The narrowest phones fit every item by closing the gaps and dropping the dot. */
+@media (max-width: 374px) {
+  .capsule {
+    gap: 0;
+  }
+
+  .capsule > :is(a, button):not(.capsule-brand) {
+    padding-inline: 7px;
+  }
+
+  .capsule > .motion-toggle {
+    padding-inline: 10px;
+  }
+
+  .capsule .live-dot {
+    display: none;
+  }
+}
+
+/* Phone boards */
+@media (max-width: 640px) {
+  .seam {
+    height: 64px;
+    background-size: 64px 64px;
+  }
+
+  .home-hero-shade {
+    background: radial-gradient(
+      ellipse 90% 34% at 50% 60%,
+      rgb(15 23 48 / 0.88) 0%,
+      rgb(15 23 48 / 0.55) 60%,
+      rgb(15 23 48 / 0) 100%
+    );
+  }
+
+  .home-hero-title {
+    top: calc(50% - 90px);
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 0 20px;
+  }
+
+  .home-hero-copy {
+    align-items: flex-start;
+    gap: 14px;
+    text-align: left;
+  }
+
+  .public-page .home-hero h1 {
+    font-size: clamp(60px, 19.5vw, 96px);
+    line-height: 0.9;
+    white-space: normal;
+  }
+
+  .public-page .home-hero h1.is-long {
+    font-size: clamp(36px, 11vw, 52px);
+  }
+
+  .home-hero-intro {
+    font-size: 17px;
+  }
+
+  .stage-button {
+    padding-inline: 16px;
+    font-size: 12px;
+  }
+
+  .home-hero-cards {
+    inset: 90px 0 auto;
+    height: 170px;
+    perspective: 900px;
+  }
+
+  .data-card {
+    top: 0;
+    left: 3%;
+    width: 160px;
+  }
+
+  .data-card:nth-child(2) {
+    --z: 60;
+    top: 0;
+    left: 54%;
+  }
+
+  .data-card:nth-child(n + 3) {
+    display: none;
+  }
+
+  .home-model {
+    padding-bottom: 48px;
+  }
+
+  .model-scene {
+    height: 340px;
+  }
+
+  .model-art {
+    background-position: 61% 30%;
+    background-size: 1280px 760px;
+    animation: none;
+  }
+
+  .model-art::after {
+    background: linear-gradient(
+      180deg,
+      var(--wp-ink) 0%,
+      rgb(15 23 48 / 0) 14%,
+      rgb(15 23 48 / 0) 66%,
+      var(--wp-ink) 100%
+    );
+  }
+
+  .model-layout {
+    margin-top: -24px;
+    padding-inline: 16px;
+  }
+
+  .public-page :is(.selected-research, .home-credentials) h2 {
+    font-size: 40px;
+  }
+
+  .model-window {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .model-files {
+    display: none;
+  }
+
+  .model-actions label {
+    flex-basis: 100%;
+  }
+
+  .selected-research {
+    padding-block: 24px 56px;
+  }
+
+  .topic-chips {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--wp-gutter));
+    padding: 4px var(--wp-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-stub {
+    border-right: 0;
+    border-bottom: 2px dashed var(--wp-card-line);
+  }
+
+  .ticket-stub::before,
+  .ticket-stub::after {
+    top: auto;
+    bottom: -11px;
+  }
+
+  .ticket-stub::before {
+    right: auto;
+    left: -11px;
+  }
+
+  .ticket-body {
+    padding: 16px 18px 18px;
+  }
+
+  .ticket-body h3 {
+    font-size: 28px;
+  }
+
+  .ticket-body p {
+    font-size: 15px;
+  }
+
+  .home-credentials {
+    padding-block: 24px 48px;
+  }
+
+  .ledger-head {
+    display: none;
+  }
+
+  .ledger-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding-block: 14px 4px;
+  }
+
+  .ledger ul > .ledger-row:first-child {
+    border-top: 0;
+  }
+
+  /* "Issuer · Mar 2026" above the name, in the label face. */
+  .ledger-origin {
+    display: block;
+    order: -1;
+    color: var(--wp-muted);
+    font: 12px/1.35 var(--wp-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .ledger-issuer {
+    font-size: inherit;
+  }
+
+  .ledger-date:not(:empty)::before {
+    content: ' · ';
+  }
+
+  .credentials-art {
+    justify-items: center;
+  }
+
+  .credentials-art-frame {
+    padding: 10px;
+  }
+
+  .credentials-art-frame img {
+    width: 280px;
+  }
+
+  .contact-frame {
+    padding-block: 40px 16px;
+  }
+
+  .site-contact h2 {
+    font-size: 32px;
+  }
+
+  .contact-armillary {
+    --size: 160px;
+    margin: 12px 0 0 -12px;
+  }
+
+  .contact-links {
+    flex-basis: 100%;
+  }
+
+  .contact-links a {
+    font-size: 17px;
+  }
+
+  .footer-inner {
+    padding-block: 22px;
+  }
+
+  .index-stage {
+    height: clamp(640px, 92svh, 780px);
+  }
+
+  .index-stage-art {
+    top: 40%;
+    width: 640px;
+    height: 280px;
+    margin: -140px 0 0 -320px;
+  }
+
+  .index-stage-foot {
+    bottom: 28px;
+  }
+
+  .public-page .index-stage h1 {
+    margin: 10px 0 12px;
+    font-size: clamp(48px, 14.9vw, 64px);
+  }
+
+  .index-stage-foot p:not(.data-label) {
+    font-size: 16px;
+  }
+
+  .wall-view {
+    inset-block-end: 274px;
+    perspective: 1000px;
+  }
+
+  .wall {
+    top: 62%;
+  }
+
+  .wall-card {
+    top: -93px;
+    left: -86px;
+    width: 172px;
+  }
+
+  .stage .wall-meta > span {
+    display: none;
+  }
+
+  .article-cover .research-art.art-band {
+    height: 320px;
+  }
+
+  .article-cover .art-banner img,
+  .article-cover .art-band .cover-dither {
+    left: 34%;
+    width: 1440px;
+    height: 360px;
+    transform: translateX(-66%);
+  }
+
+  .article-heading {
+    gap: 14px;
+    padding-block: 4px 36px;
+  }
+
+  .public-page .article-heading h1 {
+    font-size: clamp(42px, 12.8vw, 56px);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+  }
+
+  .article-summary {
+    font-size: 17px;
+  }
+
+  .article-facts > [data-wide] {
+    display: none;
+  }
+
+  .not-found-inner {
+    gap: 24px;
+    padding-block: 92px 36px;
+  }
+
+  .public-page .not-found-copy h1 {
+    font-size: 60px;
+    line-height: 0.92;
+  }
+
+  .not-found-lead {
+    font-size: 17px;
+  }
+
+  .polyhedron {
+    width: 72px;
+    height: 72px;
+    background-size: 1728px 72px;
+    animation-name: polyhedron-turn-small;
+  }
+}
+
+@keyframes polyhedron-turn-small {
+  to {
+    background-position-x: -1728px;
+  }
+}
+
+/* Controls that need scripting. The DCF sheet, notes and mail links all work without it. */
+@media (scripting: none) {
+  .capsule-button,
+  .topic-chips,
+  .model-files,
+  .model-tabs button:not([data-sheet='dcf']),
+  .model-actions {
+    display: none !important;
+  }
+}
+
+/* The switch has nothing to pause, and the scatter hint nothing to describe. */
+@media (prefers-reduced-motion: reduce) {
+  .motion-toggle,
+  .not-found-note {
+    display: none !important;
+  }
+
+  .ticket:hover,
+  .archive-results .card-link:hover {
+    transform: none;
+  }
+}
+
+/* Forced colours drop text halos and backgrounds, so art must not sit behind words. */
+@media (forced-colors: active) {
+  .home-hero-art,
+  .index-stage-art {
+    display: none;
+  }
+
+  .capsule,
+  .ticket,
+  .wall-card a {
+    border: 1px solid;
+  }
+}
+
+@media print {
+  .capsule-dock,
+  .page-progress,
+  .seam {
+    display: none !important;
+  }
+
+  .stage {
+    background: none;
+    color: var(--wp-ink);
+  }
+
+  .stage :is(h1, p, dt, dd) {
+    color: var(--wp-ink);
+    text-shadow: none;
+  }
+}

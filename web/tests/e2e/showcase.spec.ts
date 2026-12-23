@@ -5,6 +5,8 @@ const showcaseSlugs = ['showcase-formatting', 'showcase-images', 'showcase-workf
 test('three showcase notes load with accessible formatting and centered images at mobile and desktop widths', async ({
   page,
 }) => {
+  // Contrast is measured on settled text, not on the fade-in.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('response', (response) => {
@@ -14,7 +16,7 @@ test('three showcase notes load with accessible formatting and centered images a
     expect((await page.goto(`/research/${slug}/`))?.status()).toBe(200);
     await expect(page.locator('.sample-note')).toBeVisible();
     await expect(page.locator('.article-body')).toContainText(
-      'Refresh Working Papers with one-bit artwork, revised page layouts and interactive model tabs.',
+      'Open every public page on a navy one-bit stage, with capsule navigation, a note wall, ticket cards and a pause for motion.',
     );
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });

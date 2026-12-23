@@ -3,6 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { RollLabel } from './RollLabel';
 
 export function ResearchNavLink() {
   const pathname = usePathname();
@@ -12,7 +13,8 @@ export function ResearchNavLink() {
   // aria-current="true" (same underline) rather than "page".
   return (
     <Link href="/research/" aria-current={archive ? 'page' : inResearch ? 'true' : undefined}>
-      Research
+      <span className="live-dot" aria-hidden="true" />
+      <RollLabel>Research</RollLabel>
     </Link>
   );
 }

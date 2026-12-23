@@ -2,6 +2,8 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { homePageNotes } from '../../src/lib/home-selection';
+import { entryLabel } from '../../src/lib/research-order';
 
 type Note = {
   id: string;
@@ -42,19 +44,23 @@ test('archive, selected home cards and every article share the note numbers in e
       'data-note-number',
       numbers[index],
     );
-    await expect(cards.nth(index).locator('.card-meta > span').last()).toHaveText(numbers[index]);
+    await expect(cards.nth(index).locator('.card-meta > span').last()).toHaveText(
+      entryLabel(numbers[index]),
+    );
   }
   await page.goto('/');
-  const selected = notes.filter((note) => note.featuredOrder !== undefined);
-  const featured = selected.length ? selected : notes;
+  // Selected research holds at most three notes: the ticked ones, else the first three.
+  const featured = homePageNotes(notes);
+  const tickets = page.locator('.ticket-list .ticket');
+  await expect(tickets).toHaveCount(featured.length);
   for (const [index, note] of featured.entries()) {
-    // Art carries no text (the design keeps text off the art); the meta row shows the number.
-    const card = page.locator('.research-rail .research-card').nth(index);
-    await expect(card.locator('.research-art')).toHaveAttribute(
+    // Art carries no text (the design keeps text off the art); the stub shows the number.
+    const number = numbers[notes.indexOf(note)];
+    await expect(tickets.nth(index).locator('.research-art')).toHaveAttribute(
       'data-note-number',
-      numbers[notes.indexOf(note)],
+      number,
     );
-    await expect(card.locator('.card-meta > span').last()).toHaveText(numbers[notes.indexOf(note)]);
+    await expect(tickets.nth(index).locator('.ticket-meta strong')).toHaveText(entryLabel(number));
   }
   for (const [index, note] of notes.entries()) {
     await page.goto(`/research/${note.slug}/`);
@@ -80,6 +86,7 @@ test('cover numbering works without JavaScript and private order metadata and AP
   for (const url of [
     '/admin/',
     '/admin/api/research-order/',
+    '/admin/api/research-home/',
     '/research-order.json',
     '/src/content/research-order.json',
   ])

@@ -15,12 +15,17 @@ import {
   stableNoteNumber,
   suggestedScene,
 } from '../../src/lib/artwork';
-import { coverSchema, researchSchema } from '../../src/lib/content-schema';
-import { draftToResearch, researchToDraft } from '../../src/lib/admin/form';
+import {
+  coverSchema,
+  legacyCoverIds,
+  researchSchema,
+  suggestLegacyCovers,
+} from '../../src/lib/content-schema';
+import { draftSuggestedScene, draftToResearch, researchToDraft } from '../../src/lib/admin/form';
 import { ResearchArt } from '../../src/components/ResearchArt';
 import { cropRectangle, centeredCrop } from '../../src/lib/image-crop';
 import { storeCoverImage, imageExists, readCoverImage } from '../../src/lib/admin/images';
-import { createResearch } from '../../src/lib/admin/store';
+import { createResearch, numberLegacyCovers } from '../../src/lib/admin/store';
 let roots: string[] = [];
 const temporary = () => {
   const p = mkdtempSync(path.join(tmpdir(), 'portfolio-image-'));
@@ -84,6 +89,75 @@ describe('one-bit scene catalogue', () => {
     expect(suggestedScene('Home loans and EMIs', 4).id).toBe('steps');
     expect(suggestedScene('Lending', 4).id).toBe('bank');
     expect(suggestedScene('Stock picks', 4).id).toBe('balance');
+    for (const category of ['Semiconductors', 'Academic research', 'Insurance premiums'])
+      expect(suggestedScene(category, 4).id).toBe('coins');
+  });
+  it('suggests a draft scene from the typed Note number when set, else the automatic one', () => {
+    // A note at automatic position 4 with Note number 7: the picker caption and the
+    // re-suggested cover must both use 7 (books), not the position (coins).
+    expect(draftSuggestedScene({ category: 'Misc', noteNumber: '7' }, 4).id).toBe('books');
+    expect(draftSuggestedScene({ category: 'Misc', noteNumber: '' }, 4).id).toBe('coins');
+    expect(draftSuggestedScene({ category: 'Misc', noteNumber: '  ' }, 4).id).toBe('coins');
+    expect(draftSuggestedScene({ category: 'Banking', noteNumber: '7' }, 4).id).toBe('bank');
+    // A new draft's default cover matches the suggestion for its number.
+    expect(researchToDraft(undefined, 5).cover).toEqual({
+      type: 'scene',
+      scene: draftSuggestedScene({ category: '', noteNumber: '' }, 5).id,
+    });
+  });
+});
+describe('legacy covers by note number', () => {
+  const theme = { type: 'theme', preset: 'forest', word: 'Clarity', color: '#dbe3d5' };
+  const note = (id: string, extra: Record<string, unknown> = {}) => {
+    const stored = { ...base(), id, slug: id, category: 'Misc', cover: theme, ...extra };
+    return { stored, record: researchSchema.parse(stored) };
+  };
+  it('rotates swapped legacy covers by displayed note number once the order is known', () => {
+    const notes = [
+      note('note-a'),
+      note('note-b'),
+      note('note-c', { noteNumber: 7 }),
+      note('note-d', { cover: { type: 'scene', scene: 'bank' } }),
+    ];
+    const ids = legacyCoverIds(notes.map((entry) => entry.stored));
+    expect([...ids]).toEqual(['note-a', 'note-b', 'note-c']);
+    const numbered = suggestLegacyCovers(
+      notes.map((entry) => entry.record),
+      ids,
+      (record, index) => record.noteNumber ?? index + 1,
+    );
+    // Adjacent legacy notes no longer share a scene, and a saved scene is kept.
+    expect(numbered.map((record) => record.cover)).toEqual([
+      { type: 'scene', scene: 'balance' },
+      { type: 'scene', scene: 'hourglass' },
+      { type: 'scene', scene: 'books' },
+      { type: 'scene', scene: 'bank' },
+    ]);
+    const records = notes.map((entry) => entry.record);
+    expect(suggestLegacyCovers(records, new Set(), () => 1)).toBe(records);
+  });
+  it('numbers admin legacy covers like the editor, skipping drafts and honouring Note number', () => {
+    const notes = [
+      note('note-a'),
+      note('note-draft', { status: 'draft' }),
+      note('note-b'),
+      note('note-c', { noteNumber: 9 }),
+    ];
+    const records = notes.map((entry) => entry.record);
+    const ids = legacyCoverIds(notes.map((entry) => entry.stored));
+    const numbered = numberLegacyCovers(records, ids);
+    // Drafts take no public number, so note-b shows 02 and note-c shows its saved 09.
+    expect(numbered.map((record) => (record.cover as { scene: string }).scene)).toEqual([
+      'balance',
+      'hourglass',
+      'hourglass',
+      'bank',
+    ]);
+    // The picker's suggestion for each note marks the scene it actually shows.
+    for (const [index, record] of numbered.entries())
+      expect(draftSuggestedScene(researchToDraft(record, index + 1), [1, 2, 2, 3][index]).id).toBe(
+        (record.cover as { scene: string }).scene,
+      );
   });
 });
 describe('cover contract', () => {

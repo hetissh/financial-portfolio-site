@@ -7,6 +7,8 @@ test('saved About and Contact settings persist with the public contact link', as
   page,
 }, info) => {
   await page.goto('/admin/profile/');
+  // About and the long Contact heading are kept in the closed 'Saved for later' card.
+  await page.getByText('Saved for later', { exact: true }).click();
   const heading = await page.getByLabel('About heading', { exact: true }).inputValue();
   const biography = await page.getByLabel('Biography', { exact: true }).inputValue();
   const contact = await page.getByLabel('Contact introduction', { exact: true }).inputValue();
@@ -14,7 +16,7 @@ test('saved About and Contact settings persist with the public contact link', as
   const emailLabel = await page.getByLabel('Email link label', { exact: true }).inputValue();
   const subject = await page.getByLabel('Email subject', { exact: true }).inputValue();
   await page.getByLabel('Contact email', { exact: false }).fill('invalid');
-  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
   await expect(page.locator('main [role=alert]')).toContainText('Email');
   await page
     .getByLabel('About heading', { exact: true })
@@ -28,9 +30,10 @@ test('saved About and Contact settings persist with the public contact link', as
   await page.getByLabel('Contact email', { exact: false }).fill('research@example.com');
   await page.getByLabel('Email link label', { exact: true }).fill('Ask a question');
   await page.getByLabel('Email subject', { exact: true }).fill('Evidence & ideas');
-  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Profile saved');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
+  await expect(page.getByRole('status')).toContainText('Changes saved');
   await page.reload();
+  await page.getByText('Saved for later', { exact: true }).click();
   await expect(page.getByLabel('About heading', { exact: true })).toHaveValue(
     `Behind the research ${info.project.name}`,
   );
@@ -43,16 +46,17 @@ test('saved About and Contact settings persist with the public contact link', as
   await page.goto('/');
   await expect(page.locator('#about')).toHaveCount(0);
   await expect(page.locator('#contact')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ask a question', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Ask a question/ })).toBeVisible();
   await page.goto('/admin/profile/');
+  await page.getByText('Saved for later', { exact: true }).click();
   await page.getByLabel('About heading', { exact: true }).fill(heading);
   await page.getByLabel('Biography', { exact: true }).fill(biography);
   await page.getByLabel('Contact introduction', { exact: true }).fill(contact);
   await page.getByLabel('Contact email', { exact: false }).fill(email);
   await page.getByLabel('Email link label', { exact: true }).fill(emailLabel);
   await page.getByLabel('Email subject', { exact: true }).fill(subject);
-  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Profile saved');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
+  await expect(page.getByRole('status')).toContainText('Changes saved');
   expect(
     (
       await new AxeBuilder({ page })
@@ -76,7 +80,7 @@ test('formatted research, lettered lists and inline images persist, crop, render
     .fill('A formatting and image integration test.');
   await page.getByLabel('Category', { exact: true }).fill('Research');
   await page
-    .getByLabel('Guiding question', { exact: true })
+    .getByLabel('Opening line (optional)', { exact: true })
     .fill('Can a richer note stay readable?');
   await page.getByLabel('Heading', { exact: true }).fill('The evidence');
   const editor = page.getByRole('textbox', { name: 'Paragraphs', exact: true });
@@ -139,11 +143,11 @@ test('formatted research, lettered lists and inline images persist, crop, render
     await toolbar.getByRole('button', { name: 'Italic', exact: true }).click();
   await editor.pressSequentially('A useful point');
   await expect(editor.locator('strong')).toContainText('A formatted thought.');
-  await toolbar.getByRole('button', { name: 'Bullets', exact: true }).click();
+  await toolbar.getByRole('button', { name: 'Bullet list', exact: true }).click();
   await expect(editor.locator('ul')).toHaveCount(1);
-  await toolbar.getByRole('button', { name: '1, 2, 3', exact: true }).click();
+  await toolbar.getByRole('button', { name: 'Numbered list 1, 2, 3', exact: true }).click();
   await expect(editor.locator('ol')).toHaveCSS('list-style-type', 'decimal');
-  await toolbar.getByRole('button', { name: 'a, b, c', exact: true }).click();
+  await toolbar.getByRole('button', { name: 'Lettered list a, b, c', exact: true }).click();
   await expect(editor.locator('ol')).toHaveAttribute('type', 'a');
   await editor.press('End');
   await editor.press('Enter');
@@ -159,6 +163,8 @@ test('formatted research, lettered lists and inline images persist, crop, render
   })
     .png()
     .toBuffer();
+  // The image controls open from the toolbar's Image button.
+  await toolbar.getByRole('button', { name: 'Image', exact: true }).click();
   await page.getByLabel('Image alternative text', { exact: true }).fill('A portrait chart example');
   await page.getByLabel('Image caption (optional)', { exact: true }).fill('Evidence illustration');
   await page
@@ -178,7 +184,7 @@ test('formatted research, lettered lists and inline images persist, crop, render
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue(
     `Formatted research ${info.project.name}`,
   );
-  await page.getByRole('button', { name: 'Create note', exact: true }).click();
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/research\/note-\d+\/$/);
   const editUrl = page.url();
   await page.reload();
@@ -207,6 +213,7 @@ test('formatted research, lettered lists and inline images persist, crop, render
   await expect(page.locator('.article-body strong')).toContainText('A formatted thought.');
   await expect(page.locator('.article-body ol')).toHaveAttribute('type', 'a');
   await expect(page.getByRole('heading', { name: 'A deeper question', exact: true })).toBeVisible();
+  await page.getByAltText('A portrait chart example').scrollIntoViewIfNeeded();
   await expect(page.getByAltText('A portrait chart example')).toBeVisible();
   await expect(page.getByText('Evidence illustration', { exact: true })).toBeVisible();
   await expect
@@ -218,6 +225,6 @@ test('formatted research, lettered lists and inline images persist, crop, render
     .toBe(200);
   await page.goto(editUrl);
   page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove note', exact: true }).click();
   expect(errors).toEqual([]);
 });

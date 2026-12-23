@@ -142,7 +142,7 @@ export function ImageCropDialog({
       <fieldset className={styles.editorLock} disabled={busy}>
         <legend className={styles.srOnly}>Crop controls</legend>
         {article && (
-          <label className={styles.group}>
+          <label className={styles.field}>
             <span className={styles.label}>Crop shape</span>
             <select
               className={styles.input}
@@ -192,7 +192,7 @@ export function ImageCropDialog({
             onChange={(e) => setCrop((c) => ({ ...c, y: Number(e.target.value) }))}
           />
         </label>
-        <button className={styles.sheetAction} type="button" onClick={() => setCrop(centeredCrop)}>
+        <button className={styles.reTextAction} type="button" onClick={() => setCrop(centeredCrop)}>
           Reset crop
         </button>
       </fieldset>

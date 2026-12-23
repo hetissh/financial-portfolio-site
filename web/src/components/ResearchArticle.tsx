@@ -1,11 +1,13 @@
 // Renders a public note and the saved admin preview from the same article layout.
-import { noteNumber } from '@/lib/research-order';
+import { entryLabel, noteNumber } from '@/lib/research-order';
+import { readingMinutes } from '@/lib/reading-time';
 import { RichContent } from './RichContent';
 import { ResearchAttachments } from './ResearchAttachments';
 import Link from 'next/link';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import type { Research } from '@/lib/content-schema';
 import { formatNoteDate } from '@/lib/content';
+import { ArrowIcon } from './ArrowIcon';
 import { ResearchArt } from './ResearchArt';
 import { ArticleContents } from './ArticleContents';
 import { visitorAssetUrl } from '@/lib/cloud/assets';
@@ -23,9 +25,32 @@ export function ResearchArticle({
   back: { href: string; label: string };
   notice?: React.ReactNode;
 }) {
-  const created = note.status === 'sample' ? 'Example created' : 'Published';
+  const shown = noteNumber(note, number);
+  const updated =
+    note.updatedAt && note.updatedAt !== note.publishedAt ? note.updatedAt : undefined;
+  const facts: { term: string; value: React.ReactNode; wide?: boolean }[] = [
+    { term: 'Entry', value: entryLabel(shown).replace('Entry ', '') },
+    { term: 'Topic', value: note.category },
+    {
+      term: note.status === 'sample' ? 'Created' : 'Published',
+      value: <time dateTime={note.publishedAt}>{formatNoteDate(note.publishedAt)}</time>,
+      // Phones show one date: the update when there is one, as on the phone board.
+      wide: Boolean(updated),
+    },
+    ...(updated
+      ? [
+          {
+            term: 'Updated',
+            value: <time dateTime={updated}>{formatNoteDate(updated)}</time>,
+          },
+        ]
+      : []),
+    { term: 'Read', value: `${readingMinutes(note)} min` },
+    ...(note.status === 'published'
+      ? []
+      : [{ term: 'Status', value: note.status === 'sample' ? 'Example' : 'Draft' }]),
+  ];
   const contents = [
-    { id: 'question', label: 'The question' },
     ...note.sections.map((section, index) => ({
       id: `section-${index + 1}`,
       label: section.heading,
@@ -36,45 +61,45 @@ export function ResearchArticle({
 
   return (
     <main className="public-page article-page" id="main">
-      <div className="public-section">
-        <header className="public-frame article-heading">
-          <Link className="text-link back-link" href={back.href}>
+      {/* Full bleed: the stage spans the page (or the admin preview pane). */}
+      <div className="stage article-stage">
+        <div className="article-cover">
+          <ResearchArt cover={note.cover} surface="band" number={shown} />
+        </div>
+        <div className="seam" aria-hidden="true" />
+        <header className="public-wide article-heading">
+          <Link className="back-link" href={back.href}>
+            <ArrowIcon back />
             {back.label}
           </Link>
           {notice}
           <h1 id="top" tabIndex={-1}>
             {note.title}
           </h1>
-          <p>{note.summary}</p>
-          <div className="article-meta">
-            <span>
-              {created} <time dateTime={note.publishedAt}>{formatNoteDate(note.publishedAt)}</time>
-            </span>
-            {note.updatedAt && note.updatedAt !== note.publishedAt && (
-              <span>
-                Updated <time dateTime={note.updatedAt}>{formatNoteDate(note.updatedAt)}</time>
-              </span>
-            )}
-            <span className="article-meta-category">{note.category}</span>
-          </div>
+          <p className="article-summary">{note.summary}</p>
+          <dl className="article-facts">
+            {facts.map((fact) => (
+              <div key={fact.term} data-wide={fact.wide ? '' : undefined}>
+                <dt>{fact.term}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+          {note.cover?.type === 'image' && note.cover.unsplash && (
+            <p className="article-cover-credit">
+              Photo by{' '}
+              <a href={note.cover.unsplash.photographerUrl} target="_blank" rel="noreferrer">
+                {note.cover.unsplash.photographer}
+              </a>{' '}
+              on{' '}
+              <a href={note.cover.unsplash.photoUrl} target="_blank" rel="noreferrer">
+                Unsplash
+              </a>
+            </p>
+          )}
         </header>
       </div>
-      {/* Full bleed: the band spans the page (or the admin preview pane), outside the frame. */}
-      <div className="public-section article-cover">
-        <ResearchArt cover={note.cover} surface="band" number={noteNumber(note, number)} />
-        {note.cover?.type === 'image' && note.cover.unsplash && (
-          <p className="public-wide image-credit article-cover-credit">
-            Photo by{' '}
-            <a href={note.cover.unsplash.photographerUrl} target="_blank" rel="noreferrer">
-              {note.cover.unsplash.photographer}
-            </a>{' '}
-            on{' '}
-            <a href={note.cover.unsplash.photoUrl} target="_blank" rel="noreferrer">
-              Unsplash
-            </a>
-          </p>
-        )}
-      </div>
+      <div className="seam seam-up" aria-hidden="true" />
       <div className="public-frame article-layout">
         <aside className="article-aside">
           <ArticleContents items={contents} />
@@ -86,10 +111,12 @@ export function ResearchArticle({
               investment recommendation.
             </p>
           )}
-          <section className="article-question" id="question" aria-labelledby="question-title">
-            <h2 id="question-title">The question</h2>
-            <p>{note.question}</p>
-          </section>
+          {/* A question or a plain statement, so it has no heading of its own. */}
+          {note.question && (
+            <div className="article-question" id="question">
+              <p>{note.question}</p>
+            </div>
+          )}
           {note.sections.map((section, index) => (
             <section id={`section-${index + 1}`} key={`section-${index + 1}`}>
               <h2>{section.heading}</h2>

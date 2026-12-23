@@ -105,7 +105,7 @@ for (const method of ['pointer', 'keyboard', 'buttons'] as const) {
         '01',
       );
       await page.goto('/');
-      await expect(page.locator('.research-rail .research-art').first()).toHaveAttribute(
+      await expect(page.locator('.ticket-list .research-art').first()).toHaveAttribute(
         'data-note-number',
         '01',
       );
@@ -230,7 +230,7 @@ test('a manual note number persists across design choices, and clearing it retur
   let automatic = await page.locator('aside .research-art').getAttribute('data-note-number');
   try {
     await field.fill('0');
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+    await page.getByRole('button', { name: 'Save example', exact: true }).click();
     await expect(page.getByRole('alert', { name: 'Fix this problem before saving' })).toContainText(
       'Use 1 or higher',
     );
@@ -238,20 +238,19 @@ test('a manual note number persists across design choices, and clearing it retur
     await field.fill('24');
     await home.setChecked(!selected);
     await expect(page.locator('aside .research-art')).toHaveAttribute('data-note-number', '24');
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+    await page.getByRole('button', { name: 'Save example', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Saved to');
     await page.reload();
     await expect(field).toHaveValue('24');
     if (selected) await expect(home).not.toBeChecked();
     else await expect(home).toBeChecked();
     await home.setChecked(selected);
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+    await page.getByRole('button', { name: 'Save example', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Saved to');
     await expect(home).toBeEnabled();
     await page.reload();
     automatic = (await field.getAttribute('placeholder'))!.match(/\d+/)![0];
     await expect(page.locator('aside .research-art')).toHaveAttribute('data-note-number', '24');
-    await page.getByRole('button', { name: 'One-bit scenes', exact: true }).click();
     await page.getByRole('button', { name: 'Choose Hourglass scene', exact: true }).click();
     await expect(page.locator('aside .research-art')).toHaveAttribute('data-note-number', '24');
     page.once('dialog', (dialog) => dialog.accept());
@@ -270,7 +269,7 @@ test('a manual note number persists across design choices, and clearing it retur
     );
     await page.goto('/admin/research/note-02/');
     await field.fill('');
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+    await page.getByRole('button', { name: 'Save example', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Saved to');
     await page.reload();
     await expect(field).toHaveValue('');
@@ -282,7 +281,7 @@ test('a manual note number persists across design choices, and clearing it retur
     await page.goto('/admin/research/note-02/');
     await field.fill(original);
     await home.setChecked(selected);
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+    await page.getByRole('button', { name: 'Save example', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Saved to');
   }
 });
@@ -345,5 +344,136 @@ test('touch dragging works with native touch events on a mobile Chromium viewpor
   } finally {
     await restore(page, request, original);
     await context.close();
+  }
+});
+
+test('the order bar stays out of the way until there is an order to save', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/admin/');
+  const first = cards(page).first();
+  await expect(first.getByRole('button', { name: /^Reorder / })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Save order', exact: true })).toHaveCount(0);
+  // With the row at the bottom of the window, nothing may paint over its centre.
+  await first.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+  const covered = await first.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return !element.contains(hit);
+  });
+  expect(covered).toBe(false);
+  await first.getByRole('button', { name: /^Move .* down$/ }).click();
+  await expect(page.getByRole('button', { name: 'Save order', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset order', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Save order', exact: true })).toHaveCount(0);
+});
+
+test('phones show five cards until Show all, with reordering still available', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile-webkit', 'Only the phone layout collapses the list.');
+  await page.goto('/admin/');
+  const total = await cards(page).count();
+  test.skip(total <= 5, 'Needs more than five notes.');
+  await expect(cards(page).nth(5)).toBeHidden();
+  const button = page.getByRole('button', { name: `Show all ${total} notes`, exact: true });
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await button.click();
+  await expect(cards(page).nth(5)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show fewer notes', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(
+    cards(page)
+      .first()
+      .getByRole('button', { name: /^Reorder / }),
+  ).toBeVisible();
+  await expect(
+    cards(page)
+      .first()
+      .getByRole('link', { name: /^Preview / }),
+  ).toBeVisible();
+});
+
+test('home page ticks save at once, stop at three, and leave the order saveable', async ({
+  page,
+  request,
+}, info) => {
+  test.skip(
+    info.project.name === 'mobile-webkit',
+    'Phone cards leave the tick out, as on the board; phones tick notes in the editor.',
+  );
+  const boxes = page.getByRole('checkbox', { name: /^On home page/ });
+  const version = async () =>
+    (await page.locator('form[data-order-version]').getAttribute('data-order-version'))!;
+  const ticks = async () =>
+    new Map(
+      (
+        await cards(page).evaluateAll((rows) =>
+          rows.map((row) => [
+            (row as HTMLElement).dataset.noteId!,
+            row.querySelector<HTMLInputElement>('input[type=checkbox]')!.checked,
+          ]),
+        )
+      ).map(([id, checked]) => [id as string, checked as boolean]),
+    );
+  await page.goto('/admin/');
+  await expect(boxes.first()).toBeEnabled();
+  const ids = await arrangement(page);
+  const original = await ticks();
+  const put = (id: string, onHomePage: boolean, current?: string) =>
+    request.put('/admin/api/research-home/', {
+      headers: headers(page, current),
+      data: { id, onHomePage },
+    });
+  try {
+    // The seeded content ticks three notes, so the other boxes are full and say why.
+    expect([...original.values()].filter(Boolean)).toHaveLength(3);
+    const free = ids.findIndex((id) => !original.get(id));
+    const taken = ids.findIndex((id) => original.get(id));
+    await expect(boxes.nth(free)).toBeDisabled();
+    await expect(boxes.nth(free)).toHaveAttribute('aria-describedby', 'home-limit');
+    await expect(page.locator('#home-limit')).toContainText('Untick one');
+    const before = await version();
+    expect((await put(ids[free], true, before)).status()).toBe(422);
+    expect((await put(ids[free], true)).status()).toBe(409);
+    await boxes.nth(taken).uncheck();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'removed from the home page' }),
+    ).toHaveCount(1);
+    await expect.poll(version).not.toBe(before);
+    expect((await put(ids[taken], true, before)).status()).toBe(409);
+    await boxes.nth(free).check();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'is now on the home page' }),
+    ).toHaveCount(1);
+    await expect(boxes.nth(taken)).toBeDisabled();
+    // A tick changes the collection version; the overview keeps it, so the order still saves.
+    await cards(page)
+      .first()
+      .getByRole('button', { name: /^Move .* down$/ })
+      .click();
+    await page.getByRole('button', { name: 'Save order', exact: true }).click();
+    await expect(status(page)).toHaveText('Order saved');
+    await page.reload();
+    const saved = await ticks();
+    expect(saved.get(ids[free])).toBe(true);
+    expect(saved.get(ids[taken])).toBe(false);
+    await page.goto('/');
+    await expect(page.locator('.ticket-list > li')).toHaveCount(3);
+  } finally {
+    await restore(page, request, ids);
+    // Restoring the order changed the version, so read it again from a fresh page.
+    await page.goto('/admin/');
+    // Untick first, so restoring never meets the three-note cap.
+    let current = await version();
+    const now = await ticks();
+    for (const checked of [false, true])
+      for (const [id, wanted] of original)
+        if (wanted === checked && now.get(id) !== wanted) {
+          const response = await put(id, wanted, current);
+          expect(response.ok()).toBe(true);
+          current = (await response.json()).record.version;
+        }
   }
 });

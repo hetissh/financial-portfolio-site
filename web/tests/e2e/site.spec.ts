@@ -12,15 +12,14 @@ test('pages render without runtime or asset errors and fit narrow screens', asyn
   });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Financial Portfolio');
-  // The header draws the default A⁽ⁿ⁾ badge inline at 44 px; the tab icon is its PNG render.
-  const mark = page.locator('.brand .brand-badge[data-logo="mark"]');
+  // The capsule draws the default A⁽ⁿ⁾ badge inline at 30 px; the tab icon is its PNG render.
+  const mark = page.locator('.capsule-brand .brand-badge[data-logo="mark"]');
   await expect(mark).toBeVisible();
   const markBox = await mark.boundingBox();
-  expect(Math.round(markBox!.width)).toBe(44);
-  expect(Math.round(markBox!.height)).toBe(44);
+  expect(Math.round(markBox!.width)).toBe(30);
+  expect(Math.round(markBox!.height)).toBe(30);
   const icon = page.locator('link[rel="icon"][type="image/png"]');
   await expect(icon).toHaveAttribute('href', /\/images\/brand\/logo-icon\.png$/);
-  const selected = await page.locator('#research-rail > li').count();
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
@@ -32,19 +31,6 @@ test('pages render without runtime or asset errors and fit narrow screens', asyn
         .locator('#contact')
         .evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
     ).toBeTruthy();
-    if (width === 390) {
-      const card = await page.locator('#research-rail > li').first().boundingBox();
-      expect(card!.width).toBeGreaterThan(width * 0.7);
-    }
-    // Wide screens wrap the selection into a grid, so the list never scrolls sideways there.
-    if (width === 1440 && selected > 0)
-      expect(
-        await page
-          .locator('#research-rail')
-          .evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
-      ).toBeTruthy();
-    // The boards show no rail arrows at any width; swiping, scrolling and focus move the rail.
-    await expect(page.getByRole('button', { name: /research$/ })).toHaveCount(0);
   }
   await page.getByRole('link', { name: 'View all research' }).click();
   await expect(page).toHaveURL(/\/research\/$/);
@@ -52,7 +38,7 @@ test('pages render without runtime or asset errors and fit narrow screens', asyn
   expect(errors).toEqual([]);
 });
 
-test('the home illustration, latest notes and example model render and recalculate', async ({
+test('the home stage and example model render, and the slider recalculates every sheet', async ({
   page,
 }) => {
   await page.goto('/');
@@ -62,37 +48,99 @@ test('the home illustration, latest notes and example model render and recalcula
     '/research/',
   );
   await expect(hero.getByRole('img', { name: /School of Athens/ })).toBeAttached();
-  await expect(hero.locator('.home-hero-art')).toHaveCSS('background-image', /school-of-athens/);
-  // The still life moved to Credentials, which only renders with a visible résumé or certificate.
+  // The same picture covers the window at every size and stays put; only its frames change.
+  const art = hero.locator('.home-hero-art');
+  const original = page.viewportSize()!;
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+    { width: 2560, height: 1300 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(art).toHaveCSS('background-image', /school-of-athens\.png/);
+    await expect(art).toHaveCSS('animation-name', /hero-frames/);
+    const box = (await hero.boundingBox())!;
+    const picture = (await art.boundingBox())!;
+    expect(picture.x).toBeLessThanOrEqual(1);
+    expect(picture.x + picture.width).toBeGreaterThanOrEqual(size.width - 1);
+    expect(picture.y).toBeLessThanOrEqual(box.y + 1);
+    expect(picture.y + picture.height).toBeGreaterThanOrEqual(box.y + box.height - 1);
+    expect(Math.round(box.width)).toBe(size.width);
+    expect(Math.abs(box.y + box.height - size.height)).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize(original);
+  // The still life sits in Credentials, which only renders with a visible résumé or certificate.
   const credentials = page.locator('#credentials');
   if (await credentials.count())
     await expect(credentials.getByRole('img', { name: /dithered still life/ })).toBeVisible();
-  const latest = hero.getByRole('navigation', { name: 'Latest notes' }).getByRole('link');
-  expect(await latest.count()).toBeGreaterThan(0);
-  expect(await latest.count()).toBeLessThanOrEqual(4);
-  await expect(latest.first()).toHaveAttribute('href', /^\/research\/[^/]+\/$/);
-  const model = page.getByRole('region', { name: 'Illustrative valuation model' });
+  const model = page.getByRole('region', { name: 'Example valuation model' });
   await expect(model.locator('code')).toHaveText('=NPV(12%, B2:B6)');
   const total = model.locator('tfoot td').last();
-  const base = Number(await total.innerText());
-  // Sensitivity compares all three rates with exact NPV figures.
+  await expect(total).toHaveText('429.1');
   await model.getByRole('tab', { name: 'Sensitivity' }).click();
   await expect(model.getByRole('tabpanel')).toContainText('417.7');
-  await expect(model.locator('code')).toHaveText('=NPV(Inputs!B2+1%, DCF!B2:B6)');
-  // Arrow keys move between sheets, and the Inputs rate recalculates the DCF table.
+  // Arrow keys move between sheets, and the slider reaches all of them.
   await model.getByRole('tab', { name: 'Sensitivity' }).press('ArrowLeft');
   await expect(model.getByRole('tab', { name: 'Inputs' })).toHaveAttribute('aria-selected', 'true');
-  await model.getByLabel('Discount rate').selectOption('13');
+  await model.getByRole('slider', { name: 'Discount rate' }).fill('13');
+  await expect(model.getByRole('tabpanel')).toContainText('13%');
   await expect(model.getByRole('status')).toContainText('Calculated at 13%');
   await model.getByRole('tab', { name: 'DCF' }).click();
   await expect(model.locator('code')).toHaveText('=NPV(13%, B2:B6)');
-  expect(Number(await total.innerText())).toBeLessThan(base);
-  // Phones follow the board and hide the Recalculate bar; wider screens replay the reveal.
-  if (page.viewportSize()!.width > 640) {
-    await expect(model).toContainText('Example figures, ₹ crore.');
-    await model.getByRole('button', { name: 'Recalculate' }).click();
-    await expect(model.locator('.model-status')).toHaveText('Calculated');
-  } else await expect(model.getByRole('button', { name: 'Recalculate' })).toBeHidden();
+  await expect(total).toHaveText('417.7');
+  await model.getByRole('button', { name: 'Recalculate' }).click();
+  await expect(model.locator('.model-status')).toHaveText('Calculated');
+});
+
+test('Pause motion stops looping art and is remembered', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Pause motion' }).click();
+  await expect(page.locator('.live-dot')).toHaveCSS('animation-play-state', /paused/);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Play motion' })).toBeVisible();
+  await expect(page.locator('.live-dot')).toHaveCSS('animation-play-state', /paused/);
+  await page.getByRole('button', { name: 'Play motion' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-motion', 'paused');
+});
+
+test('the note wall loops by itself, by dragging and by sideways scrolling without opening a note', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/research/');
+  const card = page.locator('.wall-card').first();
+  const angle = () =>
+    card.evaluate((node) => parseFloat(getComputedStyle(node).getPropertyValue('--angle')));
+  const start = await angle();
+  await expect.poll(angle).not.toBe(start);
+  await page.getByRole('button', { name: 'Pause motion' }).click();
+  await page.waitForTimeout(200);
+  const paused = await angle();
+  await page.waitForTimeout(300);
+  expect(await angle()).toBe(paused);
+  if (isMobile) return;
+  const box = (await page.locator('.wall-view').boundingBox())!;
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x - 160, middle.y, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(angle).not.toBe(paused);
+  await expect(page).toHaveURL(/\/research\/$/);
+  // Far more scrolling than one lap: cards still cover the view, so there is no end to reach.
+  for (let turn = 0; turn < 12; turn++) await page.mouse.wheel(400, 0);
+  const inView = await page.locator('.wall-card').evaluateAll(
+    (cards) =>
+      cards.filter((node) => {
+        const place = node.getBoundingClientRect();
+        return (
+          getComputedStyle(node).visibility === 'visible' &&
+          place.right > 0 &&
+          place.left < innerWidth
+        );
+      }).length,
+  );
+  expect(inView).toBeGreaterThanOrEqual(5);
 });
 
 test('the archive filters and searches notes and supports both reading views', async ({
@@ -105,7 +153,9 @@ test('the archive filters and searches notes and supports both reading views', a
   await category.click();
   await expect(category).toHaveAttribute('aria-pressed', 'true');
   await search.fill('pictures evidence');
-  await expect(page.getByRole('status')).toHaveText('Showing 1 note in Showcase');
+  await expect(page.locator('.archive-count')).toHaveText(
+    'Showing 1 note in Showcase for “pictures evidence”',
+  );
   await expect(page.locator('.research-grid .card-link')).toHaveCount(1);
   const listButton = page.getByRole('button', { name: 'List', exact: true });
   // The phone board has no Cards/List toggle; phones always read the cards.
@@ -119,8 +169,8 @@ test('the archive filters and searches notes and supports both reading views', a
     await expect(row).toHaveAttribute('href', '/research/showcase-images/');
   }
   await search.fill('no result can match this');
-  await expect(page.getByRole('heading', { name: 'No matching notes' })).toBeVisible();
-  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByRole('heading', { name: 'No notes match that search' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search and filters' }).click();
   await expect(search).toHaveValue('');
   await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -130,25 +180,21 @@ test('the archive filters and searches notes and supports both reading views', a
   await expect(page.locator('.research-grid .card-link').first()).toBeVisible();
 });
 
-test('the phone menu and article contents support keyboard navigation', async ({ page }) => {
+test('the phone capsule and article contents support keyboard navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
-  const menu = page.locator('.mobile-nav summary');
-  await menu.focus();
-  await menu.press('Enter');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(nav.getByRole('link', { name: 'Research', exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeFocused();
-  await expect(nav).toHaveCount(0);
+  // Phones leave the in-page links out, as on the board.
+  await expect(nav.getByRole('link', { name: 'Contact' })).toHaveCount(0);
   await page.goto('/research/showcase-formatting/');
   await page.locator('.article-toc-mobile summary').click();
   await page
     .getByRole('navigation', { name: 'On this page' })
-    .getByRole('link', { name: 'The question' })
+    .getByRole('link', { name: 'Words and emphasis' })
     .click();
-  await expect(page).toHaveURL(/#question$/);
-  await expect(page.locator('#question-title')).toBeInViewport();
+  await expect(page).toHaveURL(/#section-1$/);
+  await expect(page.locator('#section-1 h2')).toBeInViewport();
 });
 
 test('note contents follow the section being read and the next-note card lays out as a row', async ({
@@ -159,7 +205,7 @@ test('note contents follow the section being read and the next-note card lays ou
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/research/showcase-formatting/');
   const current = page.locator('.article-toc [aria-current="location"]');
-  await expect(current).toHaveText('The question');
+  await expect(current).toHaveText('Words and emphasis');
   const links = page.locator('.article-toc').getByRole('link');
   const second = links.nth(1);
   await second.click();
@@ -167,21 +213,21 @@ test('note contents follow the section being read and the next-note card lays ou
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(current).toHaveText((await links.last().textContent()) ?? '');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(current).toHaveText('The question');
+  await expect(current).toHaveText('Words and emphasis');
   await expect(page.locator('.next-note')).toHaveCSS('display', 'flex');
 });
 
-test('the blue contact band and footer stay legible and the sprite respects reduced motion', async ({
+test('the navy contact band and footer stay legible and the sprite respects reduced motion', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.locator('.site-footer')).toHaveCSS('background-color', 'rgb(47, 79, 214)');
-  await expect(page.locator('.contact-shell')).toHaveCSS('background-color', 'rgb(47, 79, 214)');
+  await expect(page.locator('.site-footer')).toHaveCSS('background-color', 'rgb(15, 23, 48)');
+  await expect(page.locator('.contact-shell')).toHaveCSS('background-color', 'rgb(15, 23, 48)');
   const armillary = page.locator('.contact-armillary');
   await armillary.scrollIntoViewIfNeeded();
   await expect(armillary).toHaveCSS('animation-name', 'none');
-  // Focus on the blue band uses a white ring; the blue one would be invisible there.
+  // Focus on the navy band uses a white ring; the ink one would be invisible there.
   const back = page.getByRole('link', { name: 'Back to top' });
   await back.focus();
   await expect(back).toHaveCSS('outline-color', 'rgb(255, 255, 255)');
@@ -197,8 +243,8 @@ test('Back to top works repeatedly and preserves keyboard focus', async ({ page 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#top');
-  // The rail marks itself once hydrated, which is when Back to top is interactive too.
-  await expect(page.locator('#research-rail')).toHaveAttribute('data-ready', '');
+  // The tickets mark themselves once hydrated, which is when Back to top is interactive too.
+  await expect(page.locator('.ticket-picker')).toHaveAttribute('data-ready', '');
   for (let cycle = 0; cycle < 3; cycle++) {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
@@ -226,28 +272,6 @@ test('normal-motion Back to top and viewport changes do not leave a trapped scro
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 15000 }).toBeLessThanOrEqual(2);
 });
 
-test('the phone rail scrolls sideways and View all research follows it', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#research');
-  const rail = page.locator('#research-rail');
-  await expect(rail).toHaveAttribute('data-ready', '');
-  const y = await page.evaluate(() => scrollY);
-  if ((await rail.locator('> li').count()) > 1) {
-    await rail.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
-    await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(30);
-  }
-  expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(3);
-  // One link in the DOM: below the rail on phones, top right beside the heading on desktop.
-  const link = await page.getByRole('link', { name: 'View all research' }).boundingBox();
-  const list = await rail.boundingBox();
-  expect(link!.y).toBeGreaterThan(list!.y + list!.height - 2);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const wideLink = await page.getByRole('link', { name: 'View all research' }).boundingBox();
-  const wideList = await rail.boundingBox();
-  expect(wideLink!.y + wideLink!.height).toBeLessThan(wideList!.y);
-});
-
 test('every research detail route loads directly, refreshes, and links to the next note', async ({
   page,
 }) => {
@@ -267,8 +291,8 @@ test('every research detail route loads directly, refreshes, and links to the ne
     if (index === 0)
       await expect(
         page
-          .locator('.desktop-nav')
-          .getByRole('link', { name: 'Research', exact: true, includeHidden: true }),
+          .getByRole('navigation', { name: 'Main navigation' })
+          .getByRole('link', { name: 'Research', exact: true }),
       ).toHaveAttribute('aria-current', 'true');
     if (note.sample) await expect(page.locator('.sample-note')).toBeVisible();
     else await expect(page.locator('.sample-note')).toHaveCount(0);
@@ -313,83 +337,18 @@ test('core reading and anchors work without JavaScript', async ({ browser, baseU
   await context.close();
 });
 
-test('keyboard focus can reach an off-screen research card', async ({ page, browserName }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#research');
-  await expect(page.locator('#research-rail')).toHaveAttribute('data-ready', '');
-  const cards = page.locator('#research-rail .card-link');
-  await cards.first().focus();
-  // WebKit on macOS uses Option+Tab to include links in keyboard navigation.
-  const key = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
-  for (let index = 1; index < (await cards.count()); index++) await page.keyboard.press(key);
-  await expect(cards.last()).toBeFocused();
-  const visible = await cards.last().evaluate((element) => {
-    const box = element.getBoundingClientRect();
-    const rail = document.querySelector('#research-rail')!.getBoundingClientRect();
-    return box.left >= rail.left - 2 && box.right <= rail.right + 2;
-  });
-  expect(visible).toBeTruthy();
-});
-
-test('automated accessibility checks pass on home, index, and detail', async ({ page }) => {
-  for (const route of ['/', '/research/', '/research/showcase-images/']) {
+test('automated accessibility checks pass on home, index, detail and the missing page', async ({
+  page,
+}) => {
+  // Contrast is measured on settled text, not on the fade-in.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const route of ['/', '/research/', '/research/showcase-images/', '/nope/']) {
     await page.goto(route);
     const result = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(result.violations).toEqual([]);
   }
-});
-
-test('native touch scrolling works over the research rail', async ({
-  page,
-  context,
-  browserName,
-  isMobile,
-}) => {
-  test.skip(
-    browserName !== 'chromium' || !isMobile,
-    'Uses Chromium mobile touch dispatch; real device testing remains separate.',
-  );
-  await page.goto('/#research');
-  await expect(page.locator('#research-rail')).toHaveAttribute('data-ready', '');
-  const session = await context.newCDPSession(page);
-  const box = await page.locator('#research-rail').boundingBox();
-  if (!box) throw new Error('Missing rail');
-  const x = box.x + 120;
-  const y = Math.min(box.y + 160, 450);
-  const startY = await page.evaluate(() => scrollY);
-  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  for (let step = 1; step <= 6; step++) {
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x, y: y - step * 25 }],
-    });
-    await page.waitForTimeout(30);
-  }
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(startY + 30);
-  await page.goto('/#research');
-  await expect(page.locator('#research-rail')).toHaveAttribute('data-ready', '');
-  const rail = await page.locator('#research-rail').boundingBox();
-  if (!rail) throw new Error('Missing rail');
-  const touchY = Math.max(60, rail.y + 80);
-  expect(touchY).toBeLessThan(rail.y + rail.height);
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ x: 360, y: touchY }],
-  });
-  for (let step = 1; step <= 6; step++) {
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: 360 - step * 45, y: touchY }],
-    });
-    await page.waitForTimeout(30);
-  }
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect
-    .poll(() => page.locator('#research-rail').evaluate((element) => element.scrollLeft))
-    .toBeGreaterThan(30);
 });
 
 test('research navigation and browser history preserve usable page scrolling', async ({ page }) => {
@@ -410,6 +369,7 @@ test('static export excludes private workbook content and admin endpoints', asyn
   page,
   request,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/research/');
   await expect(page.getByRole('link', { name: 'Download workbook', exact: true })).toHaveCount(0);
   expect((await request.get('/downloads/workbooks/')).status()).toBe(404);
@@ -441,7 +401,7 @@ test('showcase card artwork matches the home, index, article and no-JavaScript e
     const band = route.includes(note.slug);
     const art = band
       ? page.locator('.article-cover .research-art')
-      : page.locator(`.card-link[href="/research/${note.slug}/"] .research-art`);
+      : page.locator(`:is(.ticket, .card-link)[href="/research/${note.slug}/"] .research-art`);
     if (!cover && !band) {
       await expect(art.locator('.art-empty')).toHaveText('No cover image');
       continue;

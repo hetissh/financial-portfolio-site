@@ -84,11 +84,14 @@ const monogramFont = localFont({
 });
 import './globals.css';
 import './working-papers.css';
+import './stage.css';
 import { loadPublicContent } from '@/lib/content';
 import { logoIcon } from '@/lib/monogram-icon';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { ContactCredentials } from '@/components/ContactCredentials';
+import { MotionEffects } from '@/components/MotionEffects';
+import { VisitorOnly } from '@/components/VisitorOnly';
 import { profileJourney } from '@/lib/profile-sections';
 export async function generateMetadata(): Promise<Metadata> {
   const { profile, mode } = await loadPublicContent();
@@ -127,10 +130,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <SiteHeader profile={profile} preview={mode === 'preview'} />
+        {/* Visitor chrome (preview strip and header, contact band, footer) belongs to the public
+            site. The admin and sign-in pages draw their own header, so VisitorOnly leaves these
+            out of their HTML; the Server Components stay server-rendered either way. */}
+        <MotionEffects />
+        <VisitorOnly>
+          <SiteHeader profile={profile} preview={mode === 'preview'} />
+        </VisitorOnly>
         {children}
-        <ContactCredentials profile={profile} />
-        <SiteFooter name={title} />
+        <VisitorOnly>
+          <ContactCredentials profile={profile} />
+          <SiteFooter name={title} />
+        </VisitorOnly>
       </body>
     </html>
   );

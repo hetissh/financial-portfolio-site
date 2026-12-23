@@ -95,6 +95,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
               />
             )}
             <button className="button-primary" disabled={pending || (mode === 'reset' && !token)}>
+              {pending && <span className="hourglass" aria-hidden="true" />}
               {pending
                 ? 'Please wait…'
                 : mode === 'login'

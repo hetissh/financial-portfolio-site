@@ -1,6 +1,6 @@
 // Checks the note page's date format, contents highlight and workbook window presentation.
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 import { formatNoteDate } from '../../src/lib/content';
 import {
   cellTone,
@@ -8,7 +8,15 @@ import {
   sheetLayout,
   tabIndexForKey,
 } from '../../src/lib/workbook-view';
-import { ArticleContents, activeSectionId, keepsPin } from '../../src/components/ArticleContents';
+import {
+  ArticleContents,
+  activeSectionId,
+  keepsPin,
+  sectionFromHash,
+} from '../../src/components/ArticleContents';
+import { ResearchArticle } from '../../src/components/ResearchArticle';
+import { researchSchema } from '../../src/lib/content-schema';
+import fixture from '../fixtures/research-note.json' with { type: 'json' };
 import { WorkbookViewer } from '../../src/components/WorkbookViewer';
 import type { WorkbookPreview } from '../../src/lib/workbook-preview';
 
@@ -49,6 +57,25 @@ describe('note dates', () => {
   });
 });
 
+describe('opening line', () => {
+  // The attachments block is an async Server Component, so the page is streamed to the end.
+  const markup = async (question?: string) => {
+    const stream = await renderToReadableStream(
+      <ResearchArticle
+        note={researchSchema.parse({ ...fixture, question, attachments: [] })}
+        back={{ href: '/research/', label: 'All research' }}
+      />,
+    );
+    await stream.allReady;
+    return new Response(stream).text();
+  };
+  it('is set large when saved and left out when empty or absent', async () => {
+    expect(await markup('Rates are a price.')).toContain('<p>Rates are a price.</p>');
+    expect(await markup('  ')).not.toContain('article-question');
+    expect(await markup(undefined)).not.toContain('article-question');
+  });
+});
+
 describe('contents highlight', () => {
   const items = [
     { id: 'question', label: 'The question' },
@@ -79,6 +106,18 @@ describe('contents highlight', () => {
     // A section that has left the screen or is missing is never pinned.
     expect(keepsPin(-200, 900, 1800, 1800)).toBe(false);
     expect(keepsPin(undefined, 900, 1800, 1800)).toBe(false);
+  });
+
+  it('follows only hashes that name a section, and ignores malformed ones without throwing', () => {
+    const ids = new Set(items.map((item) => item.id));
+    expect(sectionFromHash('#section-1', ids)).toBe('section-1');
+    expect(sectionFromHash('section-1', ids)).toBe('section-1');
+    expect(sectionFromHash('#unknown', ids)).toBeUndefined();
+    expect(sectionFromHash('', ids)).toBeUndefined();
+    // A cut-off percent escape from a shared link makes decodeURIComponent throw.
+    expect(() => sectionFromHash('#%E0%A4%A', ids)).not.toThrow();
+    expect(sectionFromHash('#%E0%A4%A', ids)).toBeUndefined();
+    expect(sectionFromHash('#caf%C3%A9', new Set(['café']))).toBe('café');
   });
 
   it('server-renders the first entry as current in both the sticky list and the phone disclosure', () => {

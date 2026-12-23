@@ -1,4 +1,4 @@
-// Renders the blue site footer: identity and the admin and back-to-top links.
+// Renders the navy site footer: identity and the admin and back-to-top links.
 import Link from 'next/link';
 import { BackToTop } from './BackToTop';
 import { AdminEntry } from './AdminEntry';

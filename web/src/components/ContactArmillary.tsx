@@ -1,12 +1,12 @@
-// Plays the contact band's armillary sprite once when it first scrolls into view.
+// Turns the contact band's armillary sprite once it has scrolled into view.
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Decorative sprite: one 3.6 s rotation, then it rests on the first frame (WCAG 2.2.2 allows
- * motion under five seconds without a pause control). It stays still without JavaScript, when
- * IntersectionObserver is missing, and under prefers-reduced-motion (the CSS also enforces it).
+ * Decorative sprite: it starts turning when first seen and keeps turning until the visitor uses
+ * Pause motion (WCAG 2.2.2). It stays still without JavaScript, when IntersectionObserver is
+ * missing, and under prefers-reduced-motion (the CSS also enforces it).
  */
 export function ContactArmillary() {
   const ref = useRef<HTMLSpanElement>(null);
@@ -22,7 +22,7 @@ export function ContactArmillary() {
         setPlaying(true);
         observer.disconnect();
       },
-      // Wait until most of the sprite is visible so the single rotation is actually seen.
+      // Wait until most of the sprite is visible so the turn starts where it is seen.
       { threshold: 0.6 },
     );
     observer.observe(element);

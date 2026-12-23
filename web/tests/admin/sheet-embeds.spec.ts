@@ -14,10 +14,11 @@ async function save(page: Page) {
     (response) =>
       response.url().includes('/admin/api/research/') && response.request().method() === 'PUT',
   );
-  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  // The fixtures are Example notes, so the head's primary button saves them as examples.
+  await page.getByRole('button', { name: 'Save example', exact: true }).click();
   expect((await response).ok()).toBe(true);
   await expect(page.getByRole('status')).toContainText('Saved to');
-  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Save example', exact: true })).toBeEnabled();
 }
 async function providerFrames(page: Page) {
   await page.route(/^https:\/\/(?:docs\.google\.com|onedrive\.live\.com)\//, (route) =>
@@ -38,6 +39,7 @@ test('Google and Excel iframe codes preview, persist, expand without reloading, 
   await providerFrames(page);
   try {
     await page.goto('/admin/research/qa-workflow/');
+    await page.getByRole('button', { name: 'Connect a Google Sheet', exact: true }).click();
     await page.getByLabel('Google Sheet name', { exact: true }).fill('Native Google model');
     await page
       .getByLabel('Google Sheets sharing link', { exact: true })
@@ -50,6 +52,7 @@ test('Google and Excel iframe codes preview, persist, expand without reloading, 
     await page.getByRole('button', { name: 'Preview Google embed', exact: true }).click();
     await expect(page.locator('iframe')).toHaveAttribute('src', /\/pubhtml\?/);
     await page.getByRole('button', { name: 'Attach Google Sheet', exact: true }).click();
+    await page.getByRole('button', { name: 'Embed an Excel workbook', exact: true }).click();
     await page.getByLabel('Excel workbook name', { exact: true }).fill('Native Excel model');
     await page
       .getByLabel('Excel embed URL or code', { exact: true })
@@ -151,6 +154,8 @@ test('an uploaded workbook can use a native embed and revert to its local previe
   await providerFrames(page);
   try {
     await page.goto('/admin/research/note-01/');
+    // Saved attachments keep their fields behind 'Edit details'.
+    await page.getByRole('button', { name: 'Edit details for sheet 1', exact: true }).click();
     await page
       .getByLabel('Sheet 1 embed URL or code', { exact: false })
       .fill(`<iframe src="${excel}"></iframe>`);
@@ -163,6 +168,7 @@ test('an uploaded workbook can use a native embed and revert to its local previe
       .getAttribute('href');
     expect((await (await request.get(href!)).body()).equals(originalBytes)).toBe(true);
     await page.goto('/admin/research/note-01/');
+    await page.getByRole('button', { name: 'Edit details for sheet 1', exact: true }).click();
     await page.getByLabel('Sheet 1 embed URL or code', { exact: false }).fill('');
     await save(page);
     await page.getByRole('link', { name: 'Preview', exact: true }).click();
@@ -181,6 +187,7 @@ test('invalid provider links are rejected before attach and on save; legacy Goog
   await providerFrames(page);
   try {
     await page.goto('/admin/research/qa-workflow/');
+    await page.getByRole('button', { name: 'Embed an Excel workbook', exact: true }).click();
     await page.getByLabel('Excel workbook name', { exact: true }).fill('Validation model');
     await page
       .getByLabel('Excel embed URL or code', { exact: true })
@@ -195,7 +202,7 @@ test('invalid provider links are rejected before attach and on save; legacy Goog
     await page
       .getByLabel('Sheet 1 embed URL or code', { exact: false })
       .fill('https://onedrive.live.com.evil.test/embed?resid=QA');
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+    await page.getByRole('button', { name: 'Save example', exact: true }).click();
     await expect(page.getByRole('alert', { name: /Fix .* before saving/ })).toBeVisible();
     await expect(page.getByLabel('Sheet 1 embed URL or code', { exact: false })).toHaveAttribute(
       'aria-invalid',
@@ -203,6 +210,7 @@ test('invalid provider links are rejected before attach and on save; legacy Goog
     );
     expect(fs.readFileSync(file).equals(before)).toBe(true);
     await page.getByLabel('Sheet 1 embed URL or code', { exact: false }).fill(excel);
+    await page.getByRole('button', { name: 'Connect a Google Sheet', exact: true }).click();
     await page.getByLabel('Google Sheet name', { exact: true }).fill('Legacy sharing link');
     await page
       .getByLabel('Google Sheets sharing link', { exact: true })

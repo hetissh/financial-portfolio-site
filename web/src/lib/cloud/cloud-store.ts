@@ -10,6 +10,13 @@ import {
   type Research,
 } from '@/lib/content-schema';
 import { researchOrderSchema } from '@/lib/research-order';
+import {
+  HOME_PAGE_LIMIT,
+  HOME_PAGE_LIMIT_MESSAGE,
+  applyHomePageChoice,
+  exceedsHomePageLimit,
+  homePageChoiceSchema,
+} from '@/lib/home-selection';
 import { richImageIds } from '@/lib/rich-content';
 import {
   ContentValidationError,
@@ -185,6 +192,8 @@ export async function createCloudResearch(input: unknown): Promise<AdminResearch
   const record = parseResearchInput({ ...(input as object), id: await nextId(existing) });
   if (existing.some((item) => item.slug === record.slug))
     throw new ContentValidationError([{ path: 'slug', message: 'Another note uses this slug.' }]);
+  if (exceedsHomePageLimit(record, undefined, existing))
+    throw new ContentValidationError([{ path: 'featuredOrder', message: HOME_PAGE_LIMIT_MESSAGE }]);
   await validateResearchAssets(record);
   try {
     await database()
@@ -216,6 +225,16 @@ export async function updateCloudResearch(
   const previous = researchSchema.parse(jsonColumn(current.body));
   if (recordVersion(previous) !== expectedVersion) throw new VersionConflictError();
   const record = parseResearchInput({ ...(input as object), id });
+  // The home-page cap needs the other notes; read them only when this save adds a tick.
+  if (record.featuredOrder !== undefined && previous.featuredOrder === undefined) {
+    const others = parseResearch(
+      (await rows()).research.filter((item) => item.id !== id).map((item) => jsonColumn(item.body)),
+    );
+    if (exceedsHomePageLimit(record, previous, others))
+      throw new ContentValidationError([
+        { path: 'featuredOrder', message: HOME_PAGE_LIMIT_MESSAGE },
+      ]);
+  }
   await validateResearchAssets(record);
   let changes: number;
   try {
@@ -282,4 +301,60 @@ export async function reorderCloudResearch(input: unknown, expectedVersion: stri
     .run();
   if (!result.meta.changes) throw new VersionConflictError();
   return { ids: parsed.data.ids, version: collectionVersion(research, parsed.data.ids) };
+}
+
+/**
+ * Ticks or unticks one note for the home page from the overview, against the same collection
+ * version as the notebook order. Only that note's row changes, and only its `featuredOrder`;
+ * the row's own version guards against a write that lands between the read and the update.
+ */
+export async function setCloudHomePage(input: unknown, expectedVersion: string) {
+  const saved = await rows();
+  const stored = saved.research.map((item) => jsonColumn(item.body));
+  const research = parseResearch(stored);
+  const order = orderIds(saved.order);
+  if (collectionVersion(research, order) !== expectedVersion) throw new VersionConflictError();
+  const parsed = homePageChoiceSchema.safeParse(input);
+  if (!parsed.success) throw new ContentValidationError(issues(parsed.error));
+  // rows() lists notes by id, and parseResearch keeps their order, so the indexes line up.
+  const index = research.findIndex((item) => item.id === parsed.data.id);
+  if (index < 0) throw new RecordNotFoundError(`No research note with ID ${parsed.data.id}`);
+  const result = applyHomePageChoice(
+    stored[index] as Record<string, unknown>,
+    sortResearch(research, order),
+    parsed.data,
+  );
+  if (!result.ok)
+    throw new ContentValidationError([{ path: 'onHomePage', message: result.message }]);
+  let record = research[index];
+  if (result.changed) {
+    record = parseResearchInput(result.body);
+    // A new tick also re-counts the other ticked rows inside the UPDATE, so two tabs ticking
+    // different notes at the same moment cannot take the home page past its cap.
+    const capped = parsed.data.onHomePage
+      ? " AND (SELECT COUNT(*) FROM portfolio_research WHERE id <> ?5 AND json_extract(body, '$.featuredOrder') IS NOT NULL) < ?6"
+      : '';
+    const update = await database()
+      .prepare(
+        `UPDATE portfolio_research SET body = ?1, version = version + 1, updated_at = ?2 WHERE id = ?3 AND version = ?4${capped}`,
+      )
+      .bind(
+        JSON.stringify(result.body),
+        now(),
+        record.id,
+        saved.research[index].version,
+        ...(parsed.data.onHomePage ? [record.id, HOME_PAGE_LIMIT] : []),
+      )
+      .run();
+    if (!update.meta.changes) throw new VersionConflictError();
+  }
+  return {
+    id: record.id,
+    onHomePage: record.featuredOrder !== undefined,
+    noteVersion: recordVersion(record),
+    version: collectionVersion(
+      research.map((item, position) => (position === index ? record : item)),
+      order,
+    ),
+  };
 }

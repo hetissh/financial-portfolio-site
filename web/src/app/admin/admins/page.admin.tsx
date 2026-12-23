@@ -3,27 +3,28 @@ import { cloudAdminEnabled, requireAdminPage } from '@/lib/admin/auth';
 import { publicAdmins } from '@/lib/admin/auth-store';
 import { cloudPublicAdmins } from '@/lib/cloud/admins';
 import { AdminAccounts } from '@/components/admin/AdminAccounts';
+import { AdminMain, AdminSection } from '@/components/admin/AdminSection';
+import { AdminPageHead } from '@/components/admin/AdminPageHead';
 import styles from '@/components/admin/admin.module.css';
 
 export const metadata = { title: 'Admin management' };
 export default async function AdminManagementPage() {
   const current = await requireAdminPage();
+  // In the Cloudflare admin, Access decides sign-in: the password and email forms are hidden.
+  const cloud = cloudAdminEnabled();
   return (
-    <main className={`wrap ${styles.page}`} id="main">
-      <header className={styles.pageHead}>
-        <div>
-          <span className="eyebrow">ADMIN MANAGEMENT</span>
-          <h1>Two accounts.</h1>
-        </div>
-        <p>
-          The two account slots are fixed. Removing access disables an account and ends its
-          sessions; the other admin can restore it.
-        </p>
-      </header>
-      <AdminAccounts
-        initial={cloudAdminEnabled() ? await cloudPublicAdmins() : publicAdmins()}
-        currentId={current.id}
-      />
-    </main>
+    <AdminMain>
+      <AdminPageHead>
+        <AdminPageHead.Title>Admin management</AdminPageHead.Title>
+        <AdminPageHead.Intro>Who can sign in and edit the portfolio.</AdminPageHead.Intro>
+      </AdminPageHead>
+      <AdminSection className={styles.amBody}>
+        <AdminAccounts
+          initial={cloud ? await cloudPublicAdmins() : publicAdmins()}
+          currentId={current.id}
+          signIn={cloud ? 'access' : 'password'}
+        />
+      </AdminSection>
+    </AdminMain>
   );
 }

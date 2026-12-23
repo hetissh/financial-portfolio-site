@@ -1,5 +1,8 @@
 // Opens a one-time email confirmation link without requiring the old browser session.
 import { EmailConfirmation } from '@/components/admin/EmailConfirmation';
+import { loadPublicContent } from '@/lib/content';
+import { profileJourney } from '@/lib/profile-sections';
+import { SignInShell } from '@/components/admin/SignInShell';
 export const metadata = {
   title: 'Confirm admin email',
   robots: { index: false, follow: false },
@@ -11,5 +14,14 @@ export default async function ConfirmEmailPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   const { token } = await searchParams;
-  return <EmailConfirmation token={token} />;
+  const { profile } = await loadPublicContent();
+  return (
+    <SignInShell
+      title={profileJourney(profile).title}
+      logo={profile.logo}
+      monogram={profile.monogram}
+    >
+      <EmailConfirmation token={token} />
+    </SignInShell>
+  );
 }

@@ -29,23 +29,25 @@ for (const extension of [false, true]) {
     for (const path of ['/admin/research/note-01/', '/admin/research/new/', '/admin/profile/']) {
       await page.goto(path);
       if (path.includes('/new/')) {
-        await page.getByRole('button', { name: 'Unsplash', exact: true }).click();
+        await page.getByRole('button', { name: 'Search Unsplash', exact: true }).click();
         await expect(page.getByRole('search')).toBeVisible();
         expect(await page.locator('form form').count()).toBe(0);
       }
       const save = page.getByRole('button', {
         name: path.endsWith('profile/')
-          ? 'Save profile'
+          ? 'Save changes'
           : path.includes('/new/')
-            ? 'Create note'
-            : 'Save changes',
+            ? 'Save draft'
+            : 'Save example',
         exact: true,
       });
       await expect(save).toBeEnabled();
       if (extension)
         await expect(page.locator('body')).toHaveAttribute('cz-shortcut-listen', 'true');
       else await expect(page.locator('body')).not.toHaveAttribute('cz-shortcut-listen');
-      const field = page.getByLabel(path.endsWith('profile/') ? 'Name' : 'Title', { exact: true });
+      const field = page.getByLabel(path.endsWith('profile/') ? 'Portfolio title' : 'Title', {
+        exact: true,
+      });
       const original = await field.inputValue();
       await field.fill('Unsaved hydration check');
       await expect(page.getByRole('status')).toContainText('Unsaved changes');
