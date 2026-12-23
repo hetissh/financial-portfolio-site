@@ -12,11 +12,9 @@ test('anonymous visitors reach sign-in and cannot read admin pages or APIs', asy
   const page = await context.newPage();
   await page.goto('/');
   const mainNav = page.getByRole('navigation', { name: 'Main navigation' });
+  // The capsule keeps the Admin link in view at every width, so there is no menu to open.
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const menu = page.locator('.mobile-nav');
-    if ((await menu.isVisible()) && (await menu.getAttribute('open')) === null)
-      await menu.locator('summary').click();
     await expect(mainNav.getByRole('link', { name: 'Admin' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
@@ -53,20 +51,21 @@ test('the signed-in admin sees two accounts and cannot remove their own access',
   page,
 }) => {
   await page.goto('/admin/admins/');
-  await expect(page.getByRole('heading', { name: 'Two accounts.' })).toBeVisible();
-  const firstAdmin = page.getByRole('region', {
-    name: `${testAdminFixture.accounts[0].name} admin account`,
-  });
-  const secondAdmin = page.getByRole('region', {
-    name: `${testAdminFixture.accounts[1].name} admin account`,
-  });
-  await expect(firstAdmin).toContainText('You');
+  const [own, other] = testAdminFixture.accounts;
+  const admins = page.getByRole('region', { name: 'Admins', exact: true });
+  await expect(admins.getByRole('heading', { name: 'Admins', exact: true })).toBeVisible();
+  const rows = admins.getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  const firstAdmin = rows.filter({ hasText: own.name });
+  const secondAdmin = rows.filter({ hasText: other.name });
+  await expect(firstAdmin).toContainText('(you)');
+  await expect(firstAdmin).toContainText('You cannot remove your own access.');
   await expect(firstAdmin.getByRole('button', { name: 'Remove access' })).toHaveCount(0);
   await expect(secondAdmin.getByRole('button', { name: 'Remove access' })).toBeVisible();
+  // The email form opens under its own row and names the account it changes.
+  await secondAdmin.getByRole('button', { name: `Change email for ${other.name}` }).click();
   await expect(
-    secondAdmin.getByRole('heading', {
-      name: `Change email for ${testAdminFixture.accounts[1].name}`,
-    }),
+    secondAdmin.getByRole('form', { name: `Change email for ${other.name}` }),
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your sign-in details' })).toBeVisible();
 });
@@ -83,10 +82,11 @@ test('signing out returns to the main page and ends the admin session', async ({
   await page.getByLabel('Password', { exact: true }).fill(testAdminFixture.accounts[1].password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/admin\/$/);
+  // Below 1024 px Sign out sits inside the admin menu.
+  const menu = page.locator('details.mobile-nav summary');
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('http://127.0.0.1:4186/');
-  const menu = page.locator('.mobile-nav summary');
-  if (await menu.isVisible()) await menu.click();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
   await page.goto('/admin/');
   await expect(page).toHaveURL(/\/login\/$/);
