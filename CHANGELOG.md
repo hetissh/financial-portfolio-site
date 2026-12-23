@@ -23,6 +23,17 @@ Project status, decisions and next steps, newest first. Detailed test evidence i
 2. Integrate LinkedIn sign-in and posting (`plans/LINKEDIN_INTEGRATION.md`). The OAuth client,
    its tests and migration `0002_linkedin_oauth.sql` exist locally and are not committed yet.
 
+## 23 December 2026: heading font on the live site
+
+**What changed and why.** Headings showed in a sans face on Cloudflare. Vinext ends every
+`next/font` variable with `sans-serif`, so the serif stack, built from two of those variables,
+stopped at the first one. Instrument Serif is now declared in `theme.css` and served from
+`web/public/fonts/`, which both builds treat the same way.
+
+**Verification.** Rendered headings with the Cloudflare build's own CSS and files: Chromium
+reported Instrument Serif, and Helvetica for the old stack. `web/tests/unit/fonts.test.ts`
+guards the stack. 253 unit tests and the public browser tests passed (68 passed, 7 skipped).
+
 ## 23 December 2026: full painting on the home stage
 
 **What changed and why.** The home background now shows the whole School of Athens, dithered

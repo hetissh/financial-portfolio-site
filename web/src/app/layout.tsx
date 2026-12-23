@@ -25,53 +25,6 @@ const bodyFont = localFont({
   display: 'swap',
   adjustFontFallback: 'Arial',
 });
-const editorialFont = localFont({
-  src: [
-    {
-      path: '../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2',
-      weight: '400',
-      style: 'normal',
-    },
-    {
-      path: '../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
-      weight: '400',
-      style: 'italic',
-    },
-  ],
-  variable: '--font-editorial',
-  display: 'swap',
-  adjustFontFallback: 'Times New Roman',
-});
-// Instrument Serif's latin-ext subset, which holds the rupee sign (U+20B9) and other currency
-// and accented letters. It is a separate family listed first in --serif but limited by
-// unicode-range (next/font applies `declarations` to every face), so a page downloads it only
-// when a heading uses one of those characters, and the latin family draws everything else.
-// No metric fallback: the latin family's adjusted fallback already covers layout shift.
-const editorialExtFont = localFont({
-  src: [
-    {
-      path: '../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-ext-400-normal.woff2',
-      weight: '400',
-      style: 'normal',
-    },
-    {
-      path: '../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-ext-400-italic.woff2',
-      weight: '400',
-      style: 'italic',
-    },
-  ],
-  variable: '--font-editorial-ext',
-  display: 'swap',
-  preload: false,
-  adjustFontFallback: false,
-  declarations: [
-    {
-      prop: 'unicode-range',
-      value:
-        'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF',
-    },
-  ],
-});
 // Blackletter for saved monogram initials in the brand badge. Not preloaded: the default
 // badge emblem is a vector path, so most pages never use this font.
 const monogramFont = localFont({
@@ -122,11 +75,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Browser extensions can add body attributes before React starts (e.g. cz-shortcut-listen).
   // Tolerate attributes on this element only; descendant mismatches remain visible.
   return (
-    <html
-      lang="en"
-      className={`${bodyFont.variable} ${editorialFont.variable} ${editorialExtFont.variable} ${monogramFont.variable}`}
-    >
+    <html lang="en" className={`${bodyFont.variable} ${monogramFont.variable}`}>
       <body suppressHydrationWarning>
+        {/* The headings' font, declared in theme.css; React moves the preload into <head>. */}
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href="/fonts/instrument-serif-latin-400-normal.woff2"
+          crossOrigin="anonymous"
+        />
         <a href="#main" className="skip-link">
           Skip to content
         </a>

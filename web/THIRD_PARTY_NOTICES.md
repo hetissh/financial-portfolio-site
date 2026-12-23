@@ -6,8 +6,9 @@ The distributed Public Sans WOFF2 files are the Latin and extended Latin
 subsets supplied in the design export. Their [SIL Open Font License](public/licenses/public-sans-OFL.txt)
 accompanies the files. Geist Mono, used for data labels, is the Latin and
 extended Latin subsets from the same export, also under the
-[SIL Open Font License](public/licenses/geist-mono-OFL.txt). Instrument Serif is provided by the existing
-`@fontsource/instrument-serif` dependency. UnifrakturMaguntia, used for saved
+[SIL Open Font License](public/licenses/geist-mono-OFL.txt). Instrument Serif (`public/fonts/`) is copied
+from `@fontsource/instrument-serif` 5.3.0 under the
+[SIL Open Font License](public/licenses/instrument-serif-OFL.txt). UnifrakturMaguntia, used for saved
 monogram initials in the brand badge, is provided by the
 `@fontsource/unifrakturmaguntia` dependency under the
 [SIL Open Font License](public/licenses/unifrakturmaguntia-OFL.txt).
