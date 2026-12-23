@@ -30,7 +30,7 @@ describe('home hero', () => {
   it('preloads the one background every screen uses', () => {
     const markup = hero('Financial Portfolio');
     expect(markup.match(/rel="preload"/g)).toHaveLength(1);
-    expect(markup).toContain('href="/images/working-papers/school-of-athens.png"');
+    expect(markup).toContain('href="/images/working-papers/school-of-athens-full.png"');
   });
 
   it('sets long titles smaller so they stay on the stage', () => {

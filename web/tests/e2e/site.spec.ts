@@ -57,7 +57,7 @@ test('the home stage and example model render, and the slider recalculates every
     { width: 2560, height: 1300 },
   ]) {
     await page.setViewportSize(size);
-    await expect(art).toHaveCSS('background-image', /school-of-athens\.png/);
+    await expect(art).toHaveCSS('background-image', /school-of-athens-full\.png/);
     await expect(art).toHaveCSS('animation-name', /hero-frames/);
     const box = (await hero.boundingBox())!;
     const picture = (await art.boundingBox())!;
@@ -90,6 +90,40 @@ test('the home stage and example model render, and the slider recalculates every
   await expect(total).toHaveText('417.7');
   await model.getByRole('button', { name: 'Recalculate' }).click();
   await expect(model.locator('.model-status')).toHaveText('Calculated');
+});
+
+test('the home title spreads and fades as the stage scrolls away while the picture stays put', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const title = page.getByRole('heading', { level: 1 });
+  const read = () =>
+    page.evaluate(() => {
+      const stage = document.querySelector('.home-hero')!.getBoundingClientRect();
+      const art = document.querySelector('.home-hero-art')!.getBoundingClientRect();
+      return {
+        spacing: parseFloat(
+          getComputedStyle(document.querySelector('.home-hero h1')!).letterSpacing,
+        ),
+        opacity: Number(getComputedStyle(document.querySelector('.home-hero-copy')!).opacity),
+        art: Math.round(art.top - stage.top),
+      };
+    });
+  const rest = await read();
+  expect(rest.opacity).toBe(1);
+  await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
+  await expect.poll(async () => (await read()).spacing).toBeGreaterThan(rest.spacing);
+  const away = await read();
+  expect(away.opacity).toBeLessThan(1);
+  expect(away.art).toBe(rest.art);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(async () => (await read()).spacing).toBe(rest.spacing);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
+  await expect(page.locator('.ticket-picker')).toHaveAttribute('data-ready', '');
+  expect((await read()).spacing).toBe(rest.spacing);
+  await expect(title).toHaveText('Financial Portfolio');
 });
 
 test('Pause motion stops looping art and is remembered', async ({ page }) => {
@@ -354,7 +388,10 @@ test('automated accessibility checks pass on home, index, detail and the missing
 test('research navigation and browser history preserve usable page scrolling', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#about')).toHaveCount(0);
+  // Loaded on its own page: a jump right after a load can share that load's history entry.
+  await page.goto('about:blank');
   await page.goto('/#research');
+  await expect(page.locator('.ticket-picker')).toHaveAttribute('data-ready', '');
   await page.getByRole('link', { name: 'View all research' }).click();
   await expect(page).toHaveURL(/\/research\/$/);
   await page.goBack();

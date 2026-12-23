@@ -323,9 +323,9 @@ body:has(.preview-note) .home-hero {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max(100%, calc(var(--stage-height) * 1.875));
-  aspect-ratio: 720 / 384;
-  background: url('/images/working-papers/school-of-athens.png') 0 0 / 1000% 100% no-repeat;
+  width: max(100%, calc(var(--stage-height) * 720 / 408));
+  aspect-ratio: 720 / 408;
+  background: url('/images/working-papers/school-of-athens-full.png') 0 0 / 1000% 100% no-repeat;
   image-rendering: pixelated;
   opacity: 0.92;
   mask-size: 96px 96px;
@@ -362,7 +362,10 @@ body:has(.preview-note) .home-hero {
   padding: 60px var(--wp-gutter) 0;
 }
 
+/* HeroStage sets --exit (0 to 1) as the stage scrolls away: the title spreads, lifts and fades. */
 .home-hero-copy {
+  opacity: calc(1 - var(--exit, 0) * 1.3);
+  translate: 0 calc(var(--exit, 0) * -80px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -373,7 +376,7 @@ body:has(.preview-note) .home-hero {
 .public-page .home-hero h1 {
   font-size: clamp(64px, 11.5vw, 200px);
   line-height: 0.88;
-  letter-spacing: -0.035em;
+  letter-spacing: calc(-0.035em + var(--exit, 0) * 0.2em);
   text-shadow:
     0 0 34px var(--wp-ink),
     0 0 12px var(--wp-ink);
@@ -381,6 +384,8 @@ body:has(.preview-note) .home-hero {
 }
 
 .public-page .home-hero h1.is-long {
+  /* A wrapped title keeps its spacing, or its lines would re-break while scrolling. */
+  letter-spacing: -0.035em;
   font-size: clamp(44px, 6.5vw, 104px);
   line-height: 0.95;
   text-wrap: balance;
