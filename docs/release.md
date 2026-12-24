@@ -98,6 +98,23 @@ Remaining before hosted testing:
    profile edits, research publication, image and workbook uploads, and résumé
    and certification PDF visibility. Then disable the `workers.dev` route.
 
+LinkedIn (optional):
+
+1. Apply `0002_linkedin_oauth.sql`, `0003_linkedin_connection.sql` and
+   `0004_linkedin_post.sql` to D1, in that order.
+2. Create a LinkedIn app with **Share on LinkedIn** and **Sign In with LinkedIn
+   using OpenID Connect**. Register the redirect URI
+   `<ADMIN_ORIGIN>/admin/api/integrations/linkedin/callback/`, including the final
+   slash.
+3. Add `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` and `LINKEDIN_TOKEN_KEY`
+   (generate it with `openssl rand -base64 32`) as secrets in the
+   `cloudflare-preview` GitHub environment, then deploy.
+4. In Admin management, turn LinkedIn on and choose Connect.
+5. Publish a clearly marked test note with **Post to LinkedIn** ticked. Check the
+   caption (including brackets and `#`), the link and View on LinkedIn. Edit the
+   caption, then unpublish the note and confirm that the post is gone. This shows
+   whether the app may update and delete posts as well as create them.
+
 Set `ADMIN_ORIGIN` to the site's HTTPS origin (for example,
 `https://portfolio.example`); the admin guard normalizes a trailing slash and
 rejects paths, credentials, query strings, or non-HTTPS hosted origins without
@@ -111,7 +128,8 @@ pull requests, and manual workflow runs; after checks pass, pushes to `develop`
 and manual runs selected on `develop` deploy the preview Response Store and site
 Worker. Configure the GitHub `cloudflare-preview`
 environment with a Cloudflare API token, account ID variable, and the required
-application secrets: `SITE_URL`, `ADMIN_ORIGIN`, and `ACCESS_AUD`. Set
+application secrets: `SITE_URL`, `ADMIN_ORIGIN`, and `ACCESS_AUD`.
+The LinkedIn secrets below are optional. Set
 `SITE_URL` and `ADMIN_ORIGIN` to the Access-protected domain's HTTPS origin. `UNSPLASH_ACCESS_KEY` is optional. The
 workflow passes these values to the first site Worker deployment through a
 private temporary secrets file, then deploys preview mode only. Production deployment remains a manual release decision until the

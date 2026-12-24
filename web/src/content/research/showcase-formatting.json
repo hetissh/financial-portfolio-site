@@ -583,7 +583,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Preview shared links with the current hero art and the saved title and role."
+                  "text": "Post published notes to LinkedIn from the admin"
                 }
               ]
             },
@@ -846,6 +846,34 @@
                         {
                           "type": "text",
                           "text": "In the content desk, choose Sign out. The main public page should open, and choosing Admin again should lead to login because the prior session ended."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "On the Cloudflare site, Admin management has a LinkedIn card that is off by default. Turn it on to see Connect, or a note that the server is not set up yet. Turning it off again hides the connection. Connecting does not post anything, and the local admin does not show the card."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "With LinkedIn on, a note has Post to LinkedIn under Publishing. Publishing the note posts it with your caption or the summary, and unpublishing, removing or unticking it deletes the post. Examples such as this note are never posted."
                         }
                       ]
                     }

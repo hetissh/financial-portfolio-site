@@ -1,8 +1,21 @@
 # LinkedIn posting for research notes — future plan
 
-Status: **planned, not started.** Begin only after the Final design change request
-(Working Papers redesign, one-bit scene covers) is complete and verified.
+Status: **Phases 2 to 4 built, not yet run against LinkedIn.** Connection, automatic
+posting, caption updates, deletion and the editor fields pass tests with mocked
+LinkedIn responses and the real migration SQL. Phase 1 still needs the owner's
+LinkedIn app. Not started: images on posts, expiry reminders and audit events.
+
+Owner's decisions, 24 December 2026: post automatically when an opted-in note is
+published, and delete the post when the note is unpublished. A note that is
+published again is therefore posted again. Posts are synced during the save instead
+of by a cron job (see `docs/architecture.md`), which replaces the outbox and job
+design below.
 Added 22 December 2026.
+
+The [self-service sharing guide](https://learn.microsoft.com/linkedin/consumer/integrations/self-serve/share-on-linkedin)
+documents creating member posts. The [versioned Posts API](https://learn.microsoft.com/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-09)
+documents updating and deleting posts. Confirm those operations with the
+portfolio's LinkedIn app before enabling automatic sync.
 
 Technical reference: [LinkedIn integration guide](reference/linkedin-blog-integration-guide.md)
 (OAuth, endpoints, lifecycle states, error matrix, test matrix). This plan adapts

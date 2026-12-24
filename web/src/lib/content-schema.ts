@@ -249,6 +249,9 @@ export const researchSchema = z.preprocess(
       sources: z.array(z.object({ title: text, url: publicUrl })).default([]),
       download: localAsset.optional(),
       attachments: z.array(attachmentSchema).max(12).default([]),
+      // Present means the author chose to post this note to LinkedIn when it is published. An
+      // empty caption uses the summary. LinkedIn allows 3,000 characters, some of them escaped.
+      linkedin: z.object({ caption: z.string().trim().max(2500).default('') }).optional(),
     })
     .refine((item) => !item.updatedAt || item.updatedAt >= item.publishedAt, {
       message: 'Update date must not precede publication',

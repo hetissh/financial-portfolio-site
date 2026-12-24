@@ -17,6 +17,7 @@ import {
   trashCloudResearch,
   updateCloudResearch,
 } from '@/lib/cloud/cloud-store';
+import { syncLinkedInPost } from '@/lib/linkedin/publication';
 import { cache } from 'react';
 import { runtimeSetting } from '@/lib/runtime-env';
 
@@ -38,14 +39,20 @@ export async function adminSaveProfile(input: unknown, expectedVersion: string) 
     : saveProfile(input, { expectedVersion });
 }
 
+/** Brings the note's LinkedIn post in line with a finished save; it cannot fail that save. */
+async function withLinkedIn<T extends object>(noteId: string, saved: T) {
+  return { ...saved, linkedinPost: await syncLinkedInPost(noteId) };
+}
+
 export async function adminCreateResearch(input: unknown) {
-  return cloud() ? createCloudResearch(input) : createResearch(input);
+  if (!cloud()) return createResearch(input);
+  const saved = await createCloudResearch(input);
+  return withLinkedIn(saved.id, saved);
 }
 
 export async function adminUpdateResearch(id: string, input: unknown, expectedVersion: string) {
-  return cloud()
-    ? updateCloudResearch(id, input, expectedVersion)
-    : updateResearch(id, input, { expectedVersion });
+  if (!cloud()) return updateResearch(id, input, { expectedVersion });
+  return withLinkedIn(id, await updateCloudResearch(id, input, expectedVersion));
 }
 
 export async function adminTrashResearch(
@@ -53,9 +60,8 @@ export async function adminTrashResearch(
   expectedVersion: string,
   removedBy: 'admin-1' | 'admin-2',
 ) {
-  return cloud()
-    ? trashCloudResearch(id, expectedVersion, removedBy)
-    : trashResearch(id, { expectedVersion });
+  if (!cloud()) return trashResearch(id, { expectedVersion });
+  return withLinkedIn(id, await trashCloudResearch(id, expectedVersion, removedBy));
 }
 
 export async function adminReorderResearch(input: unknown, expectedVersion: string) {

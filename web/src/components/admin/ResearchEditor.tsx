@@ -19,6 +19,7 @@ import {
   type ResearchDraft,
 } from '@/lib/admin/form';
 import { ResearchCard } from '@/components/ResearchCard';
+import { linkedinPostSchema, type LinkedInPost } from '@/lib/linkedin/status';
 import { HOME_PAGE_LIMIT } from '@/lib/home-selection';
 import {
   ErrorSummary,
@@ -37,6 +38,7 @@ import {
   AdminPageActions,
 } from './AdminPageHead';
 import { AdminSection } from './AdminSection';
+import { LinkedInPostStatus } from './LinkedInPostStatus';
 import { StatusPill } from './StatusPill';
 import styles from './admin.module.css';
 
@@ -65,6 +67,11 @@ export function primaryAction(chosen: Status, saved: Status): { status: Status; 
   return { status: 'published', label: saved === 'published' ? 'Publish changes' : 'Publish' };
 }
 
+/** The LinkedIn outcome the cloud admin adds to a save or removal response, when it is on. */
+const responsePost = (record: unknown) =>
+  linkedinPostSchema.safeParse((record as { linkedinPost?: unknown } | undefined)?.linkedinPost)
+    .data;
+
 const savedTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export function ResearchEditor({
@@ -74,6 +81,7 @@ export function ResearchEditor({
   number = 1,
   otherHomeNotes = 0,
   siteHost,
+  linkedinPost,
 }: {
   number?: number;
   /** How many other notes are ticked for the home page; at the cap a new tick is disabled. */
@@ -83,6 +91,8 @@ export function ResearchEditor({
   version?: string;
   /** Host of the configured SITE_URL, shown in the slug hint; omitted when none is set. */
   siteHost?: string;
+  /** This note's LinkedIn post; omitted while LinkedIn is off, which hides its fields. */
+  linkedinPost?: LinkedInPost;
 }) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
@@ -98,6 +108,7 @@ export function ResearchEditor({
   const [slugEdited, setSlugEdited] = useState(Boolean(record));
   const [issues, setIssues] = useState<ContentIssue[]>([]);
   const [failure, setFailure] = useState<string>();
+  const [post, setPost] = useState(linkedinPost);
   // A new note follows its category's suggested scene until the author picks artwork.
   const [coverChosen, setCoverChosen] = useState(Boolean(record));
   // The head shows the last SAVED title and status, so the pill never claims an unsaved choice.
@@ -112,6 +123,9 @@ export function ResearchEditor({
   const grouped = groupIssues(issues);
   const isNew = !record;
   const locked = !ready || state.tone === 'saving' || refreshing || uploading;
+  // Unpublishing deletes the post, which cannot be undone on LinkedIn.
+  const postWarning =
+    post && post.state !== 'none' ? ' Its LinkedIn post will be deleted too.' : '';
   const primary = primaryAction(draft.status, savedNote.status);
   // A note saved on the home page can always stay ticked (older content may tick more than
   // three); only a new tick is held back while the home page is full.
@@ -165,6 +179,7 @@ export function ResearchEditor({
       cover: saved.data.cover,
     };
     setVersion(nextVersion);
+    setPost(responsePost(payload.record));
     setDraft(next);
     markSaved(next);
     setSavedNote({ title: saved.data.title, status: saved.data.status });
@@ -185,7 +200,7 @@ export function ResearchEditor({
       savedNote.status !== 'draft' &&
       !window.confirm(
         savedNote.status === 'published'
-          ? `Save “${savedNote.title}” as a draft? Drafts are hidden, so this unpublishes it.`
+          ? `Save “${savedNote.title}” as a draft? Drafts are hidden, so this unpublishes it.${postWarning}`
           : `Save “${savedNote.title}” as a draft? Drafts are hidden, so it leaves preview builds.`,
       )
     )
@@ -198,7 +213,7 @@ export function ResearchEditor({
       !record ||
       !window.confirm(
         isCloud
-          ? `Move “${record.title}” to the trash? It will be removed from the site and kept in the cloud trash.`
+          ? `Move “${record.title}” to the trash? It will be removed from the site and kept in the cloud trash.${postWarning}`
           : `Move “${record.title}” to the admin trash? It will be removed from the site. The file is kept in web/.admin-trash/.`,
       )
     )
@@ -215,6 +230,10 @@ export function ResearchEditor({
       return;
     }
     markSaved(draft);
+    // This page is about to close, so a post that could not be deleted must be reported now.
+    const left = responsePost(payload.record);
+    if (left?.message)
+      window.alert(`The note was removed. ${left.message} You can retry in Admin management.`);
     router.push('/admin/');
     router.refresh();
   }
@@ -621,6 +640,46 @@ export function ResearchEditor({
                     <p className={styles.error}>{grouped.get('featuredOrder')!.join(' ')}</p>
                   )}
                 </div>
+                {post && (
+                  <div className={styles.field}>
+                    <label className={styles.check}>
+                      <input
+                        type="checkbox"
+                        checked={draft.linkedin}
+                        onChange={(event) => update('linkedin', event.target.checked)}
+                        aria-describedby="linkedin-hint"
+                      />
+                      <span>Post to LinkedIn</span>
+                    </label>
+                    <p className={`${styles.hint} ${styles.reCheckHint}`} id="linkedin-hint">
+                      Posts as soon as the note is published. Unpublishing it, removing it or
+                      unticking this deletes the post.
+                    </p>
+                    {draft.linkedin && (
+                      <Field
+                        field="linkedin.caption"
+                        label="LinkedIn caption"
+                        optional
+                        hint="Leave blank to use the summary. The post links to this note."
+                        issues={grouped}
+                      >
+                        {(props) => (
+                          <textarea
+                            {...props}
+                            className={styles.input}
+                            rows={4}
+                            placeholder={draft.summary}
+                            value={draft.linkedinCaption}
+                            onChange={(event) => update('linkedinCaption', event.target.value)}
+                          />
+                        )}
+                      </Field>
+                    )}
+                    {(draft.linkedin || post.state !== 'none') && (
+                      <LinkedInPostStatus post={post} onChange={setPost} />
+                    )}
+                  </div>
+                )}
                 <Field
                   field="noteNumber"
                   label="Note number"
