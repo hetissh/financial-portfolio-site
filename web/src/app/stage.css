@@ -306,15 +306,28 @@ html[data-motion='paused']
   background: rgb(47 79 214 / 0.55);
 }
 
-/* Home stage: always the full window, under the preview strip when there is one. */
-.home-hero {
+/* Every page opens on a stage one window tall, under the preview strip when there is one. The
+   404 page hides the strip, so its stage keeps the whole window. */
+:is(
+  .home-hero,
+  .selected-research,
+  .contact-frame,
+  .index-stage,
+  .article-stage,
+  .not-found-stage
+) {
   --strip: 0px;
   --stage-height: max(560px, calc(100svh - var(--strip)));
-  height: var(--stage-height);
 }
 
-body:has(.preview-note) .home-hero {
+body:has(.preview-note)
+  :is(.home-hero, .selected-research, .contact-frame, .index-stage, .article-stage) {
   --strip: 32px;
+}
+
+/* Home stage: always the full window. */
+.home-hero {
+  height: var(--stage-height);
 }
 
 /* The picture is fixed: centred, scaled to cover the stage, and the same on every screen. Only
@@ -424,152 +437,142 @@ body:has(.preview-note) .home-hero {
   line-height: 1.5;
 }
 
-.home-hero-cards {
-  position: absolute;
-  inset: 90px 0;
-  perspective: 1100px;
-}
-
-.data-card {
-  --ry: -14deg;
-  --rx: 6deg;
-  --z: 60;
-  position: absolute;
-  top: 4%;
-  left: 4%;
-  display: grid;
-  width: 178px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgb(247 248 251 / 0.96);
-  box-shadow:
-    0 0 0 1px rgb(15 23 48 / 0.25),
-    0 24px 50px -22px rgb(0 0 0 / 0.8);
-  color: var(--wp-ink);
-  transform: translateZ(calc(var(--z) * 1px)) rotateY(var(--ry)) rotateX(var(--rx));
-}
-
-.data-card:nth-child(2) {
-  --ry: 12deg;
-  --rx: -6deg;
-  --z: 120;
-  top: 2%;
-  left: 80%;
-}
-
-.data-card:nth-child(3) {
-  --ry: 16deg;
-  --rx: 4deg;
-  --z: 30;
-  top: 64%;
-  left: 84%;
-}
-
-.data-card:nth-child(4) {
-  --ry: -8deg;
-  --rx: 8deg;
-  --z: 90;
-  top: 66%;
-  left: 6%;
-}
-
-.data-card-label {
-  color: var(--wp-muted);
-  font: 11px/1.35 var(--wp-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.data-card-flag {
-  margin-top: 4px;
-}
-
-.data-card-value {
-  margin-top: 4px;
-  font: 26px/1.05 var(--wp-serif);
-}
-
-.data-card-detail {
-  margin-top: 2px;
-  color: var(--wp-link);
-  font: 12px/1.35 var(--wp-mono);
-}
-
-.data-card-detail[data-tone='gain'] {
-  color: var(--wp-gain);
-}
-
-.data-card-detail[data-tone='loss'] {
-  color: var(--wp-loss);
-}
-
-.data-card svg {
-  width: 100%;
-  height: 30px;
-  margin-top: 6px;
-}
-
-.data-card polyline {
-  fill: none;
-  stroke: var(--wp-blue);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-/* Between phones and wide screens the cards would cover the title. */
-@media (min-width: 641px) and (max-width: 1099px) {
-  .home-hero-cards {
-    display: none;
-  }
-}
-
 /* Example model */
 /* Clips the tilted sheets sideways only; `hidden` would make it a scroller and stop view(). */
 .home-model {
+  --strip: 0px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: max(640px, calc(100svh - var(--strip)));
   overflow-x: clip;
   padding-bottom: 64px;
   background: var(--wp-ink);
   color: var(--wp-paper);
 }
 
+/* Like the home stage, the panel is one window tall, less the preview strip when there is one. */
+body:has(.preview-note) .home-model {
+  --strip: 32px;
+}
+
+/* The painting covers the whole panel, edge to edge, at every desktop width. */
 .model-scene {
-  position: relative;
-  height: 720px;
+  position: absolute;
+  inset: 0;
 }
 
 .model-art {
   height: 100%;
-  background: var(--wp-ink) url('/images/working-papers/death-of-socrates.png') center 30% / 1440px
-    855px no-repeat;
+  background: var(--wp-ink) url('/images/working-papers/death-of-socrates.png') center 30% / cover
+    no-repeat;
   image-rendering: pixelated;
 }
 
-/* Fades the picture's hard edges into the navy: top and bottom, then both sides. */
+/* Joins the stage above and darkens the foot of the painting behind the workbook. */
 .model-art::after {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      180deg,
-      var(--wp-ink) 0%,
-      rgb(15 23 48 / 0) 12%,
-      rgb(15 23 48 / 0) 58%,
-      rgb(15 23 48 / 0.7) 84%,
-      var(--wp-ink) 100%
-    ),
-    linear-gradient(
-      90deg,
-      var(--wp-ink) calc(50% - 720px),
-      rgb(15 23 48 / 0) calc(50% - 600px),
-      rgb(15 23 48 / 0) calc(50% + 600px),
-      var(--wp-ink) calc(50% + 720px)
-    );
+  background: linear-gradient(
+    180deg,
+    var(--wp-ink) 0%,
+    rgb(15 23 48 / 0) 14%,
+    rgb(15 23 48 / 0) 56%,
+    rgb(15 23 48 / 0.72) 86%,
+    var(--wp-ink) 100%
+  );
   content: '';
 }
 
-/* The workbook overlaps the foot of the painting, centred beneath it. */
+/* The workbook rests on the foot of the painting, centred, with the picture visible above it. */
 .model-layout {
-  margin-top: -240px;
+  position: relative;
+  margin-top: 0;
+  padding-top: 160px;
+}
+
+/* The owner's optional words stand in the dark upper part of the painting, above the workbook. */
+.model-words {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin-bottom: auto;
+  /* The top clears the capsule. */
+  padding-top: 104px;
+}
+
+/* A soft navy pool behind the words, as behind the home title, keeps them clear of the figures. */
+.model-words::before {
+  position: absolute;
+  z-index: -1;
+  inset: -60px 0 -120px -20vw;
+  /* closest-side reaches zero inside the box, so the shade has no visible edge. */
+  background: radial-gradient(
+    closest-side,
+    rgb(15 23 48 / 0.86) 0%,
+    rgb(15 23 48 / 0.55) 55%,
+    rgb(15 23 48 / 0) 100%
+  );
+  content: '';
+}
+
+/* The home title's face, tight spacing, white and navy halo. A text on its own is the title. */
+.public-page .model-words :is(h2, p) {
+  max-width: 1000px;
+  color: var(--wp-on-blue);
+  font-family: var(--wp-serif);
+  font-size: clamp(56px, 5.4vw, 112px);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-shadow:
+    0 0 34px var(--wp-ink),
+    0 0 12px var(--wp-ink);
+  text-wrap: balance;
+  white-space: pre-line;
+}
+
+.public-page .model-words :is(h2 + p, p.is-long) {
+  font-size: clamp(32px, 2.6vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+/* The text follows its heading in, a moment later. */
+.model-words h2 + p[data-reveal-state='in'] {
+  transition-delay: 180ms;
+}
+
+.model-words ~ .model-layout {
+  z-index: 2;
+  padding-top: 32px;
+}
+
+/* Laptop heights: wider, shorter words, so the panel still fits one window. */
+@media (min-width: 641px) and (max-height: 955px) {
+  .model-words {
+    gap: 8px;
+    padding-top: 76px;
+  }
+
+  .public-page .model-words :is(h2, p) {
+    font-size: 60px;
+  }
+
+  .public-page .model-words :is(h2 + p, p.is-long) {
+    font-size: 30px;
+  }
+
+  .model-words ~ .model-layout {
+    padding-top: 20px;
+  }
+
+  .home-model:has(.model-words) {
+    padding-bottom: 32px;
+  }
 }
 
 .model-stack {
@@ -1396,9 +1399,192 @@ body:has(.preview-note) .home-hero {
   outline-offset: var(--wp-focus-offset);
 }
 
-/* Research index stage */
+/* Home pages: Selected research fills one window with the seam above it, and Credentials shares the
+   last window with the contact band and the footer. Longer content still grows past the window. */
+.selected-research {
+  align-content: center;
+  min-height: calc(var(--stage-height) - 96px);
+}
+
+@media (min-width: 641px) {
+  .home-credentials {
+    /* The top clears the capsule, which floats over the window. */
+    padding-block: 64px 24px;
+  }
+
+  body:has(.home-credentials) {
+    .contact-shell .seam {
+      height: 64px;
+      background-size: 64px 64px;
+    }
+
+    .contact-frame {
+      padding-block: 32px 16px;
+    }
+
+    .contact-armillary {
+      --size: 160px;
+      margin: 8px 0 0 -12px;
+    }
+
+    .footer-inner {
+      padding-block: 12px;
+    }
+  }
+}
+
+@media (min-width: 1100px) {
+  body:has(.home-credentials) {
+    /* Credentials takes only what its still life needs at each window height below; the contact
+       band takes the rest of the window. 134 px is the seam and the footer. */
+    --credentials-height: 465px;
+
+    .home-credentials {
+      min-height: var(--credentials-height);
+    }
+
+    .contact-frame {
+      display: grid;
+      align-content: center;
+      min-height: calc(var(--stage-height) - var(--credentials-height) - 134px);
+    }
+  }
+}
+
+/* Each step leaves the contact band room for its words with the globe beneath them. */
+@media (min-width: 1100px) and (max-height: 955px) {
+  body:has(.home-credentials) {
+    --credentials-height: 407px;
+
+    .home-credentials {
+      padding-bottom: 16px;
+    }
+  }
+
+  /* Crops a little of the wall and floor; the picture keeps its native scale. */
+  .credentials-art-frame img {
+    height: 270px;
+    object-fit: cover;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 860px) {
+  body:has(.home-credentials) {
+    --credentials-height: 335px;
+
+    .home-credentials {
+      padding-bottom: 8px;
+    }
+
+    .contact-frame {
+      padding-block: 16px 8px;
+    }
+  }
+
+  .credentials-art-frame img {
+    height: 206px;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 1120px) {
+  body:has(.home-credentials) {
+    --credentials-height: 626px;
+  }
+}
+
+/* Room for the globe at twice its native size, as on the other pages. */
+@media (min-width: 1100px) and (min-height: 1280px) {
+  body:has(.home-credentials) .contact-armillary {
+    --size: 320px;
+    margin-left: -24px;
+  }
+}
+
+/* The still life drops to its native 280 px when the window is too short for the larger one, and
+   on tablets, where it stands under the list. */
+@media (min-width: 641px) and (max-height: 1119px), (min-width: 641px) and (max-width: 1099px) {
+  .credentials-art-frame img {
+    width: 280px;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 1119px) {
+  .home-credentials {
+    grid-template-columns: 350px minmax(0, 1fr);
+  }
+}
+
+/* Shorter windows get compact tickets, so all three fit under the heading. */
+@media (min-width: 641px) and (max-height: 1199px) {
+  .selected-research {
+    padding-block: 16px 32px;
+  }
+
+  .ticket-list {
+    gap: 14px;
+  }
+
+  .ticket {
+    grid-template-columns: 252px minmax(0, 1fr);
+  }
+
+  .ticket-stub {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .ticket .research-art {
+    height: 112px;
+    aspect-ratio: auto;
+  }
+
+  .ticket-body {
+    gap: 4px;
+    padding: 12px 24px;
+  }
+
+  .ticket-body h3 {
+    font-size: 28px;
+  }
+
+  .ticket-body p {
+    max-width: 760px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .ticket-foot {
+    padding-top: 0;
+  }
+}
+
+@media (min-width: 641px) and (max-height: 860px) {
+  .selected-research,
+  .ticket-picker,
+  .ticket-list {
+    gap: 12px;
+  }
+
+  .selected-research {
+    padding-block: 0 20px;
+  }
+
+  .public-page .selected-research h2 {
+    font-size: 44px;
+  }
+
+  .ticket .research-art {
+    height: 92px;
+  }
+
+  .ticket-body {
+    padding-block: 8px;
+  }
+}
+
+/* Research index stage: the full window, with room for the wall above the heading. */
 .index-stage {
-  height: clamp(700px, 92vh, 940px);
+  height: max(700px, var(--stage-height));
 }
 
 .index-stage-art {
@@ -1411,7 +1597,11 @@ body:has(.preview-note) .home-hero {
   background: url('/images/working-papers/piazza-dissolve.png') 0 0 / 600% 100% no-repeat;
   image-rendering: pixelated;
   opacity: 0.42;
-  animation: dissolve 4.8s steps(6) infinite;
+  mask-size: 96px 96px;
+  /* Resolves out of 8 px blocks on arrival, as the home stage does, then starts dissolving. */
+  animation:
+    pixel-resolve 1s both,
+    dissolve 4.8s steps(6) 1s infinite;
 }
 
 @keyframes dissolve {
@@ -1581,35 +1771,88 @@ body:has(.preview-note) .home-hero {
     rotateX(calc(var(--my, 0) * -8deg)) translateY(-4px);
 }
 
-/* Note stage: the banner, a seam into navy, then the title and its facts. */
-.article-cover .research-art.art-band {
-  height: 540px;
+/* Note stage: the banner fading into navy, then the title and its facts, filling the window. The
+   banner keeps its whole height at any window size; the navy below takes the height left over. */
+.article-stage {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--stage-height);
 }
 
+/* Over a note's light artwork the capsule's blue glow reads as a stain, so it casts a soft shadow. */
+body:has(.article-stage) .capsule {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 18px 40px -18px rgb(15 23 48 / 0.7);
+}
+
+.article-cover .research-art.art-band {
+  --banner-scale: 3;
+  height: calc(180px * var(--banner-scale));
+  mask-size: 96px 96px;
+  /* The cover resolves out of 8 px blocks on arrival, as the home stage does. */
+  animation: pixel-resolve 1s both;
+}
+
+/* The cover's lower part fades smoothly into the navy behind the title, inside the band, so the
+   art and the heading read as one surface. It sits above the dither canvas of image covers. */
+.article-cover .research-art.art-band::after {
+  z-index: 2;
+  inset: auto 0 0;
+  height: min(60%, 320px);
+  border-radius: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(15 23 48 / 0) 0%,
+    rgb(15 23 48 / 0.06) 18%,
+    rgb(15 23 48 / 0.2) 36%,
+    rgb(15 23 48 / 0.42) 54%,
+    rgb(15 23 48 / 0.68) 72%,
+    rgb(15 23 48 / 0.9) 88%,
+    var(--wp-ink) 100%
+  );
+  box-shadow: none;
+  content: '';
+}
+
+/* The banner is drawn at whole scales, so its pixels stay square. */
 .article-cover .art-banner img,
 .article-cover .art-band .cover-dither {
   top: auto;
   bottom: 0;
-  width: 2160px;
-  height: 540px;
+  width: calc(720px * var(--banner-scale));
+  height: calc(180px * var(--banner-scale));
   transform: translateX(-50%);
 }
 
-/* The banner is drawn at whole scales; past 2160 px the next one is needed to reach both edges. */
+/* Each step is the next whole scale that still reaches both edges of the window. */
 @media (min-width: 2161px) {
-  .article-cover .art-banner img,
-  .article-cover .art-band .cover-dither {
-    width: 2880px;
-    height: 720px;
+  .article-cover .research-art.art-band {
+    --banner-scale: 4;
+  }
+}
+
+@media (min-width: 2881px) {
+  .article-cover .research-art.art-band {
+    --banner-scale: 5;
+  }
+}
+
+@media (min-width: 3601px) {
+  .article-cover .research-art.art-band {
+    --banner-scale: 6;
   }
 }
 
 .article-heading {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   gap: 18px;
-  padding-block: 8px 56px;
+  /* The top padding keeps the 96 px the dither seam used to take below the cover. */
+  padding-block: 104px 56px;
   animation: rise 800ms var(--wp-ease) 200ms both;
 }
 
@@ -1710,7 +1953,7 @@ body:has(.preview-note) .home-hero {
 .not-found-stage {
   display: flex;
   align-items: center;
-  min-height: clamp(640px, 100vh, 1000px);
+  min-height: var(--stage-height);
 }
 
 .not-found-inner {
@@ -1769,6 +2012,12 @@ body:has(.preview-note) .home-hero {
 .scatter-art {
   position: relative;
   aspect-ratio: 240 / 186;
+}
+
+/* The arch resolves out of 8 px blocks on arrival, just after the copy starts to rise. */
+.not-found-stage .scatter-art {
+  mask-size: 96px 96px;
+  animation: pixel-resolve 1s 150ms both;
 }
 
 .scatter-art > * {
@@ -1884,7 +2133,7 @@ body:has(> .not-found) .preview-note,
 
   .home-hero-shade {
     background: radial-gradient(
-      ellipse 90% 34% at 50% 60%,
+      ellipse 90% 34% at 50% 54%,
       rgb(15 23 48 / 0.88) 0%,
       rgb(15 23 48 / 0.55) 60%,
       rgb(15 23 48 / 0) 100%
@@ -1892,20 +2141,18 @@ body:has(> .not-found) .preview-note,
   }
 
   .home-hero-title {
-    top: calc(50% - 90px);
-    align-items: flex-start;
     justify-content: flex-start;
-    padding: 0 20px;
+    padding-inline: 20px;
   }
 
   .home-hero-copy {
     align-items: flex-start;
-    gap: 14px;
+    gap: 16px;
     text-align: left;
   }
 
   .public-page .home-hero h1 {
-    font-size: clamp(60px, 19.5vw, 96px);
+    font-size: clamp(56px, 17.5vw, 96px);
     line-height: 0.9;
     white-space: normal;
   }
@@ -1915,7 +2162,7 @@ body:has(> .not-found) .preview-note,
   }
 
   .home-hero-intro {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   .stage-button {
@@ -1923,37 +2170,43 @@ body:has(> .not-found) .preview-note,
     font-size: 12px;
   }
 
-  .home-hero-cards {
-    inset: 90px 0 auto;
-    height: 170px;
-    perspective: 900px;
-  }
-
-  .data-card {
-    top: 0;
-    left: 3%;
-    width: 160px;
-  }
-
-  .data-card:nth-child(2) {
-    --z: 60;
-    top: 0;
-    left: 54%;
-  }
-
-  .data-card:nth-child(n + 3) {
-    display: none;
-  }
-
   .home-model {
     padding-bottom: 48px;
   }
 
+  .model-words {
+    margin-bottom: 0;
+    padding-top: 88px;
+  }
+
+  /* Phones show the words on plain navy above the painting. */
+  .model-words::before {
+    display: none;
+  }
+
+  .public-page .model-words :is(h2, p) {
+    font-size: 48px;
+  }
+
+  .public-page .model-words :is(h2 + p, p.is-long) {
+    font-size: 28px;
+  }
+
+  .model-words ~ .model-layout {
+    padding-top: 0;
+  }
+
+  /* Phones keep the painting as a band above the workbook; it takes the height the sheet leaves. */
   .model-scene {
-    height: 340px;
+    position: relative;
+    inset: auto;
+    flex: 1 0 340px;
   }
 
   .model-art {
+    position: absolute;
+    inset: 0;
+    height: auto;
     background-position: 61% 30%;
     background-size: 1280px 760px;
     animation: none;
@@ -1971,6 +2224,7 @@ body:has(> .not-found) .preview-note,
 
   .model-layout {
     margin-top: -24px;
+    padding-top: 0;
     padding-inline: 16px;
   }
 
@@ -1986,11 +2240,21 @@ body:has(> .not-found) .preview-note,
     display: none;
   }
 
+  /* The scroll tilt and the sheets behind it need room at the sides; phones keep the window flat. */
+  .model-window {
+    animation: none;
+  }
+
+  .model-ghost {
+    display: none;
+  }
+
   .model-actions label {
     flex-basis: 100%;
   }
 
   .selected-research {
+    min-height: calc(var(--stage-height) - 64px);
     padding-block: 24px 56px;
   }
 
@@ -2108,7 +2372,7 @@ body:has(> .not-found) .preview-note,
   }
 
   .index-stage {
-    height: clamp(640px, 92svh, 780px);
+    height: max(640px, var(--stage-height));
   }
 
   .index-stage-art {
@@ -2151,7 +2415,7 @@ body:has(> .not-found) .preview-note,
   }
 
   .article-cover .research-art.art-band {
-    height: 320px;
+    height: 360px;
   }
 
   .article-cover .art-banner img,
@@ -2162,9 +2426,15 @@ body:has(> .not-found) .preview-note,
     transform: translateX(-66%);
   }
 
+  /* A scene stands in the middle of its banner; the shared banner's hourglass does not. */
+  .article-cover .art-banner[data-cover-type='scene'] img {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
   .article-heading {
     gap: 14px;
-    padding-block: 4px 36px;
+    padding-block: 68px 36px;
   }
 
   .public-page .article-heading h1 {
@@ -2200,6 +2470,33 @@ body:has(> .not-found) .preview-note,
     height: 72px;
     background-size: 1728px 72px;
     animation-name: polyhedron-turn-small;
+  }
+}
+
+/* Phone screens often have a fractional pixel ratio (2.625 is common), which draws neighbouring
+   dots at different sizes and leaves bands across the art. The root layout sets --device-px to one
+   screen pixel, and each picture grows to the next size whose dots are whole screen pixels. */
+@supports (width: round(up, 1px, 1px)) {
+  @media (max-width: 640px) {
+    .home-hero-art {
+      width: round(
+        up,
+        max(100%, calc(var(--stage-height) * 720 / 408)),
+        calc(960 * var(--device-px, 1px))
+      );
+    }
+
+    .model-art {
+      --dot: round(up, 1px, var(--device-px, 1px));
+      background-size: calc(1280 * var(--dot)) calc(760 * var(--dot));
+    }
+
+    .article-cover .art-banner img,
+    .article-cover .art-band .cover-dither {
+      --dot: round(up, 2px, var(--device-px, 1px));
+      width: calc(720 * var(--dot));
+      height: calc(180 * var(--dot));
+    }
   }
 }
 

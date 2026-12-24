@@ -133,6 +133,9 @@ export const profileSchema = z.object({
   intro: text,
   researchLead: text.max(100).optional(),
   researchAccent: text.max(100).optional(),
+  // Optional words over the painting behind the home model; absent shows the painting alone.
+  modelHeading: text.max(80).optional(),
+  modelText: text.max(240).optional(),
   bio: z.array(text).min(1),
   isPlaceholder: z.boolean(),
   contactLinks: z.array(z.object({ label: text, href: contactUrl })),

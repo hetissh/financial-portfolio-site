@@ -495,6 +495,41 @@ function HomePageCard() {
   return (
     <Card title="Home page" titleId="home-page">
       <Field
+        field="modelHeading"
+        label="Painting heading"
+        optional
+        hint="Up to 80 characters. Fades in over the painting above the example model. Leave both painting fields empty to show the painting alone."
+        issues={issues}
+      >
+        {(props) => (
+          <input
+            {...props}
+            className={styles.input}
+            maxLength={80}
+            value={draft.modelHeading}
+            onChange={(event) => update('modelHeading', event.target.value)}
+          />
+        )}
+      </Field>
+      <Field
+        field="modelText"
+        label="Painting text"
+        optional
+        hint="Up to 240 characters. Shown under the painting heading; new lines are kept."
+        issues={issues}
+      >
+        {(props) => (
+          <textarea
+            {...props}
+            className={styles.input}
+            rows={3}
+            maxLength={240}
+            value={draft.modelText}
+            onChange={(event) => update('modelText', event.target.value)}
+          />
+        )}
+      </Field>
+      <Field
         field="researchLead"
         label="Research introduction, first line"
         hint="Up to 100 characters."

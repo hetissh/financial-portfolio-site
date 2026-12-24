@@ -66,7 +66,7 @@ export function ResearchArticle({
         <div className="article-cover">
           <ResearchArt cover={note.cover} surface="band" number={shown} />
         </div>
-        <div className="seam" aria-hidden="true" />
+        {/* The cover fades into the navy itself (stage.css), so no dither seam sits under it. */}
         <header className="public-wide article-heading">
           <Link className="back-link" href={back.href}>
             <ArrowIcon back />

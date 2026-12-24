@@ -16,7 +16,7 @@ export const showcaseImageIds = [
   '90f3fe01-a1b2-4c33-8d44-e55500000002',
 ] as const;
 const currentChange =
-  'Preview shared links with the current hero art and the saved title and role.';
+  'Fill the window with each home page section, and open notes on artwork that fades into the navy.';
 const text = (value: string, marks?: RichMark[]): RichNode => ({
   type: 'text',
   text: value,
@@ -146,7 +146,10 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'Edit Portfolio title, Introduction and both Research introduction lines in Profile. The admin home hero preview updates before saving; after saving, reload home to see the title in the header and hero heading, the role and description beneath it, and the two research lines under Selected research. Shared links show the same title, role and description with the School of Athens picture; apps that saved an earlier preview may keep showing it for a while.',
       ),
       item(
-        'On home, move the discount rate slider under the example model. The formula, table and total change together and changed figures flash. Compare one point either side on Sensitivity. Recalculate replays the rows when motion is allowed. The floating figures over the title are examples and say so.',
+        'On home, move the discount rate slider under the example model. The formula, table and total change together and changed figures flash. Compare one point either side on Sensitivity. Recalculate replays the rows when motion is allowed. On a desktop window the Death of Socrates panel is one window tall with the painting edge to edge, and the painting resolves out of pixel blocks as it scrolls in (it simply appears with reduced motion); phones keep the painting as a band above the workbook. In admin, fill in Painting heading and Painting text under Home page to fade your own words in over the painting; empty fields show the painting alone. Selected research fills the next window, and Credentials shares the last one with the contact band and footer; on small windows and phones longer sections still scroll.',
+      ),
+      item(
+        'Open home, the research index, a note and a missing page at phone, laptop and large-monitor sizes: each opens on a navy stage at least one window tall, and its art resolves out of pixel blocks on arrival (it simply appears with reduced motion). On a tall window the note banner grows and crops its top instead of leaving paper above it, and its lower part fades smoothly into the navy behind the title with no dithered band.',
       ),
       item(
         'On the research index, the note wall drifts in an endless loop: drag it or scroll it sideways; tabbing to a card turns the wall to it. Below, filter by category, search by title and see the match marked, try Cards and List, and clear a search with no matches. In a note, use In this note to jump to a section and any attached sheets. On a phone, open its disclosure first.',

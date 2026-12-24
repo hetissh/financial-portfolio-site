@@ -44,6 +44,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { ContactCredentials } from '@/components/ContactCredentials';
 import { MotionEffects } from '@/components/MotionEffects';
+import { SmoothScroll } from '@/components/SmoothScroll';
 import { VisitorOnly } from '@/components/VisitorOnly';
 import { profileJourney } from '@/lib/profile-sections';
 import { shareCard, siteTitle } from '@/lib/share-card';
@@ -70,14 +71,25 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: { card: 'summary_large_image', images: [shareCard] },
   };
 }
+// Runs before the first paint, so phone art is never drawn at one size and then resized. CSS has no
+// way to read the screen's pixel ratio; stage.css falls back to 1px without this.
+const devicePixelScript =
+  "document.documentElement.style.setProperty('--device-px',1/(window.devicePixelRatio||1)+'px')";
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { profile, mode } = await loadPublicContent();
   const title = profileJourney(profile).title;
   // Browser extensions can add body attributes before React starts (e.g. cz-shortcut-listen).
   // Tolerate attributes on this element only; descendant mismatches remain visible.
+  // The html element tolerates the style that devicePixelScript adds.
   return (
-    <html lang="en" className={`${bodyFont.variable} ${monogramFont.variable}`}>
+    <html
+      lang="en"
+      className={`${bodyFont.variable} ${monogramFont.variable}`}
+      suppressHydrationWarning
+    >
       <body suppressHydrationWarning>
+        <script dangerouslySetInnerHTML={{ __html: devicePixelScript }} />
         {/* The headings' font, declared in theme.css; React moves the preload into <head>. */}
         <link
           rel="preload"
@@ -94,6 +106,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             out of their HTML; the Server Components stay server-rendered either way. */}
         <MotionEffects />
         <VisitorOnly>
+          <SmoothScroll />
           <SiteHeader profile={profile} preview={mode === 'preview'} />
         </VisitorOnly>
         {children}

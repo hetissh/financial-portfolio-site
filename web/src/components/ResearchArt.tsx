@@ -1,7 +1,7 @@
 // Selects a note's cover art: a one-bit scene, an image cover, the note banner or the number tile.
 /* eslint-disable @next/next/no-img-element -- Covers are pre-sized uploads or Unsplash hotlinks. */
 import type { Cover, ImageCover } from '@/lib/content-schema';
-import { noteBanner, type ArtSurface } from '@/lib/artwork';
+import { noteBanner, sceneBanner, type ArtSurface } from '@/lib/artwork';
 import { visitorAssetUrl } from '@/lib/cloud/assets';
 import { runtimeSetting } from '@/lib/runtime-env';
 import { DitheredImage } from './DitheredImage';
@@ -19,8 +19,8 @@ export function coverImageUrl(cover: ImageCover, privatePreview = false) {
 
 /**
  * `surface="card"` is the 16:10 art in cards, the next-note thumbnail and admin previews.
- * `surface="band"` is the note page band: the shared one-bit note banner, unless the note has an
- * image cover, which then fills the band. All art is decorative (aria-hidden).
+ * `surface="band"` is the note page band: a wide drawing of the card's own scene, the image cover,
+ * or the shared banner when the note has no cover. All art is decorative (aria-hidden).
  */
 export function ResearchArt({
   cover,
@@ -44,8 +44,14 @@ export function ResearchArt({
         aria-hidden="true"
         data-note-number={number}
         data-cover-type={cover?.type ?? 'none'}
+        data-cover-scene={cover?.scene}
       >
-        <img src={noteBanner.src} width={noteBanner.width} height={noteBanner.height} alt="" />
+        <img
+          src={cover ? sceneBanner(cover.scene) : noteBanner.src}
+          width={noteBanner.width}
+          height={noteBanner.height}
+          alt=""
+        />
       </div>
     );
   if (cover?.type === 'scene') return <SceneArt scene={cover.scene} number={number} />;

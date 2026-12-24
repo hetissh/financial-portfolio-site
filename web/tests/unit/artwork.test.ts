@@ -1,6 +1,6 @@
 // Checks the scene catalogue, cover contract, legacy normalisation, cover rendering and image storage.
 import { describe, it, expect, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, symlinkSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, symlinkSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -11,12 +11,14 @@ import {
   SCENE_HEIGHT,
   SCENE_WIDTH,
   sceneArtwork,
+  sceneBanner,
   sceneImage,
   stableNoteNumber,
   suggestedScene,
 } from '../../src/lib/artwork';
 import {
   coverSchema,
+  type Cover,
   legacyCoverIds,
   researchSchema,
   suggestLegacyCovers,
@@ -267,11 +269,15 @@ describe('cover rendering', () => {
     expect(html).toMatch(/<img class="cover-image" crossorigin="anonymous" src="[^"]+unsplash/);
     expect(html).not.toContain('data-ready');
   });
-  it('fills the note band with the shared banner unless the cover is an image', () => {
-    for (const cover of [undefined, { type: 'scene', scene: 'coins' } as const]) {
-      const html = renderToStaticMarkup(createElement(ResearchArt, { cover, surface: 'band' }));
+  it('opens a note on the same cover its card shows, or the shared banner without one', () => {
+    const band = (cover?: Cover) =>
+      renderToStaticMarkup(createElement(ResearchArt, { cover, surface: 'band' }));
+    expect(band()).toContain('src="/images/working-papers/note-banner.png"');
+    for (const { id } of sceneArtwork) {
+      const html = band({ type: 'scene', scene: id });
       expect(html).toContain('art-band art-banner');
-      expect(html).toContain('src="/images/working-papers/note-banner.png"');
+      expect(html).toContain(`src="/images/working-papers/note-banners/${id}.png"`);
+      expect(existsSync(`public${sceneBanner(id)}`), id).toBe(true);
     }
     const image = renderToStaticMarkup(
       createElement(ResearchArt, {

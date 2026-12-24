@@ -16,7 +16,7 @@ test('three showcase notes load with accessible formatting and centered images a
     expect((await page.goto(`/research/${slug}/`))?.status()).toBe(200);
     await expect(page.locator('.sample-note')).toBeVisible();
     await expect(page.locator('.article-body')).toContainText(
-      'Preview shared links with the current hero art and the saved title and role.',
+      'Fill the window with each home page section, and open notes on artwork that fades into the navy.',
     );
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });

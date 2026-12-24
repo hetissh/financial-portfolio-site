@@ -95,6 +95,12 @@ describe('admin form conversion', () => {
     draft.portfolioTitle = 'A sharper view';
     draft.intro = 'Research behind a better decision.';
     draft.researchLead = 'Numbers start the story.';
+    // Optional: absent from older profiles, and blank again removes them.
+    const older = profileToDraft({ ...profile, modelHeading: undefined, modelText: undefined });
+    expect([older.modelHeading, older.modelText]).toEqual(['', '']);
+    expect(draftToProfile({ ...draft, modelText: '  ' }).modelText).toBeUndefined();
+    draft.modelHeading = 'Ask what it is worth.';
+    expect(draftToProfile(draft).modelHeading).toBe('Ask what it is worth.');
     draft.researchAccent = 'Questions take it further.';
     const saved = profileSchema.parse(draftToProfile(draft));
     expect(profileJourney(saved)).toEqual({

@@ -23,6 +23,26 @@ Project status, decisions and next steps, newest first. Detailed test evidence i
 2. Integrate LinkedIn sign-in and posting (`plans/LINKEDIN_INTEGRATION.md`). The OAuth client,
    its tests and migration `0002_linkedin_oauth.sql` exist locally and are not committed yet.
 
+## 24 December 2026: full-window pages, matching covers and smooth scrolling
+
+**What changed and why.** Requested by the owner after reviewing the live design.
+
+- Home: each section fills one window on wide screens; Credentials shares the last one with the
+  contact band and footer. The floating data cards are gone. The Death of Socrates painting covers
+  its whole panel, and the admin's Home page card has optional Painting heading and Painting text,
+  which fade in over it in the title's style.
+- Notes open on a wide drawing of their card's own scene, fading into the navy behind the title.
+- The research index and 404 page open on full-window stages, and art resolves out of pixel blocks.
+- Mouse-wheel scrolling glides on public pages (Lenis 1.3.23, MIT). Touch and reduced motion stay
+  native.
+- Phones: paintings are drawn at whole screen pixels, which removes the bands on screens with a
+  fractional pixel ratio, and the workbook lies flat.
+
+**Main files.** `web/src/app/stage.css`, `web/src/components/HomeModel.tsx`, `ResearchArt.tsx`,
+`SmoothScroll.tsx`, `web/scripts/generate-note-banners.mjs` and `ProfileEditor.tsx`.
+
+**Open.** LinkedIn sign-in and posting is on `feat/linkedin-integration` and not part of this.
+
 ## 23 December 2026: link preview
 
 **What happened.** Shared links still showed the old light design. The preview picture was a

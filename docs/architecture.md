@@ -77,7 +77,8 @@ saved choice.
 The optional `portfolioTitle`, `researchLead`, and `researchAccent` profile
 fields control the home hero title and the introduction under Selected
 research. Existing profiles fall back to `displayName` and the default research
-lines. `role` appears under the hero title, and the existing `intro` is the hero
+lines. The optional `modelHeading` and `modelText` fade in over the painting above
+the example model; without them the painting stands alone. `role` appears under the hero title, and the existing `intro` is the hero
 description and search description. `/admin/home/` and `/admin/profile/` render
 the same merged "Homepage and profile" editor (`ProfileEditorPage` →
 `ProfileEditor`), which saves the whole draft through the same validated,
@@ -176,7 +177,9 @@ or an image (`{ type: 'image', imageId | unsplash, crop?, dither? }`).
 scaled by whole numbers only, 2x in cards and 1x in thumbnails, through a
 container query. A note without a cover shows its numbered tile, labelled
 "No cover image" on public cards only. The note band (`surface="band"`) shows
-the shared `note-banner.png` unless the cover is an image. An image cover's
+a 720x180 drawing of the same scene from `note-banners/` (redrawn by
+`scripts/generate-note-banners.mjs`), the image cover, or the shared
+`note-banner.png` when the note has no cover. An image cover's
 optional dither (`enabled`, `brightness`, `contrast`) is applied in the browser
 by the `DitheredImage` client component, because the Worker has no image
 runtime: it reads the image's pixels on a canvas (`crossOrigin="anonymous"`, so
@@ -212,7 +215,10 @@ Motion is decoration over server-rendered HTML. `lib/motion.ts` owns reduced
 motion, the Pause motion choice (localStorage `fp-motion`, applied as
 `html[data-motion='paused']`) and list glides. `MotionEffects` draws the progress
 bar and hides an element for a reveal only after hydration and only while it is
-below the window, so a missing script never hides content. `PointerDepth` feeds
+below the window, so a missing script never hides content. `SmoothScroll` eases
+wheel scrolling on public pages with Lenis; touch and reduced motion stay native.
+On wide screens each home section fills one window, and Credentials shares the last
+one with the contact band and footer. `PointerDepth` feeds
 pointer positions to CSS variables for card tilt. The home stage fills the
 window with one fixed picture at every size; only the sprite's broken edges animate,
 and `HeroStage` spreads and fades the title as the stage scrolls away. The home model's tilt uses CSS

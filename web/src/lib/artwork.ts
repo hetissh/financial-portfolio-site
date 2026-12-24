@@ -22,7 +22,7 @@ export const sceneIds = sceneArtwork.map((scene) => scene.id) as [SceneId, ...Sc
 /** Natural size of every scene bitmap and of the card dither grid. */
 export const SCENE_WIDTH = 180;
 export const SCENE_HEIGHT = 112;
-/** The shared one-bit note banner shown in the note band unless the note has an image cover. */
+/** The shared one-bit note banner, for notes without a cover. */
 export const noteBanner = {
   src: '/images/working-papers/note-banner.png',
   width: 720,
@@ -30,6 +30,8 @@ export const noteBanner = {
 };
 
 export const sceneImage = (id: SceneId) => `/images/working-papers/scenes/${id}.png`;
+/** A wide drawing of the same scene for the note band: scripts/generate-note-banners.mjs. */
+export const sceneBanner = (id: SceneId) => `/images/working-papers/note-banners/${id}.png`;
 export const sceneFor = (id: string | undefined) => sceneArtwork.find((scene) => scene.id === id);
 
 // Keywords are checked in this order, so "Bank capital allocation" suggests the bank. Short

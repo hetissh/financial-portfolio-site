@@ -9,7 +9,7 @@
     "testing"
   ],
   "publishedAt": "2026-09-28",
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-24",
   "status": "sample",
   "cover": {
     "type": "scene",
@@ -583,7 +583,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Preview shared links with the current hero art and the saved title and role."
+                  "text": "Fill the window with each home page section, and open notes on artwork that fades into the navy."
                 }
               ]
             },
@@ -929,7 +929,21 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "On home, move the discount rate slider under the example model. The formula, table and total change together and changed figures flash. Compare one point either side on Sensitivity. Recalculate replays the rows when motion is allowed. The floating figures over the title are examples and say so."
+                          "text": "On home, move the discount rate slider under the example model. The formula, table and total change together and changed figures flash. Compare one point either side on Sensitivity. Recalculate replays the rows when motion is allowed. On a desktop window the Death of Socrates panel is one window tall with the painting edge to edge, and the painting resolves out of pixel blocks as it scrolls in (it simply appears with reduced motion); phones keep the painting as a band above the workbook. In admin, fill in Painting heading and Painting text under Home page to fade your own words in over the painting; empty fields show the painting alone. Selected research fills the next window, and Credentials shares the last one with the contact band and footer; on small windows and phones longer sections still scroll."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Open home, the research index, a note and a missing page at phone, laptop and large-monitor sizes: each opens on a navy stage at least one window tall, and its art resolves out of pixel blocks on arrival (it simply appears with reduced motion). On a tall window the note banner grows and crops its top instead of leaving paper above it, and its lower part fades smoothly into the navy behind the title with no dithered band."
                         }
                       ]
                     }

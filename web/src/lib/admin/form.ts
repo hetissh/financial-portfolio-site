@@ -56,6 +56,8 @@ export type ProfileDraft = {
   headlineAccent: string;
   intro: string;
   researchLead: string;
+  modelHeading: string;
+  modelText: string;
   researchAccent: string;
   about: NonNullable<Profile['about']>;
   contact: Omit<NonNullable<Profile['contact']>, 'email'> & { email: string };
@@ -215,6 +217,8 @@ export function profileToDraft(profile: Profile): ProfileDraft {
     intro: profile.intro,
     researchLead: profile.researchLead ?? 'The numbers are the beginning.',
     researchAccent: profile.researchAccent ?? 'The questions come next.',
+    modelHeading: profile.modelHeading ?? '',
+    modelText: profile.modelText ?? '',
     bio: joinParagraphs(profile.bio),
     approved: !profile.isPlaceholder,
     contactLinks: profile.contactLinks.map((link) => ({ key: nextKey(), ...link })),
@@ -248,6 +252,8 @@ export function draftToProfile(draft: ProfileDraft) {
       draft.researchLead === 'The numbers are the beginning.' ? undefined : draft.researchLead,
     researchAccent:
       draft.researchAccent === 'The questions come next.' ? undefined : draft.researchAccent,
+    modelHeading: optional(draft.modelHeading),
+    modelText: optional(draft.modelText),
     bio: splitParagraphs(draft.bio),
     isPlaceholder: !draft.approved,
     contactLinks: draft.contactLinks
@@ -332,6 +338,8 @@ const labels: Record<string, string> = {
   intro: 'Introduction',
   researchLead: 'Research introduction, first line',
   researchAccent: 'Research introduction, second line',
+  modelHeading: 'Painting heading',
+  modelText: 'Painting text',
   bio: 'Biography',
   isPlaceholder: 'Approval',
   contactLinks: 'Contact links',

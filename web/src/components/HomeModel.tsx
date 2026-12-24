@@ -34,7 +34,11 @@ function formula(sheet: SheetId, rate: number) {
   return `=NPV(${formatRate(rate)}, B2:B6)`;
 }
 
-export function HomeModel() {
+// Longer texts than this are set smaller, so they stay above the workbook.
+const longText = 90;
+
+/** `heading` and `text` are the owner's optional words over the painting. */
+export function HomeModel({ heading, text }: { heading?: string; text?: string }) {
   const [sheet, setSheet] = useState<SheetId>('dcf');
   const [rate, setRate] = useState<number>(baseModelRate);
   // Rows at or past `shown` are dimmed. Server and no-script renders show every row.
@@ -128,7 +132,18 @@ export function HomeModel() {
 
   return (
     <section className="home-model" aria-label="Example valuation model">
-      <div className="model-scene">
+      {(heading || text) && (
+        <div className="public-wide model-words">
+          {heading && <h2 data-reveal="text">{heading}</h2>}
+          {text && (
+            <p data-reveal="text" className={text.length > longText ? 'is-long' : undefined}>
+              {text}
+            </p>
+          )}
+        </div>
+      )}
+      {/* The painting resolves out of 8 px blocks as the panel scrolls in, like the rest of the site. */}
+      <div className="model-scene" data-reveal="pixels">
         <div
           className="model-art"
           role="img"

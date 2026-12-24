@@ -114,17 +114,23 @@ test('Homepage editor saves the card title, description, and research intro acro
   const description = page.getByRole('textbox', { name: 'Introduction', exact: true });
   const first = page.getByRole('textbox', { name: 'Research introduction, first line' });
   const second = page.getByRole('textbox', { name: 'Research introduction, second line' });
+  const paintingHeading = page.getByRole('textbox', { name: /^Painting heading/ });
+  const paintingText = page.getByRole('textbox', { name: /^Painting text/ });
   await expect(title).toBeEnabled();
   const original = {
     title: await title.inputValue(),
     description: await description.inputValue(),
     first: await first.inputValue(),
     second: await second.inputValue(),
+    paintingHeading: await paintingHeading.inputValue(),
+    paintingText: await paintingText.inputValue(),
   };
   await title.fill('A sharper view');
   await description.fill('Research behind a better decision.');
   await first.fill('Numbers start the story.');
   await second.fill('Questions take it further.');
+  await paintingHeading.fill('Ask what it is worth.');
+  await paintingText.fill('Then ask what would change your mind.');
   await expect(page.locator('aside')).toContainText('A sharper view');
   await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
   await expect(page.getByRole('status')).toContainText('Changes saved');
@@ -132,6 +138,13 @@ test('Homepage editor saves the card title, description, and research intro acro
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('A sharper view');
   await expect(page.getByRole('link', { name: 'A sharper view home' })).toBeVisible();
   await expect(page.locator('#research .section-lead')).toContainText('Questions take it further.');
+  // Words over the painting wait below the window, then fade in once scrolled to.
+  const words = page.getByRole('heading', { name: 'Ask what it is worth.' });
+  await expect(words).toHaveAttribute('data-reveal-state', 'waiting');
+  await words.scrollIntoViewIfNeeded();
+  await expect(words).toHaveAttribute('data-reveal-state', 'in');
+  await expect(words).toHaveCSS('opacity', '1');
+  await expect(page.locator('.model-words p')).toHaveText('Then ask what would change your mind.');
   await expect(page).toHaveTitle(/A sharper view/);
   await page.goto('/admin/home/');
   await expect(title).toHaveValue('A sharper view');
@@ -139,6 +152,8 @@ test('Homepage editor saves the card title, description, and research intro acro
   await description.fill(original.description);
   await first.fill(original.first);
   await second.fill(original.second);
+  await paintingHeading.fill(original.paintingHeading);
+  await paintingText.fill(original.paintingText);
   await page.getByRole('button', { name: 'Save changes', exact: true }).first().click();
   await expect(page.getByRole('status')).toContainText('Changes saved');
 });

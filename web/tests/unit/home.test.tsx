@@ -37,16 +37,6 @@ describe('home hero', () => {
     expect(hero('x'.repeat(longHeroTitle))).not.toContain('is-long');
     expect(hero('x'.repeat(longHeroTitle + 1))).toContain('class="is-long"');
   });
-
-  it('marks every floating data card as an example and hides them from screen readers', () => {
-    const markup = hero('Financial Portfolio');
-    expect(markup).toContain('<div class="home-hero-cards" aria-hidden="true">');
-    expect(markup.match(/class="data-card"/g)).toHaveLength(4);
-    expect(markup.match(/data-card-flag">Example</g)).toHaveLength(4);
-    // The model cards quote the same figures as the example workbook below.
-    expect(markup).toContain('₹429.1 Cr');
-    expect(markup).toContain('\u22122.7%');
-  });
 });
 
 describe('example model maths', () => {

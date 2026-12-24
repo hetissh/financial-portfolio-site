@@ -108,6 +108,166 @@ test('the home stage and example model render, and the slider recalculates every
   await expect(model.locator('.model-status')).toHaveText('Calculated');
 });
 
+test('the example model fills the window on desktop with the painting edge to edge', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const model = page.locator('.home-model');
+  const art = model.locator('.model-art');
+  await expect(model.locator('.model-scene')).toHaveAttribute('data-reveal', 'pixels');
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 2560, height: 1300 },
+  ]) {
+    await page.setViewportSize(size);
+    await model.scrollIntoViewIfNeeded();
+    await expect(art).toHaveCSS('background-size', 'cover');
+    const box = (await model.boundingBox())!;
+    const picture = (await art.boundingBox())!;
+    // One window tall, less the 32 px preview strip when the preview build shows it.
+    expect(box.height).toBeGreaterThanOrEqual(size.height - 33);
+    expect(Math.abs(picture.x - box.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(picture.width - box.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(picture.y - box.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(picture.height - box.height)).toBeLessThanOrEqual(1);
+  }
+});
+
+test('phone art is drawn at whole screen pixels and the workbook lies flat', async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', 'Sets its own fractional pixel ratio.');
+  const page = await browser.newPage({
+    viewport: { width: 412, height: 791 },
+    deviceScaleFactor: 2.625,
+    baseURL: info.project.use.baseURL,
+  });
+  await page.goto('/');
+  const dots = await page.evaluate(() => {
+    const width = (selector: string, property: 'width' | 'backgroundSize') =>
+      parseFloat(getComputedStyle(document.querySelector(selector)!)[property]);
+    return {
+      hero: (width('.home-hero-art', 'width') * devicePixelRatio) / 960,
+      model: (width('.model-art', 'backgroundSize') * devicePixelRatio) / 1280,
+    };
+  });
+  for (const size of Object.values(dots)) {
+    expect(size).toBeGreaterThanOrEqual(1);
+    expect(Math.abs(size - Math.round(size))).toBeLessThan(0.01);
+  }
+  await expect(page.locator('.model-ghost').first()).toBeHidden();
+  await expect(page.locator('.model-window')).toHaveCSS('animation-name', 'none');
+  await page.close();
+});
+
+test('home research fills one window, and credentials share the last one with contact', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const pages = () =>
+    page.evaluate(() => {
+      const top = (selector: string) => {
+        const element = document.querySelector(selector);
+        return element ? element.getBoundingClientRect().top + scrollY : undefined;
+      };
+      const strip = document.querySelector<HTMLElement>('.preview-note')?.offsetHeight ?? 0;
+      return {
+        window: innerHeight - strip,
+        // The research page starts with the seam that joins it to the model.
+        research: top('.home-model + .seam')!,
+        credentials: top('#credentials'),
+        end: document.documentElement.scrollHeight,
+      };
+    });
+  test.skip((await pages()).credentials === undefined, 'No visible credentials to share a page.');
+  for (const size of [
+    { width: 1512, height: 805 },
+    { width: 1440, height: 900 },
+    { width: 2560, height: 1300 },
+  ]) {
+    await page.setViewportSize(size);
+    const at = await pages();
+    const label = `${size.width}x${size.height}`;
+    // Saved content may run longer, but a page is never shorter than the window.
+    expect(at.credentials! - at.research, label).toBeGreaterThanOrEqual(at.window - 1);
+    expect(at.end - at.credentials!, label).toBeGreaterThanOrEqual(at.window - 1);
+    // The sample content fits exactly.
+    expect(at.credentials! - at.research, label).toBeLessThanOrEqual(at.window + 2);
+    expect(at.end - at.credentials!, label).toBeLessThanOrEqual(at.window + 2);
+  }
+});
+
+test('a note opens on the same cover its card shows', async ({ page }) => {
+  await page.goto('/research/');
+  const card = page.locator('.card-link:has(.art-scene)').first();
+  const scene = await card.locator('.art-scene').getAttribute('data-cover-scene');
+  await page.goto((await card.getAttribute('href'))!);
+  const cover = page.locator('.article-cover .art-banner');
+  await expect(cover).toHaveAttribute('data-cover-scene', scene!);
+  // The whole drawing shows at any window size; a tall window must not enlarge it.
+  for (const height of [900, 1370]) {
+    await page.setViewportSize({ width: 1440, height });
+    const image = cover.locator('img');
+    await expect(image).toHaveJSProperty('naturalWidth', 720);
+    expect((await image.boundingBox())!.height).toBeCloseTo(540, 1);
+    expect((await cover.boundingBox())!.height).toBeCloseTo(540, 1);
+  }
+});
+
+test('wheel scrolling glides, and a link ends the glide', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones keep native touch scrolling.');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/lenis/);
+  await page.mouse.move(700, 500);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await page.locator('.capsule').getByRole('link', { name: 'Contact' }).click();
+  await expect(page.locator('#contact')).toBeInViewport();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#contact')).toBeInViewport();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('.research-nav-link, .capsule').first()).toBeVisible();
+  await expect(page.locator('html')).not.toHaveClass(/lenis/);
+});
+
+test('every page opens on a full-window stage whose art resolves out of pixel blocks', async ({
+  page,
+}) => {
+  await page.goto('/research/');
+  const note = await page.locator('.wall-card a').first().getAttribute('href');
+  const pages = [
+    { path: '/research/', stage: '.index-stage', art: '.index-stage-art' },
+    { path: note!, stage: '.article-stage', art: '.article-cover .art-band' },
+    { path: '/missing-page/', stage: '.not-found-stage', art: '.scatter-art' },
+  ];
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+    { width: 2560, height: 1300 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const { path, stage, art } of pages) {
+      await page.goto(path);
+      const box = (await page.locator(stage).boundingBox())!;
+      // One window tall, less the 32 px preview strip when the preview build shows it.
+      expect(box.height, `${path} at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(
+        size.height - 33,
+      );
+      expect(
+        await page.locator(art).evaluate((element) => getComputedStyle(element).animationName),
+      ).toContain('pixel-resolve');
+    }
+    // A taller band crops the banner's top rather than leaving paper above it.
+    await page.goto(note!);
+    const band = (await page.locator('.article-cover .art-band').boundingBox())!;
+    const banner = (await page.locator('.article-cover .art-band img').first().boundingBox())!;
+    expect(banner.y).toBeLessThanOrEqual(band.y + 1);
+    expect(banner.width).toBeGreaterThanOrEqual(band.width - 1);
+  }
+});
+
 test('the home title spreads and fades as the stage scrolls away while the picture stays put', async ({
   page,
 }) => {

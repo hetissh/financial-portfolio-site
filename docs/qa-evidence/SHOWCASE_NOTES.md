@@ -1,5 +1,72 @@
 # Showcase note evidence — site content cleared 20 October 2026
 
+## CR: one window per home section — 24 December 2026
+
+Selected research now fills one window with the seam above it, and Credentials shares the last
+window with the contact band and footer. Tickets, the still life and the globe shrink on shorter
+windows. On phones the example model also fills the window. Notes use a soft dark shadow under the
+capsule instead of the blue glow. Spare height on the last page goes to the contact band.
+
+A note opens on a wide drawing of its card's own scene (`scripts/generate-note-banners.mjs`); before,
+every note showed the shared banner. The banner is sized by window width only, so a tall window no
+longer enlarges and crops it. Wheel scrolling on public pages glides with Lenis 1.3.23 (MIT);
+touch scrolling and reduced motion stay native.
+
+The Home page card in the admin has optional Painting heading and Painting text fields. They fade
+in over the painting above the example model once scrolled to, and show nothing when empty.
+
+Measured on the local server: each home section equals the window at 1512×805, 1440×900, 1920×1080
+and 2560×1300. At 1280×720 three sections run 18 to 56 px over, and on phones longer sections
+scroll. `site.spec.ts` checks three of the desktop sizes.
+
+## CR: full-window stages with a pixel reveal on every page — 24 December 2026
+
+The research index, note and 404 stages now open at least one window tall, less
+the preview strip (the 404 page hides the strip and takes the whole window), using
+the home stage's `--stage-height`. The index keeps a 700 px floor (640 px on
+phones) for the wall. The note stage is a flex column: the banner band takes the
+height the heading leaves, never under 540 px (320 px on phones), and the banner
+steps up through whole scales by window height so a taller band crops its top
+instead of showing paper. On arrival the index art, the note cover and the 404
+arch resolve out of 8 px blocks (`pixel-resolve`, as on the home stage); reduced
+motion removes it. Added an e2e check at 390×844, 1440×900 and 2560×1300.
+
+The dither seam under the note cover was replaced by a smooth navy gradient over
+the lower part of the band (`.art-band::after`, at most 60% or 320 px), and the
+heading's top padding takes the seam's former 96 px (64 px on phones), so stage
+and banner sizes are unchanged.
+
+Checked against the 23 December static export with the new `stage.css` applied
+in Chromium: stage heights match the window less the strip on home, index, note
+and 404 at all three sizes; a sweep of note windows from 800 to 2050 px tall (and
+phones from 640 to 1000 px) left no paper gap above the banner.
+
+`npm run showcase:update` was run by the owner for the model panel change; the
+checklist and `currentChange` were updated again for this change. **Not yet run:**
+`npm run showcase:update` for this change, unit tests, build and browser tests
+(macOS-native binaries). Passed in the session shell: Prettier, ESLint, `tsc
+--noEmit` and `npm run comments:check`.
+
+## CR: full-window example model panel with a pixel reveal — 24 December 2026
+
+On desktop and tablet widths the home example model (`.home-model`) is now one
+window tall, less the preview strip, like the home stage. The Death of Socrates
+painting covers the whole panel edge to edge (`background-size: cover`, no side
+fades) and the workbook rests on its foot. The painting resolves out of 8 px
+blocks through the existing `data-reveal="pixels"` mechanism as the panel
+scrolls in; with reduced motion it simply appears. Phones keep the 340 px band
+above the workbook. Added an e2e check for the full-window panel and edge-to-edge
+painting at 1440×900 and 2560×1300.
+
+The showcase checklist and `currentChange` in `web/src/lib/showcase-notes.ts`
+were updated. **Not yet run:** `npm run showcase:update`, unit tests, build,
+preview inspection and browser tests. The session's Linux shell could not load
+the macOS-native esbuild, Next.js and Playwright binaries in `node_modules`, so
+these still need to run on the owner's machine.
+
+Passed in that shell: Prettier check on the changed files, ESLint on the changed
+TypeScript files, `tsc --noEmit -p tsconfig.json`, and `npm run comments:check`.
+
 ## CR: prevent the Cloudflare page render and favicon failures — 15 November 2026
 
 The deployed Worker previously returned HTTP 500 for `/favicon.ico`; the root

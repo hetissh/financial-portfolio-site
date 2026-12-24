@@ -32,6 +32,11 @@ one-bit cover scenes in `public/images/working-papers/scenes/` (180x112, two
 colours) are also copied unchanged from the design export; their original source
 has not been recorded either.
 
+The wide versions in `public/images/working-papers/note-banners/` were drawn for this
+site by `scripts/generate-note-banners.mjs`, after those scenes.
+
+Page scrolling uses [Lenis](https://github.com/darkroomengineering/lenis) (MIT licence).
+
 The stage assets `seam.png`, `piazza-dissolve.png`, `polyhedron-turn.png` and the
 `resolve/` masks are copied unchanged from the December 2026 design export; their
 original source has not been recorded. `hourglass-flip.png` and the two

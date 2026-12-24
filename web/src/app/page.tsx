@@ -36,7 +36,7 @@ export default async function Home() {
   return (
     <main id="main" className="public-page">
       <HomeHero profile={profile} />
-      <HomeModel />
+      <HomeModel heading={profile.modelHeading} text={profile.modelText} />
       <div className="seam seam-up" aria-hidden="true" />
       <section
         id="research"

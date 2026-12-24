@@ -68,7 +68,10 @@ export function MotionEffects() {
     window.addEventListener('beforeprint', showAll);
     return () => {
       observer.disconnect();
-      showAll();
+      // Unmarked elements are visible, and the next run (React's second one in development, or the
+      // next page) can still hide and reveal them.
+      for (const element of targets)
+        if (element.dataset.revealState === 'waiting') delete element.dataset.revealState;
       window.removeEventListener('beforeprint', showAll);
     };
   }, [pathname]);
