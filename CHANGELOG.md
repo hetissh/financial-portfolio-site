@@ -23,6 +23,18 @@ Project status, decisions and next steps, newest first. Detailed test evidence i
 2. Integrate LinkedIn sign-in and posting (`plans/LINKEDIN_INTEGRATION.md`). The OAuth client,
    its tests and migration `0002_linkedin_oauth.sql` exist locally and are not committed yet.
 
+## 25 December 2026: permanent admin accounts
+
+**What changed and why.** Requested by the owner now that the live admin signs in through
+Cloudflare Access.
+
+- Both admin accounts are permanent. Remove access is gone, and the server refuses it too.
+- Each admin can change only their own name and email. The server refuses changes to the other
+  account.
+- The "Your sign-in details" and picture cards are gone from the Admins page.
+- The admin test that expected the removed card was dropped; `web/tests/admin/accounts.spec.ts`
+  covers the new rules.
+
 ## 24 December 2026: full-window pages, matching covers and smooth scrolling
 
 **What changed and why.** Requested by the owner after reviewing the live design.
