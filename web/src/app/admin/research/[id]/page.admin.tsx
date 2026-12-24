@@ -4,9 +4,10 @@ import { onHomePage } from '@/lib/home-selection';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { adminContent } from '@/lib/admin/data-source';
-import { requireAdminPage } from '@/lib/admin/auth';
+import { cloudAdminEnabled, requireAdminPage } from '@/lib/admin/auth';
 import { configuredMetadataOrigin } from '@/lib/metadata-url';
 import { runtimeSetting } from '@/lib/runtime-env';
+import { linkedinPostFor } from '@/lib/linkedin/publication';
 import { ResearchEditor } from '@/components/admin/ResearchEditor';
 import { AdminMain } from '@/components/admin/AdminSection';
 
@@ -34,6 +35,7 @@ export default async function EditResearch(props: Props) {
         otherHomeNotes={research.filter((item) => item.id !== record.id && onHomePage(item)).length}
         file={file}
         version={version}
+        linkedinPost={cloudAdminEnabled() ? await linkedinPostFor(record.id) : undefined}
         siteHost={configuredMetadataOrigin(runtimeSetting('SITE_URL'))?.host}
       />
     </AdminMain>

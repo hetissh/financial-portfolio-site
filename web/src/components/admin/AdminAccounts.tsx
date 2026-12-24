@@ -49,10 +49,13 @@ export function AdminAccounts({
   initial,
   currentId,
   signIn,
+  children,
 }: {
   initial: PublicAdmin[];
   currentId: AdminId;
   signIn: SignInMethod;
+  /** Further cards for the main column, below the admins. */
+  children?: React.ReactNode;
 }) {
   const router = useRouter();
   const [admins, setAdmins] = useState(initial);
@@ -134,6 +137,7 @@ export function AdminAccounts({
             the other admin can restore it.
           </p>
         </section>
+        {children}
       </div>
       <div className={styles.amAside}>
         <SignInDetails signIn={signIn} email={current?.email ?? ''} />

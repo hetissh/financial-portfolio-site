@@ -131,6 +131,12 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'In the content desk, choose Sign out. The main public page should open, and choosing Admin again should lead to login because the prior session ended.',
       ),
       item(
+        'On the Cloudflare site, Admin management has a LinkedIn card that is off by default. Turn it on to see Connect, or a note that the server is not set up yet. Turning it off again hides the connection. Connecting does not post anything, and the local admin does not show the card.',
+      ),
+      item(
+        'With LinkedIn on, a note has Post to LinkedIn under Publishing. Publishing the note posts it with your caption or the summary, and unpublishing, removing or unticking it deletes the post. Examples such as this note are never posted.',
+      ),
+      item(
         'On login, reset, and Admin management password fields, use Show and Hide to inspect only the value you typed. The control should keep the value and never submit the form. Test fixture credentials do not change a live admin login.',
       ),
       item(
