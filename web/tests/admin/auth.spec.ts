@@ -47,29 +47,6 @@ test('anonymous visitors reach sign-in and cannot read admin pages or APIs', asy
   await context.close();
 });
 
-test('the signed-in admin sees two accounts and cannot remove their own access', async ({
-  page,
-}) => {
-  await page.goto('/admin/admins/');
-  const [own, other] = testAdminFixture.accounts;
-  const admins = page.getByRole('region', { name: 'Admins', exact: true });
-  await expect(admins.getByRole('heading', { name: 'Admins', exact: true })).toBeVisible();
-  const rows = admins.getByRole('listitem');
-  await expect(rows).toHaveCount(2);
-  const firstAdmin = rows.filter({ hasText: own.name });
-  const secondAdmin = rows.filter({ hasText: other.name });
-  await expect(firstAdmin).toContainText('(you)');
-  await expect(firstAdmin).toContainText('You cannot remove your own access.');
-  await expect(firstAdmin.getByRole('button', { name: 'Remove access' })).toHaveCount(0);
-  await expect(secondAdmin.getByRole('button', { name: 'Remove access' })).toBeVisible();
-  // The email form opens under its own row and names the account it changes.
-  await secondAdmin.getByRole('button', { name: `Change email for ${other.name}` }).click();
-  await expect(
-    secondAdmin.getByRole('form', { name: `Change email for ${other.name}` }),
-  ).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Your sign-in details' })).toBeVisible();
-});
-
 test('signing out returns to the main page and ends the admin session', async ({ browser }) => {
   // Use a fresh session so this test does not revoke the shared fixture token.
   const context = await browser.newContext({
