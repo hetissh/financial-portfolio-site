@@ -7,12 +7,7 @@ import {
   sameOrigin,
   smallJson,
 } from '@/lib/admin/auth';
-import {
-  ADMIN_IDS,
-  AuthInputError,
-  cancelEmailChange,
-  requestEmailChange,
-} from '@/lib/admin/auth-store';
+import { AuthInputError, cancelEmailChange, requestEmailChange } from '@/lib/admin/auth-store';
 import { sendEmailConfirmation } from '@/lib/admin/reset-mail';
 import { accessManagesSignIn } from '@/lib/cloud/admins';
 
@@ -26,8 +21,9 @@ export async function POST(request: Request) {
     .object({
       email: z.email(),
       currentPassword: z.string().min(1).max(256),
-      targetId: z.enum(ADMIN_IDS).optional(),
     })
+    // Refuses a request that names another account; each admin changes only their own email.
+    .strict()
     .safeParse(await smallJson(request));
   if (!parsed.success)
     return Response.json(
@@ -36,12 +32,7 @@ export async function POST(request: Request) {
     );
   try {
     const admin = (await adminFromRequestAsync(request))!;
-    const change = requestEmailChange(
-      admin.id,
-      parsed.data.currentPassword,
-      parsed.data.email,
-      parsed.data.targetId,
-    );
+    const change = requestEmailChange(admin.id, parsed.data.currentPassword, parsed.data.email);
     try {
       await sendEmailConfirmation(change.email, change.token);
     } catch (error) {

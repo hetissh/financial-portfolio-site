@@ -296,12 +296,12 @@ and the cloud trash in the Worker).
    temporary file and rename. A slug change changes the filename. Deletes move
    note JSON into ignored `.admin-trash/`. A successful server-mode edit
    revalidates visitor pages; saving content does not rebuild the static export.
-   Admin management (`AdminAccounts`) lists the two equal slots (no invitations
-   or roles): rename, remove or restore the other admin's access (`PUT
+   Admin management (`AdminAccounts`) lists the two equal slots (no invitations,
+   roles or removal). Each admin changes only their own: rename (`PUT
    /admin/api/admins/{id}/` with the slot's `updatedAt`, 409 when stale) and,
-   with password sign-in only, email changes and the own password change. In
-   cloud mode the page passes `signIn="access"`, hides those forms (their routes
-   answer 404) and says that Cloudflare Access one-time codes handle sign-in.
+   with password sign-in only, email changes. In
+   cloud mode Cloudflare Access handles sign-in, so the page passes
+   `signIn="access"` and hides the email form (its route answers 404).
 3. **Uploads and embeds:** Sharp normalizes/crops accepted local images. In
    Cloudflare Workers, the browser normalizes images to bounded WebP objects
    before upload, and the Worker stores them directly in the private R2

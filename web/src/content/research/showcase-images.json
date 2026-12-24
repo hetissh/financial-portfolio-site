@@ -676,7 +676,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "On the combined site, use Admin in the main navigation or footer while signed out: the login form should appear. Sign in, return to the public page, and use Admin again to reach the content desk. The static export should have no Admin link. Admin management should show two account slots and no Remove access action for the current account. Password recovery and session revocation are verified by automated tests."
+                          "text": "On the combined site, use Admin in the main navigation or footer while signed out: the login form should appear. Sign in, return to the public page, and use Admin again to reach the content desk. The static export should have no Admin link. Admin management should show two permanent accounts, with Rename only on your own. Password recovery and session revocation are verified by automated tests."
                         }
                       ]
                     }

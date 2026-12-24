@@ -125,7 +125,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'The overview Release panel shows blockers first and expands to all checks. Its profile action opens Profile; the production address remains an operator setting.',
       ),
       item(
-        'On the combined site, use Admin in the main navigation or footer while signed out: the login form should appear. Sign in, return to the public page, and use Admin again to reach the content desk. The static export should have no Admin link. Admin management should show two account slots and no Remove access action for the current account. Password recovery and session revocation are verified by automated tests.',
+        'On the combined site, use Admin in the main navigation or footer while signed out: the login form should appear. Sign in, return to the public page, and use Admin again to reach the content desk. The static export should have no Admin link. Admin management should show two permanent accounts, with Rename only on your own. Password recovery and session revocation are verified by automated tests.',
       ),
       item(
         'In the content desk, choose Sign out. The main public page should open, and choosing Admin again should lead to login because the prior session ended.',

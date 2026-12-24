@@ -3639,7 +3639,7 @@ textarea.reShortText {
   box-shadow: 0 -12px 20px -18px rgb(15 23 48 / 0.3);
 }
 
-/* Admin management: the Admins card beside 'Your sign-in details' and the scene. */
+/* Admin management: the Admins card. */
 .amLayout {
   display: flex;
   flex-wrap: wrap;
@@ -3652,14 +3652,6 @@ textarea.reShortText {
   flex-direction: column;
   gap: 24px;
   min-width: 0;
-}
-.amAside {
-  display: flex;
-  flex: 1 1 380px;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
-  max-width: 440px;
 }
 .amList {
   box-shadow: var(--wp-shadow-card);
@@ -3689,12 +3681,6 @@ textarea.reShortText {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 16px;
-}
-.amSelfNote {
-  margin: 0;
-  color: var(--wp-muted);
-  font-size: 14px;
-  line-height: 1.45;
 }
 /* An inline form under its row: the board's invite grid (fields, then the submit). */
 .amForm {
@@ -3771,24 +3757,6 @@ textarea.reShortText {
   overflow: hidden;
   clip-path: inset(50%);
 }
-/* The board sets the password hint close under its field rather than a full form gap below. */
-.amCard .amHint {
-  margin-top: -10px;
-}
-/* Decorative bank scene at 2x, cropped by its 16:10 box like the public cards. */
-.amScene {
-  padding: 14px;
-  border: 1px solid var(--wp-card-line);
-  border-radius: var(--wp-radius-card);
-  background: var(--wp-surface);
-  box-shadow: var(--wp-shadow-card);
-}
-.amScene :global(.research-art) {
-  border-radius: var(--wp-radius-control);
-}
-.amScene :global(.research-art)::after {
-  content: none;
-}
 
 @media (max-width: 1050px) {
   .hpBody,
@@ -3798,8 +3766,7 @@ textarea.reShortText {
 }
 /* Once the aside wraps under the cards it may use the full width. */
 @media (max-width: 1240px) {
-  .hpAside,
-  .amAside {
+  .hpAside {
     max-width: none;
   }
 }

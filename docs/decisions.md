@@ -21,8 +21,8 @@ The owner replaced the earlier local-only, no-login editor decision with two
 fixed admin identities, editable account details, a ban on self-removal, and
 Resend password recovery. The two IDs live in code; a private JSON file stores
 emails, scrypt password hashes, revocable sessions, recovery tokens, and audit
-events. Removing an account disables its access, since exactly two identity
-slots must remain. Each admin may change names and disable or restore the other;
+events. Exactly two identity slots must remain. Since 24 December 2026 both
+accounts are permanent and each admin may change only their own name and email;
 email changes require the account holder's password and confirmation at the new
 address. The admin mode now supports a server build while the checked-in static
 release configuration remains public-only. A combined deployment requires a

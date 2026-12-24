@@ -1,9 +1,8 @@
-// Lists the two fixed admin slots with their actions, and the signed-in admin's own sign-in card.
+// Lists the two fixed admin slots with their actions.
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AdminId, PublicAdmin } from '@/lib/admin/auth-store';
-import { SceneArt } from '../SceneArt';
 import { PasswordInput } from './PasswordInput';
 import styles from './admin.module.css';
 
@@ -16,7 +15,7 @@ export type SignInMethod = 'password' | 'access';
 
 type Panel = { id: AdminId; kind: 'rename' | 'email' };
 type Message = { tone: 'ok' | 'error'; text: string };
-type SlotChanges = { name: string; status: 'active' | 'disabled' };
+type SlotChanges = { name: string; status: 'active' };
 
 /** '3 Dec 2026' in UTC with a fixed locale, so the server and browser render the same text. */
 const signInDate = new Intl.DateTimeFormat('en-GB', {
@@ -40,9 +39,9 @@ function metaLine(admin: PublicAdmin, self: boolean) {
 }
 
 /**
- * Admin management. There are exactly two equal account slots (no invitations or roles): each
- * row can be renamed, have its email changed (with the actor's password and a confirmation at
- * the new address) and, for the other admin, have access removed or restored. Updates send the
+ * Admin management. There are exactly two permanent accounts (no invitations, roles or removal).
+ * Each admin renames only their own account and changes only their own email, with their password
+ * and a confirmation at the new address; the server refuses anything else. Updates send the
  * slot's `updatedAt`, so a change made elsewhere is refused with 409 instead of overwritten.
  */
 export function AdminAccounts({
@@ -59,7 +58,6 @@ export function AdminAccounts({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>();
   const [panel, setPanel] = useState<Panel>();
-  const current = admins.find((admin) => admin.id === currentId);
 
   async function saveSlot(admin: PublicAdmin, changes: SlotChanges) {
     if (busy) return false;
@@ -130,16 +128,9 @@ export function AdminAccounts({
             {message?.tone === 'error' && <p className={styles.amMessage}>{message.text}</p>}
           </div>
           <p className={styles.amFoot}>
-            There are two admin accounts. Removing access disables an account and ends its sessions;
-            the other admin can restore it.
+            There are two permanent admin accounts. You can change only your own details.
           </p>
         </section>
-      </div>
-      <div className={styles.amAside}>
-        <SignInDetails signIn={signIn} email={current?.email ?? ''} />
-        <div className={styles.amScene} aria-hidden="true">
-          <SceneArt scene="bank" />
-        </div>
       </div>
     </div>
   );
@@ -165,9 +156,8 @@ function AdminRow({
   saveSlot: (admin: PublicAdmin, changes: SlotChanges) => Promise<boolean>;
 }) {
   const panelId = `${admin.id}-${panel ?? 'panel'}`;
-  // Email changes need the actor's password, so they exist only with password sign-in; as
-  // before, a disabled account's email is not changed until its access is restored.
-  const canChangeEmail = signIn === 'password' && (self || admin.status === 'active');
+  // Email changes need a password, so they exist only with password sign-in.
+  const canChangeEmail = self && signIn === 'password';
   return (
     <li>
       <div className={styles.amText}>
@@ -177,56 +167,34 @@ function AdminRow({
         </strong>
         <span className={styles.amMeta}>{metaLine(admin, self)}</span>
       </div>
-      <div className={styles.amActions}>
-        <button
-          type="button"
-          className={styles.textLink}
-          aria-expanded={panel === 'rename'}
-          aria-controls={panel === 'rename' ? panelId : undefined}
-          onClick={() => onPanel('rename')}
-        >
-          Rename<span className={styles.srOnly}> {admin.name}</span>
-        </button>
-        {canChangeEmail && (
+      {self && (
+        <div className={styles.amActions}>
           <button
             type="button"
             className={styles.textLink}
-            aria-expanded={panel === 'email'}
-            aria-controls={panel === 'email' ? panelId : undefined}
-            onClick={() => onPanel('email')}
+            aria-expanded={panel === 'rename'}
+            aria-controls={panel === 'rename' ? panelId : undefined}
+            onClick={() => onPanel('rename')}
           >
-            Change email<span className={styles.srOnly}> for {admin.name}</span>
+            Rename<span className={styles.srOnly}> {admin.name}</span>
           </button>
-        )}
-        {self ? (
-          <p className={styles.amSelfNote}>You cannot remove your own access.</p>
-        ) : (
-          <button
-            type="button"
-            disabled={busy}
-            className={admin.status === 'active' ? styles.dangerLink : styles.textLink}
-            onClick={() => {
-              const removing = admin.status === 'active';
-              if (
-                !removing ||
-                window.confirm(
-                  `Remove ${admin.name}'s admin access? Their sessions will end immediately.`,
-                )
-              )
-                void saveSlot(admin, {
-                  name: admin.name,
-                  status: removing ? 'disabled' : 'active',
-                });
-            }}
-          >
-            {admin.status === 'active' ? 'Remove access' : 'Restore access'}
-          </button>
-        )}
-      </div>
+          {canChangeEmail && (
+            <button
+              type="button"
+              className={styles.textLink}
+              aria-expanded={panel === 'email'}
+              aria-controls={panel === 'email' ? panelId : undefined}
+              onClick={() => onPanel('email')}
+            >
+              Change email<span className={styles.srOnly}> for {admin.name}</span>
+            </button>
+          )}
+        </div>
+      )}
       {panel === 'rename' && (
         <RenameForm id={panelId} admin={admin} busy={busy} onClose={onClose} saveSlot={saveSlot} />
       )}
-      {panel === 'email' && canChangeEmail && <EmailForm id={panelId} admin={admin} self={self} />}
+      {panel === 'email' && canChangeEmail && <EmailForm id={panelId} />}
     </li>
   );
 }
@@ -263,7 +231,7 @@ function RenameForm({
       aria-label={`Rename ${admin.name}`}
       onSubmit={(event) => {
         event.preventDefault();
-        void saveSlot(admin, { name: name.trim(), status: admin.status }).then(
+        void saveSlot(admin, { name: name.trim(), status: 'active' }).then(
           (saved) => saved && onClose(),
         );
       }}
@@ -290,11 +258,8 @@ function RenameForm({
   );
 }
 
-/**
- * Requests an email change. The actor confirms with their own password; for the other slot the
- * request names it with `targetId`. Either way the new address must confirm before it is used.
- */
-function EmailForm({ id, admin, self }: { id: string; admin: PublicAdmin; self: boolean }) {
+/** Requests a change of the signed-in admin's email. The new address must confirm before use. */
+function EmailForm({ id }: { id: string }) {
   const ref = useFocusOnOpen();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<Message>();
@@ -310,7 +275,6 @@ function EmailForm({ id, admin, self }: { id: string; admin: PublicAdmin; self: 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...(self ? {} : { targetId: admin.id }),
           email: values.get('email'),
           currentPassword: values.get('currentPassword'),
         }),
@@ -332,13 +296,13 @@ function EmailForm({ id, admin, self }: { id: string; admin: PublicAdmin; self: 
       ref={ref}
       id={id}
       className={`${styles.amForm} ${styles.authForm}`}
-      aria-label={self ? 'Change your email' : `Change email for ${admin.name}`}
+      aria-label="Change your email"
       onSubmit={(event) => void submit(event)}
     >
       <div className={styles.amFormGrid}>
         <label>
           New email
-          <input name="email" type="email" autoComplete={self ? 'email' : 'off'} required />
+          <input name="email" type="email" autoComplete="email" required />
         </label>
         <PasswordInput
           label="Your current password"
@@ -357,86 +321,5 @@ function EmailForm({ id, admin, self }: { id: string; admin: PublicAdmin; self: 
         {message?.tone === 'error' && <p className={styles.amMessage}>{message.text}</p>}
       </div>
     </form>
-  );
-}
-
-/** The signed-in admin's password change, or a note that Cloudflare Access handles sign-in. */
-function SignInDetails({ signIn, email }: { signIn: SignInMethod; email: string }) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<Message>();
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending) return;
-    setPending(true);
-    setMessage(undefined);
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    try {
-      const response = await fetch('/api/admin-auth/change-password/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          currentPassword: values.get('currentPassword'),
-          newPassword: values.get('newPassword'),
-        }),
-      });
-      const result = (await response.json().catch(() => ({}))) as { message?: string };
-      setMessage({
-        tone: response.ok ? 'ok' : 'error',
-        text: result.message || 'Please try again.',
-      });
-      if (response.ok) {
-        form.reset();
-        // A new password revokes every session, this one included, so sign in again.
-        router.replace('/login/');
-        router.refresh();
-      }
-    } catch {
-      setMessage({ tone: 'error', text: 'The server is unavailable. Please try again.' });
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <section
-      className={`${styles.panel} ${styles.hpCard} ${styles.amCard}`}
-      aria-labelledby="own-account-heading"
-    >
-      <h2 id="own-account-heading" className={styles.hpLegendTitle}>
-        Your sign-in details
-      </h2>
-      {signIn === 'access' ? (
-        <p className={styles.hpNote}>
-          Sign-in uses Cloudflare Access one-time email codes.
-          {email && ` Your Access email is ${email}.`} Email and password changes are managed in
-          Cloudflare Access.
-        </p>
-      ) : (
-        <form className={styles.authForm} onSubmit={(event) => void submit(event)}>
-          <PasswordInput
-            label="Current password"
-            name="currentPassword"
-            autoComplete="current-password"
-          />
-          <PasswordInput
-            label="New password"
-            name="newPassword"
-            autoComplete="new-password"
-            minLength={12}
-          />
-          <p className={`${styles.amFoot} ${styles.amHint}`}>At least 12 characters.</p>
-          <button className="button-primary" disabled={pending}>
-            {pending ? 'Changing password…' : 'Change password'}
-          </button>
-          <div role="status">
-            {message?.tone === 'ok' && <p className={styles.amMessage}>{message.text}</p>}
-          </div>
-          <div role="alert">
-            {message?.tone === 'error' && <p className={styles.amMessage}>{message.text}</p>}
-          </div>
-        </form>
-      )}
-    </section>
   );
 }

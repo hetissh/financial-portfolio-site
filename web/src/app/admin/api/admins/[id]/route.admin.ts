@@ -1,4 +1,4 @@
-// Changes the two fixed admin records while enforcing self-removal and stale-edit rules.
+// Renames the signed-in admin's own account; both accounts are permanent.
 import { z } from 'zod';
 import {
   adminFromRequestAsync,
@@ -28,8 +28,15 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     .safeParse(input);
   if (!parsed.success)
     return Response.json({ message: 'Enter a name and valid status.' }, { status: 400 });
+  const actor = (await adminFromRequestAsync(request))!;
+  if (actor.id !== id)
+    return Response.json({ message: 'You can change only your own account.' }, { status: 403 });
+  if (parsed.data.status !== 'active')
+    return Response.json(
+      { message: 'Admin accounts are permanent. Access cannot be removed.' },
+      { status: 400 },
+    );
   try {
-    const actor = (await adminFromRequestAsync(request))!;
     const admins = cloudAdminEnabled()
       ? await cloudUpdateAdmin(actor.id, id as (typeof ADMIN_IDS)[number], parsed.data)
       : updateAdmin(actor.id, id as (typeof ADMIN_IDS)[number], parsed.data);
