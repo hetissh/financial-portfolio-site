@@ -34,6 +34,8 @@ Cloudflare Access.
 - The "Your sign-in details" and picture cards are gone from the Admins page.
 - The admin test that expected the removed card was dropped; `web/tests/admin/accounts.spec.ts`
   covers the new rules.
+- Home: the caption under the Credentials still life is gone. `web/THIRD_PARTY_NOTICES.md` still
+  credits Dürer.
 
 ## 24 December 2026: full-window pages, matching covers and smooth scrolling
 

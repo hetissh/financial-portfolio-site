@@ -161,7 +161,6 @@ export function HomeCredentials({ profile }: { profile: Profile }) {
             />
           </div>
         </TiltGroup>
-        <figcaption className="data-label">Still life after Dürer’s Melencolia I (1514)</figcaption>
       </figure>
     </section>
   );
