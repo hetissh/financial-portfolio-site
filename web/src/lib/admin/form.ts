@@ -45,6 +45,8 @@ export type ResearchDraft = {
   sources: SourceDraft[];
   download: string;
   attachments: Attachment[];
+  linkedin: boolean;
+  linkedinCaption: string;
 };
 export type ProfileDraft = {
   displayName: string;
@@ -168,6 +170,8 @@ export function researchToDraft(record?: Research, number = 1): ResearchDraft {
     sources: record?.sources.map((source) => ({ key: nextKey(), ...source })) ?? [],
     download: record?.download ?? '',
     attachments: record?.attachments ?? [],
+    linkedin: Boolean(record?.linkedin),
+    linkedinCaption: record?.linkedin?.caption ?? '',
   };
 }
 /** Converts a draft into a candidate record. The server validates the result. */
@@ -201,6 +205,7 @@ export function draftToResearch(draft: ResearchDraft) {
       .map((source) => ({ title: source.title, url: source.url.trim() })),
     download: optional(draft.download),
     attachments: draft.attachments,
+    linkedin: draft.linkedin ? { caption: draft.linkedinCaption } : undefined,
   };
 }
 export function profileToDraft(profile: Profile): ProfileDraft {
@@ -326,6 +331,7 @@ const labels: Record<string, string> = {
   url: 'URL',
   download: 'Download',
   attachments: 'Sheets & models',
+  linkedin: 'LinkedIn caption',
   embedUrl: 'Embed link',
   originalUrl: 'Original workbook link',
   displayName: 'Name',

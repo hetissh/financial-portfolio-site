@@ -9,6 +9,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const { researchSchema } = await import('../../src/lib/content-schema');
+const { draftToResearch, researchToDraft } = await import('../../src/lib/admin/form');
 const { ResearchEditor, primaryAction } = await import('../../src/components/admin/ResearchEditor');
 
 const note = researchSchema.parse(fixture);
@@ -80,6 +81,19 @@ describe('ResearchEditor', () => {
     );
     expect(html).not.toMatch(/<input id="field-featuredOrder" type="checkbox"[^>]*disabled/);
     expect(html).toContain('More than three notes are ticked');
+  });
+
+  it('shows LinkedIn fields only when it is on, and keeps the saved choice', () => {
+    const record = { ...note, linkedin: { caption: 'My caption' } };
+    expect(renderToStaticMarkup(<ResearchEditor record={record} />)).not.toContain('LinkedIn');
+    const post = { noteId: note.id, title: note.title, state: 'none' as const, url: null };
+    const html = renderToStaticMarkup(
+      <ResearchEditor record={record} linkedinPost={{ ...post, message: 'Not posted yet.' }} />,
+    );
+    expect(html).toContain('My caption');
+    expect(html).toContain('Try again');
+    expect(draftToResearch(researchToDraft(record)).linkedin).toEqual(record.linkedin);
+    expect(draftToResearch(researchToDraft(note)).linkedin).toBeUndefined();
   });
 
   it('labels each source row uniquely behind the board’s short Title and URL labels', () => {

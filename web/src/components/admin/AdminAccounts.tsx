@@ -48,10 +48,13 @@ export function AdminAccounts({
   initial,
   currentId,
   signIn,
+  children,
 }: {
   initial: PublicAdmin[];
   currentId: AdminId;
   signIn: SignInMethod;
+  /** Further cards for the main column, below the admins. */
+  children?: React.ReactNode;
 }) {
   const router = useRouter();
   const [admins, setAdmins] = useState(initial);
@@ -131,6 +134,7 @@ export function AdminAccounts({
             There are two permanent admin accounts. You can change only your own details.
           </p>
         </section>
+        {children}
       </div>
     </div>
   );

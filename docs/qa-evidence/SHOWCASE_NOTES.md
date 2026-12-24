@@ -967,3 +967,33 @@ deployed link.
 The first GitHub run for this change stopped at two admin tests on mobile WebKit: the contrast
 scan caught "Save changes" during its 0.18 s fade from disabled to enabled. Both tests now use
 reduced motion, as the theme tests do, and passed six repeats each on mobile WebKit locally.
+
+## CR: Connect a LinkedIn account from Admin management — 24 December 2026
+
+Added the LinkedIn switch, sign-in, encrypted connection storage and disconnect (Cloudflare
+admin only, off by default). Nothing is posted yet. The three sample notes were refreshed and
+the showcase browser test expects their new sentence. No other content changed.
+
+- Passed locally: lint, purpose comments, both type checks, content validation, 275 unit tests,
+  the static build, the Cloudflare build and the Chromium admin browser tests (41 passed, 1
+  skipped). The showcase browser test passed in Chromium and mobile WebKit.
+- `format:check` fails only on two untracked `.tmp-*revvis*` scripts that predate this CR.
+- LinkedIn's replies were mocked, and the SQL ran on Node's SQLite, not D1.
+- Not verified: a real LinkedIn sign-in, the card's appearance and use in a browser, and the
+  rest of the public browser tests.
+
+## CR: Post published notes to LinkedIn from the admin — 24 December 2026
+
+Opted-in notes are posted when published and their posts deleted when unpublished. Refreshed the
+same three sample notes; no other content changed.
+
+- Passed locally: lint, purpose comments, both type checks, content validation, 300 unit tests,
+  the static build, the Cloudflare build, the public browser tests in Chromium and mobile WebKit
+  (47 passed, 5 skipped) and the Chromium admin browser tests (41 passed, 1 skipped).
+- LinkedIn's replies were mocked, and the SQL ran on Node's SQLite, not D1.
+- Not verified: any request to the real LinkedIn, including whether the app may update and delete
+  posts and how captions with special characters appear; and the new LinkedIn fields in a browser,
+  because the local admin hides them.
+- Merged with the full-window pages work: regenerated the same three notes; lint, format, purpose
+  comments, both type checks and 299 unit tests passed locally. The builds and browser tests of the
+  merged code were left to the GitHub checks, which must pass before deployment.

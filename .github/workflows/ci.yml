@@ -65,6 +65,9 @@ jobs:
       ACCESS_AUD: ${{ secrets.ACCESS_AUD }}
       ADMIN_ORIGIN: ${{ secrets.ADMIN_ORIGIN }}
       UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+      LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
+      LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
+      LINKEDIN_TOKEN_KEY: ${{ secrets.LINKEDIN_TOKEN_KEY }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -103,8 +106,15 @@ jobs:
             'ADMIN_ORIGIN',
           ];
           const secrets = Object.fromEntries(required.map((name) => [name, process.env[name]]));
-          if (process.env.UNSPLASH_ACCESS_KEY) {
-            secrets.UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
+          // Optional features: each stays unavailable in the admin until its secrets are set.
+          const optional = [
+            'UNSPLASH_ACCESS_KEY',
+            'LINKEDIN_CLIENT_ID',
+            'LINKEDIN_CLIENT_SECRET',
+            'LINKEDIN_TOKEN_KEY',
+          ];
+          for (const name of optional) {
+            if (process.env[name]) secrets[name] = process.env[name];
           }
           writeFileSync(`${process.env.RUNNER_TEMP}/portfolio-worker-secrets.json`, JSON.stringify(secrets), {
             flag: 'wx',

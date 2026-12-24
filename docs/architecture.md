@@ -362,16 +362,53 @@ and the cloud trash in the Worker).
    available in that runtime; browser-visible mode flags are separately
    compiled into the client bundle.
 
-### LinkedIn OAuth groundwork
+### LinkedIn connection and posts
 
-The server-side client in `web/src/lib/linkedin/oauth.ts` exchanges an
-authorization code and resolves the LinkedIn member through UserInfo.
-Migration `0002_linkedin_oauth.sql` seeds a disabled setting and stores hashes
-of pending state and browser proof values. State expires after ten minutes and
-is bound to the initiating admin slot and its current auth version. D1 consumes
-a matching state with one conditional delete, and disabling the integration
-clears pending state. The [integration plan](../plans/LINKEDIN_INTEGRATION.md)
-tracks the admin routes, connection storage and posting jobs.
+Cloud mode only. `LinkedInCard` on Admin management shows a site switch (off by
+default) and the connected member. Its routes under
+`/admin/api/integrations/linkedin/` (`settings`, `start`, `callback`,
+`disconnect`, `post`) use the normal admin and Origin checks; the local admin
+answers 404, and while the switch is off so does every route except `settings`.
+The [integration plan](../plans/LINKEDIN_INTEGRATION.md) tracks what is left.
+
+- **Sign-in:** `start` stores hashes of a one-time state and a browser proof,
+  puts the proof in an HttpOnly cookie, and returns LinkedIn's address.
+  `callback` is a GET from linkedin.com, so the state and cookie replace the
+  Origin check. State lasts ten minutes, is bound to the admin slot and its auth
+  version, and is consumed by one conditional delete before LinkedIn is
+  contacted. `oauth.ts` then exchanges the code and reads the member from UserInfo,
+  refusing redirects. The admin returns to Admin management with an outcome.
+- **Storage:** `linkedin_connection` (migration `0003`) holds one member. The
+  token is AES-256-GCM encrypted with `LINKEDIN_TOKEN_KEY` and bound to the member.
+  It is never sent to the browser. Changing the key makes the saved token
+  unreadable, so reconnect afterwards.
+- **Ownership:** either admin can use the switch or reconnect; only the admin who
+  connected can disconnect, which deletes the token. Turning the switch off keeps
+  the connection and clears pending sign-ins; a sign-in that finishes after that
+  stores nothing.
+- **Failure:** a denied or failed sign-in leaves any existing connection alone.
+  If the status cannot be read (for example, migrations not applied), only the
+  card reports it and the rest of Admin management works. Missing server settings
+  hide Connect.
+- **Posting:** a note opts in with its optional `linkedin.caption` field (empty
+  uses the summary), saved with the note. After a cloud note is created, updated or
+  trashed, `syncLinkedInPost` compares it with its `linkedin_post` row (migration
+  `0004`) and calls LinkedIn's versioned Posts API within the same request. A
+  published, opted-in note is posted; a changed caption updates the post; a note
+  that is unpublished, made an example, opted out or trashed has its post deleted.
+  Drafts and examples are never posted, nor is a note visitors could not open (no
+  `SITE_URL`, or an unapproved profile).
+- **No queue:** the saved note and the row together say what is still to do, so
+  there is no outbox or cron job. Unfinished work is picked up by the next save or
+  by Try again. A LinkedIn failure never fails the note's save.
+- **Duplicates:** the row is claimed as `posting` before a create. A timeout, 5xx,
+  missing post ID or interrupted request leaves it `unknown`, and it is not sent
+  again until an admin confirms that the post is not on LinkedIn. A refusal is
+  `failed` and is sent again on the next save or Try again.
+- **Limits:** LinkedIn does not let the site read posts, so changes made there go
+  unnoticed. A post's link, title and summary cannot be edited, so a changed slug
+  is reported instead. Only the member who posted can update or delete a post.
+  Posts that need attention are listed on the LinkedIn card.
 
 ## Security and failure boundaries
 
@@ -409,7 +446,7 @@ treated as an unavailable attachment rather than rendered as rows. Recovery is t
 verified content backups.
 
 There are no application webhooks, background jobs, scheduled jobs, or queue
-retries in this repository. Build generators run as explicit commands and
+retries in this repository; LinkedIn posts are synced during the note's save. Build generators run as explicit commands and
 regenerate their owned outputs. Hosted embed failures are handled in the reader
 with Reload and Open original; the site does not proxy provider content.
 

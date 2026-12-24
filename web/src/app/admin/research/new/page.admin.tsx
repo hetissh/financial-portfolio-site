@@ -1,9 +1,10 @@
 // Starts a new research draft without writing it until the author saves.
 import { adminContent } from '@/lib/admin/data-source';
-import { requireAdminPage } from '@/lib/admin/auth';
+import { cloudAdminEnabled, requireAdminPage } from '@/lib/admin/auth';
 import { onHomePage } from '@/lib/home-selection';
 import { configuredMetadataOrigin } from '@/lib/metadata-url';
 import { runtimeSetting } from '@/lib/runtime-env';
+import { linkedinPostFor } from '@/lib/linkedin/publication';
 import type { Metadata } from 'next';
 import { ResearchEditor } from '@/components/admin/ResearchEditor';
 import { AdminMain } from '@/components/admin/AdminSection';
@@ -18,6 +19,7 @@ export default async function NewResearch() {
       <ResearchEditor
         number={research.filter((item) => item.status !== 'draft').length + 1}
         otherHomeNotes={research.filter(onHomePage).length}
+        linkedinPost={cloudAdminEnabled() ? await linkedinPostFor() : undefined}
         siteHost={configuredMetadataOrigin(runtimeSetting('SITE_URL'))?.host}
       />
     </AdminMain>

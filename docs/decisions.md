@@ -56,6 +56,15 @@ Added Excel uploads parsed in a bounded worker using SheetJS 0.20.3 from its off
 
 Source workbooks stay inside src/content/workbooks. The export generator owns public/downloads/workbooks and includes only workbooks belonging to visible notes. Publishing in the editor changes source files; deployment remains a separate release step.
 
+## 24 December 2026: LinkedIn posting
+
+| Decision | Basis |
+| --- | --- |
+| Post an opted-in note automatically when it is published, and delete its post when it is unpublished | Owner's choice |
+| Sync during the note's save, with no outbox, queue or cron job | The saved note and its post record already show what is left to do. A few posts by two admins do not justify a scheduled Worker handler |
+| Never repeat an unconfirmed create without an admin checking LinkedIn | LinkedIn offers no way to look posts up, so a blind retry could post twice in public |
+| Use the versioned Posts API for everything | The self-service endpoint can only create. Access to update and delete still has to be confirmed with the real app |
+
 ## 22 December 2026: one-bit scene covers replace the legacy artwork
 
 | Decision | Basis |
