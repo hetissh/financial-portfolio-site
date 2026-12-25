@@ -997,3 +997,15 @@ same three sample notes; no other content changed.
 - Merged with the full-window pages work: regenerated the same three notes; lint, format, purpose
   comments, both type checks and 299 unit tests passed locally. The builds and browser tests of the
   merged code were left to the GitHub checks, which must pass before deployment.
+
+## CR: Remove the Admin link from the top navigation — 25 December 2026
+
+The capsule navigation now carries visitor links only; the combined site's Admin link stays in
+the footer. Refreshed the same three sample notes, pointed the showcase browser test at their
+new sentence (it still expected an older one), and moved the admin sign-in test to the footer
+link with a check that the capsule has none. No other content changed.
+
+- Passed locally: lint, format, purpose comments, both type checks, content validation, 302 unit
+  tests, the static build, the Cloudflare build, the admin browser tests (121 passed, 8 skipped)
+  and the public browser tests in Chromium and mobile WebKit (57 passed, 7 skipped).
+- Not verified locally: the other browser projects, left to the GitHub checks.
