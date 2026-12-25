@@ -9,7 +9,7 @@
     "testing"
   ],
   "publishedAt": "2026-09-28",
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "status": "sample",
   "cover": {
     "type": "scene",
@@ -583,7 +583,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Post published notes to LinkedIn from the admin"
+                  "text": "Remove the Admin link from the top navigation; it stays in the footer."
                 }
               ]
             },
@@ -831,7 +831,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "On the combined site, use Admin in the main navigation or footer while signed out: the login form should appear. Sign in, return to the public page, and use Admin again to reach the content desk. The static export should have no Admin link. Admin management should show two permanent accounts, with Rename only on your own. Password recovery and session revocation are verified by automated tests."
+                          "text": "On the combined site, use Admin in the footer while signed out: the login form should appear. Sign in, return to the public page, and use Admin again to reach the content desk. The static export should have no Admin link. Admin management should show two permanent accounts, with Rename only on your own. Password recovery and session revocation are verified by automated tests."
                         }
                       ]
                     }

@@ -12,15 +12,17 @@ test('anonymous visitors reach sign-in and cannot read admin pages or APIs', asy
   const page = await context.newPage();
   await page.goto('/');
   const mainNav = page.getByRole('navigation', { name: 'Main navigation' });
-  // The capsule keeps the Admin link in view at every width, so there is no menu to open.
+  const footerNav = page.getByRole('navigation', { name: 'Footer' });
+  // The capsule carries visitor links only; the combined site's Admin link is in the footer.
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(mainNav.getByRole('link', { name: 'Admin' })).toBeVisible();
+    await expect(mainNav.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+    await expect(footerNav.getByRole('link', { name: 'Admin' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
   }
-  await mainNav.getByRole('link', { name: 'Admin' }).click();
+  await footerNav.getByRole('link', { name: 'Admin' }).click();
   await expect(page).toHaveURL(/\/login\/$/);
   await expect(page.getByRole('heading', { name: 'Sign in.' })).toBeVisible();
   const password = page.getByLabel('Password', { exact: true });
@@ -42,7 +44,7 @@ test('anonymous visitors reach sign-in and cannot read admin pages or APIs', asy
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/admin\/$/);
   await page.goto('/');
-  await mainNav.getByRole('link', { name: 'Admin' }).click();
+  await footerNav.getByRole('link', { name: 'Admin' }).click();
   await expect(page).toHaveURL(/\/admin\/$/);
   await context.close();
 });

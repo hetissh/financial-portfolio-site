@@ -15,8 +15,7 @@ export const showcaseImageIds = [
   '90f3fe01-a1b2-4c33-8d44-e55500000001',
   '90f3fe01-a1b2-4c33-8d44-e55500000002',
 ] as const;
-const currentChange =
-  'Fill the window with each home page section, and open notes on artwork that fades into the navy.';
+const currentChange = 'Remove the Admin link from the top navigation; it stays in the footer.';
 const text = (value: string, marks?: RichMark[]): RichNode => ({
   type: 'text',
   text: value,
@@ -125,7 +124,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'The overview Release panel shows blockers first and expands to all checks. Its profile action opens Profile; the production address remains an operator setting.',
       ),
       item(
-        'On the combined site, use Admin in the main navigation or footer while signed out: the login form should appear. Sign in, return to the public page, and use Admin again to reach the content desk. The static export should have no Admin link. Admin management should show two permanent accounts, with Rename only on your own. Password recovery and session revocation are verified by automated tests.',
+        'On the combined site, use Admin in the footer while signed out: the login form should appear. Sign in, return to the public page, and use Admin again to reach the content desk. The static export should have no Admin link. Admin management should show two permanent accounts, with Rename only on your own. Password recovery and session revocation are verified by automated tests.',
       ),
       item(
         'In the content desk, choose Sign out. The main public page should open, and choosing Admin again should lead to login because the prior session ended.',

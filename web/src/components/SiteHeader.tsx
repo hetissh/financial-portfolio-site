@@ -2,17 +2,15 @@
 import { BrandMark } from '@/components/BrandMark';
 import Link from 'next/link';
 import type { Profile } from '@/lib/content-schema';
-import { AdminEntry } from './AdminEntry';
 import { MotionToggle } from './MotionToggle';
 import { ResearchNavLink } from './ResearchNavLink';
 import { RollLabel } from './RollLabel';
 import { profileJourney } from '@/lib/profile-sections';
-import { runtimeSetting } from '@/lib/runtime-env';
 
 /**
  * The capsule floats over each page's opening stage. Phones keep the badge, Research and
  * the motion switch, as on the phone boards; Credentials and Contact are sections of the page
- * itself. The combined site's Admin link stays at every width.
+ * itself. The capsule carries visitor links only: the combined site's Admin link is in the footer.
  */
 export function SiteHeader({ profile, preview }: { profile: Profile; preview: boolean }) {
   const { title } = profileJourney(profile);
@@ -37,11 +35,6 @@ export function SiteHeader({ profile, preview }: { profile: Profile; preview: bo
             <Link href="/#contact" className="capsule-wide">
               <RollLabel>Contact</RollLabel>
             </Link>
-          )}
-          {runtimeSetting('PORTFOLIO_ADMIN') === '1' && (
-            <AdminEntry className="capsule-admin">
-              <RollLabel>Admin</RollLabel>
-            </AdminEntry>
           )}
           <MotionToggle />
         </nav>
