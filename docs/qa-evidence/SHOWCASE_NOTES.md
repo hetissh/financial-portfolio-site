@@ -1030,3 +1030,18 @@ content changed.
 - Not verified: the deployed Worker, D1 with migration `0005`, Cloudflare Access in front of
   `/admin/connect/`, and connecting Claude, Cursor or another real agent.
 - Not verified locally: the rest of the public browser tests, left to the GitHub checks.
+
+## CR: Next.js security update — 27 December 2026
+
+Moved Next.js and its ESLint config from `16.3.8` to `16.4.6`, which clears every Next.js
+advisory reported by `npm audit --omit=dev` that day. No site or admin behaviour was changed, so
+the three sample notes were not regenerated. `web/AGENTS.md` changed because Next.js rewrites its
+own block there. Migration `0005_mcp_agents.sql` is now recorded as applied in `docs/release.md`.
+
+- Passed locally: lint, format, purpose comments, both type checks, content validation, 334 unit
+  tests, the static build, the Cloudflare build, all public browser tests (142 passed, 18 skipped)
+  and all admin browser tests (131 passed, 10 skipped).
+- The admin run logged "The destination stream errored while writing data" twice. No test failed;
+  the likely cause is a browser leaving a page before it finished loading.
+- Not covered: the other packages with advisories, including `vite`, `zod`, `ws`, `undici` and
+  the Cloudflare build tools.

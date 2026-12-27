@@ -100,9 +100,9 @@ Remaining before hosted testing:
 
 Agents (MCP):
 
-1. Apply `0005_mcp_agents.sql` to D1 before or with the deployment. Until then the
-   Agents card says that agents could not be loaded, and connecting fails; the rest of
-   the admin works.
+1. Done on 27 December 2026: `0005_mcp_agents.sql` is applied to D1. A new database needs
+   it after `0004`. Without it the Agents card says that agents could not be loaded, and
+   connecting fails; the rest of the admin works.
 2. Keep the Cloudflare Access application on `/admin*` only. `/mcp*` and
    `/.well-known/oauth-*` must stay reachable without Access, because agents call them
    directly; they check their own tokens. `/admin/connect/` must stay behind Access.
