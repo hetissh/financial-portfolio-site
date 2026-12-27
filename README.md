@@ -71,15 +71,19 @@ The admin edits the same JSON content used by the public build. The static previ
 
 ### Edit with an agent (MCP)
 
-The admin server is also an MCP server, so Claude, Cursor and other agents can read and edit notes and the homepage. Its address is `<admin address>/mcp/`, shown with a Copy button in **Admin management → Agents**. Locally:
+The admin server is also an MCP server, so agents such as Claude, Antigravity and Cursor can read and edit notes and the homepage. Its address is `<admin address>/mcp/`, shown with a Copy button in **Admin management → Agents**.
 
-```sh
-claude mcp add --transport http portfolio http://127.0.0.1:3000/mcp/
-```
+1. Start the local admin (`npm run admin`) or use the deployed site.
+2. Add the address to your agent. For Claude Code:
 
-Then run `/mcp` in Claude Code and choose to sign in. A browser page asks you to allow the agent; only the two admin accounts can. Agents can create, edit, publish, reorder and remove notes, choose home page notes, and edit the homepage and profile. They write article text as Markdown. They cannot upload files or change admin accounts, sign-in or the LinkedIn connection. New notes are drafts unless you ask otherwise. Disconnect an agent at any time from the same card.
+   ```sh
+   claude mcp add --scope user --transport http portfolio http://127.0.0.1:3000/mcp/
+   ```
 
-If Claude Code runs in the cloud or you use claude.ai, use the deployed address: hosted agents cannot reach `127.0.0.1`.
+3. Sign in from the agent (`/mcp` in Claude Code), then choose **Allow** in the browser. Only the two admin accounts can.
+4. Ask for a change, such as "Create a draft note called Bank margins with two sections".
+
+New notes are drafts unless you ask otherwise. Agents cannot upload files or change admin accounts, sign-in or the LinkedIn connection, and you can disconnect one at any time from the Agents card. The [MCP guide](docs/mcp.md) covers other agents, every tool, Markdown support and troubleshooting.
 
 ### Cloudflare Workers CI/CD
 

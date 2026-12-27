@@ -367,7 +367,8 @@ and the cloud trash in the Worker).
 
 Admin mode, local and cloud. `/mcp/` answers MCP over Streamable HTTP with the official
 SDK's web-standard transport. It is stateless: each POST builds a server, checks the
-token and replies with JSON, so any Worker instance can answer.
+token and replies with JSON, so any Worker instance can answer. The [MCP guide](mcp.md)
+covers connecting and using an agent.
 
 - **Tools:** `lib/mcp/tools.ts` calls the same `data-source.ts` functions as the admin
   pages, so schemas, version checks, the home page limit, trash and LinkedIn sync all
