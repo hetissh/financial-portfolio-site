@@ -6,7 +6,7 @@ test('each admin changes only their own permanent account', async ({ page }) => 
   // Contrast is measured on settled colours, not while a control fades.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/admin/admins/');
-  const rows = page.getByRole('main').getByRole('listitem');
+  const rows = page.getByRole('region', { name: 'Admins' }).getByRole('listitem');
   await expect(rows).toHaveCount(2);
   const own = rows.filter({ hasText: '(you)' });
   await expect(own.getByRole('button', { name: /^Rename/ })).toBeVisible();

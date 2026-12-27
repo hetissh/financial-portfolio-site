@@ -56,6 +56,15 @@ Added Excel uploads parsed in a bounded worker using SheetJS 0.20.3 from its off
 
 Source workbooks stay inside src/content/workbooks. The export generator owns public/downloads/workbooks and includes only workbooks belonging to visible notes. Publishing in the editor changes source files; deployment remains a separate release step.
 
+## 27 December 2026: MCP server for agents
+
+| Decision | Basis |
+| --- | --- |
+| Serve MCP from the admin app rather than a separate service | Owner asked to edit from any agent. The app already holds the validated, versioned saves and the admin identities |
+| Allow only the two admins, by approving agents on a page behind the existing sign-in | Owner's requirement. No new identities, passwords or roles |
+| Use the official MCP SDK for the protocol, and write the small OAuth server here | The SDK's OAuth server needs Express, and Cloudflare's OAuth library runs only on Workers, not in the local admin |
+| Leave out uploads, admin accounts and the LinkedIn connection | Uploads need the browser's image and workbook processing on Workers. Account changes should stay with a person |
+
 ## 24 December 2026: LinkedIn posting
 
 | Decision | Basis |

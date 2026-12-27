@@ -49,6 +49,7 @@ release.
 | Content contract | `web/src/lib/content-schema.ts`, `content.ts`, `research-order.ts`, `workbook-preview.ts` | Validate, load, filter, and order content and saved workbook previews |
 | Admin persistence | `web/src/lib/admin/` | Guard sessions and requests; validate and write JSON; process images and workbooks |
 | Admin identity | `web/src/lib/admin/auth-store.ts`, `web/.admin-data/auth.json` or `PORTFOLIO_AUTH_FILE`; cloud: `web/src/lib/cloud/access.ts`, `admins.ts` | Local: two fixed account IDs, password hashes, sessions, reset and email-change tokens, attempts and audit events. Cloud: verifies the Access JWT and maps its email to an active D1 slot |
+| Agent access (MCP) | `web/src/lib/mcp/`, `web/src/app/mcp/`, `web/src/app/.well-known/`, `web/src/app/admin/connect/` | MCP tools over the admin content store, and the OAuth sign-in that lets an admin approve an agent |
 | Cloud persistence | `web/src/lib/cloud/`, `web/cloudflare/migrations/` | D1 content store with version checks, R2 object storage, public reader, and media URL resolution |
 | Source content | `web/src/content/` | Profile, notes, saved order, private image originals/crops, and workbook sources |
 | Export preparation | `web/scripts/` | Validate content and generate public assets, discovery files, and static build |
@@ -361,6 +362,38 @@ and the cloud trash in the Worker).
    The Worker entrypoint stays on Vinext's fetch handler so bindings remain
    available in that runtime; browser-visible mode flags are separately
    compiled into the client bundle.
+
+### Agents (MCP server)
+
+Admin mode, local and cloud. `/mcp/` answers MCP over Streamable HTTP with the official
+SDK's web-standard transport. It is stateless: each POST builds a server, checks the
+token and replies with JSON, so any Worker instance can answer.
+
+- **Tools:** `lib/mcp/tools.ts` calls the same `data-source.ts` functions as the admin
+  pages, so schemas, version checks, the home page limit, trash and LinkedIn sync all
+  apply. Updates are partial: the saved record is read, merged and saved against the
+  version the agent read. Article text arrives as Markdown and is converted to the
+  editor's rich text (`lib/mcp/markdown.ts`), refusing what the article cannot show.
+  Uploads, admin accounts, sign-in and the LinkedIn connection are not exposed.
+- **Sign-in:** OAuth 2.1 for public clients: discovery documents under `/.well-known/`,
+  open registration at `/mcp/register/`, PKCE (S256) and rotating refresh tokens at
+  `/mcp/token/`. `/admin/connect/start/` checks the request, keeps it in a ten-minute
+  cookie and opens `/admin/connect/`, which is behind Cloudflare Access or the local
+  sign-in. Local sign-in lands on the overview, which links back to a waiting agent.
+  The approval form posts back the exact request it showed, and must be same-origin and
+  not framed.
+- **Who gets access:** registering grants nothing. A code, and then a grant, exists only
+  after an active admin presses Allow. Each request checks again that this admin is
+  active and unchanged (`authVersion`), so disabling an admin, a local password or email
+  change, or a rename in the cloud ends their agents' access.
+- **Tokens:** random and stored only as SHA-256 hashes: codes last two minutes and work
+  once, access tokens an hour, refresh tokens 30 days from last use. Reusing a replaced
+  refresh token after a minute ends the connection.
+- **Storage:** `agents.json` beside the local auth file (mode 0600), or the `mcp_clients`,
+  `mcp_codes` and `mcp_grants` tables (migration `0005`). At most 500 idle registrations
+  are kept.
+- **Oversight:** the Agents card on Admin management lists connected agents; either admin
+  can disconnect any of them. Each write logs the tool, admin and agent name, not content.
 
 ### LinkedIn connection and posts
 

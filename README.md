@@ -69,6 +69,18 @@ For forgot-password and email confirmation, set `ADMIN_ORIGIN` (locally `http://
 
 The admin edits the same JSON content used by the public build. The static preview on port 4173 has no admin or login routes. Stop the admin before running a static release build. For a combined public site and admin server, `npm run build:admin` and `npm run start:admin` create and run a server build. That host must provide a single writable instance with persistent storage for `PORTFOLIO_AUTH_FILE` and `src/content`, HTTPS, `ADMIN_ORIGIN`, and the Resend settings. The checked-in `vercel.json` still deploys only the public static export; the Cloudflare Workers pipeline is documented below.
 
+### Edit with an agent (MCP)
+
+The admin server is also an MCP server, so Claude, Cursor and other agents can read and edit notes and the homepage. Its address is `<admin address>/mcp/`, shown with a Copy button in **Admin management → Agents**. Locally:
+
+```sh
+claude mcp add --transport http portfolio http://127.0.0.1:3000/mcp/
+```
+
+Then run `/mcp` in Claude Code and choose to sign in. A browser page asks you to allow the agent; only the two admin accounts can. Agents can create, edit, publish, reorder and remove notes, choose home page notes, and edit the homepage and profile. They write article text as Markdown. They cannot upload files or change admin accounts, sign-in or the LinkedIn connection. New notes are drafts unless you ask otherwise. Disconnect an agent at any time from the same card.
+
+If Claude Code runs in the cloud or you use claude.ai, use the deployed address: hosted agents cannot reach `127.0.0.1`.
+
 ### Cloudflare Workers CI/CD
 
 `.github/workflows/ci.yml` runs the project checks and a Cloudflare Worker build

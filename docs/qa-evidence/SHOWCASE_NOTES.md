@@ -1009,3 +1009,24 @@ link with a check that the capsule has none. No other content changed.
   tests, the static build, the Cloudflare build, the admin browser tests (121 passed, 8 skipped)
   and the public browser tests in Chromium and mobile WebKit (57 passed, 7 skipped).
 - Not verified locally: the other browser projects, left to the GitHub checks.
+
+## CR: Connect agents through an MCP server — 27 December 2026
+
+The admin server is now also an MCP server, with OAuth sign-in that only the two admins can
+approve and an Agents card on Admin management. Refreshed the same three sample notes; no other
+content changed.
+
+- Passed locally: lint, format, purpose comments, both type checks, content validation, 334 unit
+  tests, the static build (which contains no MCP routes), the Cloudflare build, and the showcase
+  browser test in all five projects.
+- Admin browser tests in Chromium, Firefox and mobile WebKit: the full run had 127 passed, 10
+  skipped and 4 failed. All four were test faults: the accounts test counted the new card's rows,
+  and the new agent test mistook Firefox's favicon request for its reply. Both files were fixed
+  and passed in all three browsers; the full run was not repeated.
+- The browser test connects with the official MCP client: discovery, registration, sign-in,
+  approval, creating and removing a note, and disconnecting.
+- The D1 SQL ran on Node's SQLite. The tools also ran in Node with runtime code generation
+  blocked, as Workers block it.
+- Not verified: the deployed Worker, D1 with migration `0005`, Cloudflare Access in front of
+  `/admin/connect/`, and connecting Claude, Cursor or another real agent.
+- Not verified locally: the rest of the public browser tests, left to the GitHub checks.

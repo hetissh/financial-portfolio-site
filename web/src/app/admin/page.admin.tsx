@@ -12,6 +12,7 @@ import { releaseReadiness } from '@/lib/release-readiness';
 import { HOME_PAGE_LIMIT } from '@/lib/home-selection';
 import { adminContent } from '@/lib/admin/data-source';
 import { requireAdminPage } from '@/lib/admin/auth';
+import { waitingRequest } from '@/lib/mcp/waiting';
 import { runtimeSetting } from '@/lib/runtime-env';
 import styles from '@/components/admin/admin.module.css';
 
@@ -86,6 +87,8 @@ export default async function AdminOverview() {
   const { checks, notices } = releaseReadiness(profile, notes, runtimeSetting('SITE_URL'));
   const blockers = checks.filter((check) => !check.ok);
   const passed = checks.length - blockers.length;
+  // Local sign-in always lands here, so point back to an agent that was waiting for it.
+  const agentWaiting = Boolean(await waitingRequest());
 
   return (
     <AdminMain>
@@ -104,6 +107,23 @@ export default async function AdminOverview() {
           </Link>
         </AdminPageActions>
       </AdminPageHead>
+
+      {agentWaiting && (
+        <AdminSection className={styles.agentBand}>
+          <section
+            className={`${styles.panel} ${styles.homepageCard}`}
+            aria-labelledby="agent-waiting-heading"
+          >
+            <div>
+              <h2 id="agent-waiting-heading">An agent is waiting</h2>
+              <p>It asked to connect to the portfolio and needs your approval.</p>
+            </div>
+            <Link className="button-primary" href="/admin/connect/">
+              Review request
+            </Link>
+          </section>
+        </AdminSection>
+      )}
 
       <AdminSection className={styles.overviewStatus} label="Release and content status">
         <section

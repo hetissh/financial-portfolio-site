@@ -15,7 +15,7 @@ export const showcaseImageIds = [
   '90f3fe01-a1b2-4c33-8d44-e55500000001',
   '90f3fe01-a1b2-4c33-8d44-e55500000002',
 ] as const;
-const currentChange = 'Remove the Admin link from the top navigation; it stays in the footer.';
+const currentChange = 'Connect agents through an MCP server that an admin approves.';
 const text = (value: string, marks?: RichMark[]): RichNode => ({
   type: 'text',
   text: value,
@@ -128,6 +128,9 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
       ),
       item(
         'In the content desk, choose Sign out. The main public page should open, and choosing Admin again should lead to login because the prior session ended.',
+      ),
+      item(
+        'Admin management has an Agents card with the server address. Add it as an MCP server in an agent such as Claude or Cursor: a browser page should ask you to allow it, after signing in if needed. Ask the agent to create a draft, find it in the overview, then choose Disconnect and check that the agent is refused.',
       ),
       item(
         'On the Cloudflare site, Admin management has a LinkedIn card that is off by default. Turn it on to see Connect, or a note that the server is not set up yet. Turning it off again hides the connection. Connecting does not post anything, and the local admin does not show the card.',

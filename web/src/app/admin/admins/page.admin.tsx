@@ -1,11 +1,14 @@
-// Lists the only two admin account slots, with controlled access changes and the LinkedIn card.
-import { cloudAdminEnabled, requireAdminPage } from '@/lib/admin/auth';
+// Lists the only two admin account slots, with controlled access changes and the agent and LinkedIn cards.
+import { headers } from 'next/headers';
+import { allowedAdminOrigin, cloudAdminEnabled, requireAdminPage } from '@/lib/admin/auth';
 import { publicAdmins } from '@/lib/admin/auth-store';
 import { cloudPublicAdmins } from '@/lib/cloud/admins';
 import { readLinkedInStatus } from '@/lib/linkedin/connection';
 import { linkedinAttention } from '@/lib/linkedin/publication';
 import { isLinkedInOutcome } from '@/lib/linkedin/status';
+import { agentStore } from '@/lib/mcp/grants';
 import { AdminAccounts } from '@/components/admin/AdminAccounts';
+import { AgentsCard, type ConnectedAgent } from '@/components/admin/AgentsCard';
 import { AdminMain, AdminSection } from '@/components/admin/AdminSection';
 import { AdminPageHead, AdminPageIntro, AdminPageTitle } from '@/components/admin/AdminPageHead';
 import { LinkedInCard } from '@/components/admin/LinkedInCard';
@@ -23,6 +26,22 @@ async function linkedinOrNull() {
   }
 }
 
+/** As with LinkedIn, a fault here must not take admin access down. */
+async function agentsOrNull(names: Map<string, string>): Promise<ConnectedAgent[] | null> {
+  try {
+    return (await agentStore().grants(Date.now())).map((grant) => ({
+      id: grant.id,
+      name: grant.clientName,
+      adminName: names.get(grant.adminId) ?? grant.adminId,
+      connectedAt: grant.createdAt,
+      lastUsedAt: grant.lastUsedAt,
+    }));
+  } catch (error) {
+    console.error('Unable to load the connected agents', error);
+    return null;
+  }
+}
+
 export default async function AdminManagementPage({
   searchParams,
 }: {
@@ -35,6 +54,8 @@ export default async function AdminManagementPage({
   // LinkedIn needs the Worker's database and secrets, so the local admin does not show it.
   const linkedin = cloud ? await linkedinOrNull() : null;
   const outcome = (await searchParams).linkedin;
+  const agents = await agentsOrNull(new Map(admins.map((admin) => [admin.id, admin.name])));
+  const origin = allowedAdminOrigin((await headers()).get('host'));
   return (
     <AdminMain>
       <AdminPageHead>
@@ -47,6 +68,7 @@ export default async function AdminManagementPage({
           currentId={current.id}
           signIn={cloud ? 'access' : 'password'}
         >
+          <AgentsCard address={`${origin}/mcp/`} agents={agents} />
           {cloud && (
             <LinkedInCard
               initial={linkedin?.status ?? null}

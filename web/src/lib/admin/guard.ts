@@ -22,8 +22,8 @@ export function requireVersion(request: Request) {
   if (!value || !/^"[a-f0-9]{64}"$/.test(value)) throw new VersionConflictError();
   return value.slice(1, -1);
 }
-async function boundedJson(request: Request) {
-  const maximum = 1024 * 1024;
+/** Reads a request body, stopping at `maximum` bytes even without a Content-Length. */
+export async function boundedText(request: Request, maximum: number) {
   if (Number(request.headers.get('content-length')) > maximum)
     throw new RangeError('Request too large');
   const reader = request.body?.getReader();
@@ -44,7 +44,17 @@ async function boundedJson(request: Request) {
   } finally {
     reader.releaseLock();
   }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  return Buffer.concat(chunks).toString('utf8');
+}
+async function boundedJson(request: Request) {
+  return JSON.parse(await boundedText(request, 1024 * 1024));
+}
+/** A server build prerenders visitor pages; invalidate them after a successful edit. */
+export function refreshVisitorPages() {
+  if (process.env.NODE_ENV !== 'production') return;
+  revalidatePath('/');
+  revalidatePath('/research');
+  revalidatePath('/research/[slug]', 'page');
 }
 export async function handleWrite(request: Request, write: (body: unknown) => unknown) {
   const rejected = await rejectUnsafeRequest(request);
@@ -52,12 +62,7 @@ export async function handleWrite(request: Request, write: (body: unknown) => un
   try {
     const body = request.method === 'DELETE' ? undefined : await boundedJson(request);
     const record = await write(body);
-    // A server build prerenders visitor pages; invalidate them after a successful edit.
-    if (process.env.NODE_ENV === 'production') {
-      revalidatePath('/');
-      revalidatePath('/research');
-      revalidatePath('/research/[slug]', 'page');
-    }
+    refreshVisitorPages();
     return Response.json({ record });
   } catch (error) {
     if (error instanceof ContentValidationError)

@@ -13,7 +13,7 @@ decisions documents explain project-specific choices.
 | Runtime | Node `24.19.0` in `web/.nvmrc`; `web/package.json` declares Node `>=22.0.0` |
 | Package manager | npm with committed `web/package-lock.json`; use `npm ci` for reproducible installation |
 | Framework | Next.js `16.3.8` App Router, React/React DOM `19.3.1`; static export, local combined Node server, or Vinext on Cloudflare Workers (the only cloud runtime) |
-| Key libraries | Zod `4.6.5` for content contracts, Tiptap for rich editing, Sharp `0.35.5` for local image processing, SheetJS for workbook previews, Cloudflare D1/R2 bindings (structural types in `web/src/lib/cloud/bindings.ts`, no client library) for cloud data and uploads, Three.js `0.186.1` and GSAP `3.15.0` remain installed but are no longer imported (the home card journey was removed) |
+| Key libraries | Zod `4.6.5` for content contracts, Tiptap for rich editing, Sharp `0.35.5` for local image processing, SheetJS for workbook previews, the MCP SDK `1.32.3` (`/mcp/`) and Marked `18.4.4` (Markdown from agents), Cloudflare D1/R2 bindings (structural types in `web/src/lib/cloud/bindings.ts`, no client library) for cloud data and uploads, Three.js `0.186.1` and GSAP `3.15.0` remain installed but are no longer imported (the home card journey was removed) |
 | Styling | CSS modules, global CSS, and `web/src/styles/theme.css`; self-hosted fonts |
 | Quality tools | Prettier `3.9.9`, ESLint `9.39.5`, TypeScript `6.0.3`, Vitest `5.0.2`, Playwright `1.63.0` |
 

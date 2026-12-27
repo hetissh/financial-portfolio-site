@@ -9,7 +9,7 @@
     "testing"
   ],
   "publishedAt": "2026-09-28",
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-27",
   "status": "sample",
   "cover": {
     "type": "scene",
@@ -583,7 +583,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Remove the Admin link from the top navigation; it stays in the footer."
+                  "text": "Connect agents through an MCP server that an admin approves."
                 }
               ]
             },
@@ -846,6 +846,20 @@
                         {
                           "type": "text",
                           "text": "In the content desk, choose Sign out. The main public page should open, and choosing Admin again should lead to login because the prior session ended."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Admin management has an Agents card with the server address. Add it as an MCP server in an agent such as Claude or Cursor: a browser page should ask you to allow it, after signing in if needed. Ask the agent to create a draft, find it in the overview, then choose Disconnect and check that the agent is refused."
                         }
                       ]
                     }

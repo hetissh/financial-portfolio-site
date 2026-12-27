@@ -98,6 +98,17 @@ Remaining before hosted testing:
    profile edits, research publication, image and workbook uploads, and résumé
    and certification PDF visibility. Then disable the `workers.dev` route.
 
+Agents (MCP):
+
+1. Apply `0005_mcp_agents.sql` to D1 before or with the deployment. Until then the
+   Agents card says that agents could not be loaded, and connecting fails; the rest of
+   the admin works.
+2. Keep the Cloudflare Access application on `/admin*` only. `/mcp*` and
+   `/.well-known/oauth-*` must stay reachable without Access, because agents call them
+   directly; they check their own tokens. `/admin/connect/` must stay behind Access.
+3. Add `<ADMIN_ORIGIN>/mcp/` to an agent, approve it, create a draft, then disconnect it
+   and check that it is refused.
+
 LinkedIn (optional):
 
 1. Done on 24 December 2026: `0002_linkedin_oauth.sql`, `0003_linkedin_connection.sql`

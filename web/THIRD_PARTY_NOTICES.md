@@ -35,6 +35,9 @@ has not been recorded either.
 The wide versions in `public/images/working-papers/note-banners/` were drawn for this
 site by `scripts/generate-note-banners.mjs`, after those scenes.
 
+The MCP server uses the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
+and [Marked](https://github.com/markedjs/marked) (both MIT licence).
+
 Page scrolling uses [Lenis](https://github.com/darkroomengineering/lenis) (MIT licence).
 
 The stage assets `seam.png`, `piazza-dissolve.png`, `polyhedron-turn.png` and the

@@ -2216,6 +2216,10 @@ textarea.tall {
 .homepageBand {
   padding-top: 32px;
 }
+/* A waiting agent must show on phones too, where the homepage band is hidden. */
+.agentBand {
+  padding-top: 32px;
+}
 .homepageCard {
   display: flex;
   flex-wrap: wrap;
@@ -3727,6 +3731,11 @@ textarea.reShortText {
   color: var(--wp-muted);
   font-size: 13px;
   line-height: 1.45;
+}
+.connectActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 .amMessage {
   margin: 0;
