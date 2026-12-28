@@ -16,7 +16,7 @@ test('three showcase notes load with accessible formatting and centered images a
     expect((await page.goto(`/research/${slug}/`))?.status()).toBe(200);
     await expect(page.locator('.sample-note')).toBeVisible();
     await expect(page.locator('.article-body')).toContainText(
-      'Connect agents through an MCP server that an admin approves.',
+      'Replace Cloudflare Access with Clerk for cloud admin sign-in.',
     );
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });

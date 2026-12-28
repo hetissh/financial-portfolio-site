@@ -8,12 +8,12 @@ import {
   SESSION_COOKIE,
 } from '@/lib/admin/auth';
 import { logIn } from '@/lib/admin/auth-store';
-import { accessManagesSignIn } from '@/lib/cloud/admins';
+import { clerkManagesSignIn } from '@/lib/cloud/admins';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 const schema = z.object({ email: z.email(), password: z.string().min(1).max(256) });
 export async function POST(request: Request) {
-  if (cloudAdminEnabled()) return accessManagesSignIn();
+  if (cloudAdminEnabled()) return clerkManagesSignIn();
   if (!allowedAdminOrigin(request.headers.get('host'))) return new Response(null, { status: 404 });
   if (!sameOrigin(request))
     return Response.json({ message: 'Cross-origin request blocked.' }, { status: 403 });

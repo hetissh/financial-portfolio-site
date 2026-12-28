@@ -11,7 +11,7 @@ import {
 import { releaseReadiness } from '@/lib/release-readiness';
 import { HOME_PAGE_LIMIT } from '@/lib/home-selection';
 import { adminContent } from '@/lib/admin/data-source';
-import { requireAdminPage } from '@/lib/admin/auth';
+import { requireAdminPageAccess } from '@/lib/admin/page-auth';
 import { waitingRequest } from '@/lib/mcp/waiting';
 import { runtimeSetting } from '@/lib/runtime-env';
 import styles from '@/components/admin/admin.module.css';
@@ -79,7 +79,7 @@ function ReleaseRing({ passed, total }: { passed: number; total: number }) {
 }
 
 export default async function AdminOverview() {
-  await requireAdminPage();
+  await requireAdminPageAccess('/admin/');
   const { profile, research: notes, orderVersion } = await adminContent();
   const count = (status: (typeof notes)[number]['status']) =>
     notes.filter((item) => item.status === status).length;

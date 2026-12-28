@@ -5,7 +5,7 @@ export const linkedinCallbackPath = '/admin/api/integrations/linkedin/callback/'
 
 /**
  * Returns undefined when a setting is missing or unusable, so the admin can say so instead of
- * failing. The callback sits under /admin so Cloudflare Access covers it, and must match the
+ * failing. The callback sits under /admin and requires a signed-in cloud admin, and must match the
  * redirect URI registered with the LinkedIn app exactly.
  */
 export function linkedinConfig() {

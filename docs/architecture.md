@@ -1,6 +1,6 @@
 # Architecture
 
-This describes the implemented repository as of 21 December 2026. The decision
+This describes the implemented repository as of 28 December 2026. The decision
 history is in [decisions.md](decisions.md); release and recovery procedures are in
 [release.md](release.md).
 
@@ -26,8 +26,8 @@ Cloudflare D1 (`financial-portfolio-site-db`, binding `DB`) owns profile,
 research, notebook order, trash, and the two fixed admin slots. The private R2
 bucket (`PRIVATE_BUCKET`) owns uploaded images, workbooks, résumés, and
 certification PDFs; the public R2 bucket (`PUBLIC_BUCKET`) holds manual public
-downloads. Cloudflare Access (One-time PIN email codes) authenticates admins;
-the app has no cloud passwords, sessions, or recovery links. Visitor pages read
+downloads. Clerk (`finance-portfolio`, email-code sign-in with restricted sign-ups)
+authenticates cloud admins; the app has no cloud passwords or recovery links. Visitor pages read
 the approved profile and published research at request time. D1 has no
 row-level security, so `web/src/lib/cloud/reader.ts` and `portfolio.ts` filter
 unpublished notes and placeholder profiles in code. Managed public media is
@@ -48,7 +48,7 @@ release.
 | Admin UI and API | `web/src/app/admin/`, `web/src/components/admin/` | Local forms, previews, ordering, uploads, and route handlers |
 | Content contract | `web/src/lib/content-schema.ts`, `content.ts`, `research-order.ts`, `workbook-preview.ts` | Validate, load, filter, and order content and saved workbook previews |
 | Admin persistence | `web/src/lib/admin/` | Guard sessions and requests; validate and write JSON; process images and workbooks |
-| Admin identity | `web/src/lib/admin/auth-store.ts`, `web/.admin-data/auth.json` or `PORTFOLIO_AUTH_FILE`; cloud: `web/src/lib/cloud/access.ts`, `admins.ts` | Local: two fixed account IDs, password hashes, sessions, reset and email-change tokens, attempts and audit events. Cloud: verifies the Access JWT and maps its email to an active D1 slot |
+| Admin identity | `web/src/lib/admin/auth-store.ts`, `web/.admin-data/auth.json` or `PORTFOLIO_AUTH_FILE`; cloud: `web/src/lib/cloud/clerk.ts`, `admins.ts`, `web/src/lib/admin/page-auth.ts` | Local: two fixed account IDs, password hashes, sessions, reset and email-change tokens, attempts and audit events. Cloud: verifies the Clerk session JWT, checks the verified primary email, and maps it to an active D1 slot |
 | Agent access (MCP) | `web/src/lib/mcp/`, `web/src/app/mcp/`, `web/src/app/.well-known/`, `web/src/app/admin/connect/` | MCP tools over the admin content store, and the OAuth sign-in that lets an admin approve an agent |
 | Cloud persistence | `web/src/lib/cloud/`, `web/cloudflare/migrations/` | D1 content store with version checks, R2 object storage, public reader, and media URL resolution |
 | Source content | `web/src/content/` | Profile, notes, saved order, private image originals/crops, and workbook sources |
@@ -301,8 +301,8 @@ and the cloud trash in the Worker).
    roles or removal). Each admin changes only their own: rename (`PUT
    /admin/api/admins/{id}/` with the slot's `updatedAt`, 409 when stale) and,
    with password sign-in only, email changes. In
-   cloud mode Cloudflare Access handles sign-in, so the page passes
-   `signIn="access"` and hides the email form (its route answers 404).
+   cloud mode Clerk handles sign-in, so the page passes
+   `signIn="clerk"` and hides the email form (its route answers 404).
 3. **Uploads and embeds:** Sharp normalizes/crops accepted local images. In
    Cloudflare Workers, the browser normalizes images to bounded WebP objects
    before upload, and the Worker stores them directly in the private R2
@@ -332,14 +332,26 @@ and the cloud trash in the Worker).
    disables the other account and revokes its sessions. The current admin
    cannot disable themself.
 6. **Cloud mode:** The same guarded admin routes select D1 records and
-   Cloudflare Access identities when `PORTFOLIO_DATA_SOURCE=cloudflare`.
-   Access protects `/admin*` and adds a signed JWT; the Worker verifies its
-   RS256 signature against the team's published keys, issuer, audience
-   (`ACCESS_AUD`), and lifetime, and also accepts the same token from the
-   `CF_Authorization` cookie on unprotected paths such as `/media/` previews.
-   The verified email must match an active `portfolio_admins` row. Password,
-   recovery, and email-change routes return 404, and logout redirects to
-   `/cdn-cgi/access/logout`. Content writes compare validated record hashes and
+   Clerk identities when `PORTFOLIO_DATA_SOURCE=cloudflare`.
+   The Worker verifies the `__session` (or suffixed `__session_<hash>`) JWT with
+   `@clerk/backend` against Clerk's JWKS (`CLERK_SECRET_KEY`), enforcing the issuer
+   derived from `CLERK_PUBLISHABLE_KEY`, lifetime, and authorized party (`azp` =
+   `ADMIN_ORIGIN`). If the signed token carries `email_verified: true` and `email`
+   claims, the server uses that verified primary email directly; otherwise it fetches
+   the user from Clerk's Backend API (`users.getUser`, cached per isolate for 60 s)
+   and requires `primaryEmailAddress.verification.status === 'verified'`.
+   The verified email must match an active `portfolio_admins` row, and the same check
+   authorizes `/media/` draft previews. Active admin pages wrap their shell in
+   `@clerk/react`'s `<ClerkProvider>` so short-lived session tokens refresh in the
+   background, and returning page navigations with an expired `__session` but active
+   `__client_uat` refresh through `/api/admin-auth/clerk-handshake/` with a validated
+   same-origin `/admin/` return path. Signed-out, unauthorized, disabled, and
+   misconfigured states render inside `SignInShell` on `/login/` with no public
+   sign-up UI. Password, recovery, and email-change routes return 404, and sign-out
+   revokes the Clerk session server-side, clears Clerk cookies, calls Clerk sign-out
+   in the browser, and redirects to `/`. Clerk packages are imported only inside
+   `.admin.tsx`/`.admin.ts` routes and cloud helpers, so the static export contains
+   no Clerk code or keys. Content writes compare validated record hashes and
    D1 row versions before updating; trash copies and deletes in one D1 batch
    transaction.
    The Cloudflare Worker adapter does not load Node-only Sharp or filesystem
@@ -379,8 +391,9 @@ covers connecting and using an agent.
 - **Sign-in:** OAuth 2.1 for public clients: discovery documents under `/.well-known/`,
   open registration at `/mcp/register/`, PKCE (S256) and rotating refresh tokens at
   `/mcp/token/`. `/admin/connect/start/` checks the request, keeps it in a ten-minute
-  cookie and opens `/admin/connect/`, which is behind Cloudflare Access or the local
-  sign-in. Local sign-in lands on the overview, which links back to a waiting agent.
+  cookie and opens `/admin/connect/` (or sends signed-out/stale cloud sessions through
+  `/login/?next=%2Fadmin%2Fconnect%2F` or `/api/admin-auth/clerk-handshake/` so they
+  return directly to `/admin/connect/`). Local sign-in lands on the overview, which links back to a waiting agent.
   The approval form posts back the exact request it showed, and must be same-origin and
   not framed.
 - **Who gets access:** registering grants nothing. A code, and then a grant, exists only
@@ -447,11 +460,11 @@ The [integration plan](../plans/LINKEDIN_INTEGRATION.md) tracks what is left.
 ## Security and failure boundaries
 
 Local admin mode uses an HttpOnly, SameSite session cookie backed by hashed
-random tokens in private JSON; cloud mode relies on Cloudflare Access and a
-verified Access JWT instead. All pages and API handlers check the admin, and
-write handlers check Origin. Local login and recovery limits use the JSON store.
-The `workers.dev` hostname is not behind Access, but it cannot reach the admin:
-it is not `ADMIN_ORIGIN` and carries no valid Access token.
+random tokens in private JSON; cloud mode relies on Clerk and a verified Clerk
+session JWT mapped to an active D1 admin slot instead. All pages and API handlers
+check the admin, and write handlers check Origin. Local login and recovery limits
+use the JSON store. The `workers.dev` hostname cannot reach the admin: it is not
+`ADMIN_ORIGIN` and carries no valid authorized-party session for that origin.
 Fixed account IDs are in code, but emails,
 password hashes, sessions, and audit entries are private runtime data. The
 Git-ignored `web/.env.local` supplies local server settings and Resend credentials;
@@ -498,14 +511,12 @@ separate owner decision.
 
 The local file-backed combined server needs a single writable instance and
 persistent volume for credentials and content. Multiple writers to one JSON
-file and ephemeral filesystems are unsupported in that mode. The cloud Worker
-uses D1, R2, and Cloudflare Access and needs no persistent application files;
-its schema and initial content are loaded, but its hosted behavior remains
-unverified.
+file and ephemeral filesystems are unsupported in that mode. The cloud Worker uses D1, R2, and Clerk and needs no persistent application files.
 `ADMIN_ORIGIN` must match the external HTTPS origin. The guard accepts the root
 origin with an optional trailing slash, normalizes it before comparing the
 request host, and fails closed on invalid values instead of throwing during the
-admin render. In cloud mode it must be the Access-protected domain.
+admin render. In cloud mode `ADMIN_ORIGIN` is also enforced as the Clerk session
+token's authorized party (`azp`).
 `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are needed only for local email
 flows. The current static release path stays separate. Update this document
 when verified changes alter these boundaries, data flows, ownership,

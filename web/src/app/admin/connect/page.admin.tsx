@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { AdminMain, AdminSection } from '@/components/admin/AdminSection';
 import { AdminPageHead, AdminPageIntro, AdminPageTitle } from '@/components/admin/AdminPageHead';
-import { allowedAdminOrigin, requireAdminPage } from '@/lib/admin/auth';
+import { allowedAdminOrigin } from '@/lib/admin/auth';
+import { requireAdminPageAccess } from '@/lib/admin/page-auth';
 import { readConnectRequest } from '@/lib/mcp/grants';
 import { waitingRequest } from '@/lib/mcp/waiting';
 import styles from '@/components/admin/admin.module.css';
@@ -11,7 +12,7 @@ import styles from '@/components/admin/admin.module.css';
 export const metadata = { title: 'Connect an agent' };
 
 export default async function ConnectAgentPage() {
-  const admin = await requireAdminPage();
+  const admin = await requireAdminPageAccess('/admin/connect/');
   const origin = allowedAdminOrigin((await headers()).get('host'))!;
   const query = await waitingRequest();
   const request = query && (await readConnectRequest(new URLSearchParams(query), origin));

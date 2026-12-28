@@ -1,4 +1,4 @@
-// Declares the site Worker, its D1/R2 bindings, Access settings, and cache service Worker.
+// Declares the site Worker, its D1/R2 bindings, Clerk settings, and cache service Worker.
 import { bindings, defineConfig, defineWorker } from 'cf/config';
 import { createWorkersResponseStoreServiceBindingConfig } from '@vinext/cloudflare/cache/config';
 
@@ -35,9 +35,9 @@ export default defineConfig({
       PORTFOLIO_ADMIN: { type: 'text', value: '1' },
       PORTFOLIO_DATA_SOURCE: { type: 'text', value: 'cloudflare' },
       SITE_MODE: { type: 'text', value: 'preview' },
-      // Cloudflare Access verifies admins; the audience tag comes from the Access application.
-      ACCESS_TEAM_DOMAIN: { type: 'text', value: 'snowy-paper-fde1.cloudflareaccess.com' },
-      ACCESS_AUD: { type: 'secret' },
+      // Clerk verifies cloud admin sessions; the publishable key also encodes the Clerk Frontend API issuer.
+      CLERK_PUBLISHABLE_KEY: { type: 'secret' },
+      CLERK_SECRET_KEY: { type: 'secret' },
       SITE_URL: { type: 'secret' },
       ADMIN_ORIGIN: { type: 'secret' },
     },

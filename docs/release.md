@@ -72,40 +72,112 @@ Preview builds use `npm run build` and remain non-indexable. `noindex` and `robo
 
 ## Hosting configuration
 
-### Cloudflare cloud mode (D1, R2, Access)
+### Cloudflare cloud mode (D1, R2, Clerk)
 
 Cloud mode replaced the earlier Supabase preparation on 21 December 2026; the
 Supabase project was never cut over and holds only the 20 October import. The
-D1 database `financial-portfolio-site-db`, R2 buckets
-`financial-portfolio-site-private` and `financial-portfolio-site-public`, and a
-One-time PIN login method exist in the Cloudflare account.
+D1 database `financial-portfolio-site-db` and R2 buckets
+`financial-portfolio-site-private` and `financial-portfolio-site-public` exist
+in the Cloudflare account. On 28 December 2026, Clerk replaced Cloudflare Access
+as the cloud admin identity provider while D1, R2, MCP OAuth, and LinkedIn
+remained unchanged.
 `web/cloudflare/migrations/0001_init.sql` is applied. `npm run cloudflare:export`
 produced the seed from local content (one profile, three sample notes, eleven
 private objects), and every object was checksum-verified after upload. The
 export never overwrites existing D1 rows; review its output before loading it.
 
-Remaining before hosted testing:
+#### Clerk production dashboard settings (`finance-portfolio`)
 
-1. Add the site domain to Cloudflare DNS and attach the Worker to it.
-2. Connect the public bucket's custom domain and set `PUBLIC_MEDIA_ORIGIN` to
-   it; until then, manual downloads are served through `/media/files/`.
-3. Create a self-hosted Access application covering `<domain>/admin`, allow
-   only the two admin emails with One-time PIN, and set a 12-hour session. Put
-   its audience tag in the `ACCESS_AUD` secret.
-4. Set the two admin emails on the `portfolio_admins` rows (lower case).
-5. Set `SITE_URL` and `ADMIN_ORIGIN` to the domain's HTTPS origin.
-6. Deploy the preview and test Access sign-in, disabled access, sign-out,
-   profile edits, research publication, image and workbook uploads, and résumé
-   and certification PDF visibility. Then disable the `workers.dev` route.
+Configure the Clerk application `finance-portfolio` production instance for
+`anithababu.com`:
+
+1. **Authentication strategy:** email verification code sign-in only (no social
+   or open password sign-up needed).
+2. **Restrictions:** enable **Restricted mode** (or allowlist only the two admin
+   email addresses stored in `portfolio_admins`) so public sign-ups are blocked
+   at Clerk as well as hidden in the UI.
+3. **Domain and DNS:** attach the production domain (`anithababu.com` / Clerk
+   Frontend API `clerk.anithababu.com`) and verify Clerk's DNS records in
+   Cloudflare.
+4. **Paths:** sign-in URL `/login/`, after sign-in `/admin/`, after sign-out `/`.
+5. **Session token claims (recommended for speed, optional for correctness):**
+   in **Sessions → Customize session token**, add:
+
+   ```json
+   {
+     "email": "{{user.primary_email_address}}",
+     "email_verified": "{{user.email_verified}}"
+   }
+   ```
+
+   Without these claims, the Worker still verifies sessions safely by fetching
+   the user's verified primary email via Clerk's Backend API (`users.getUser`,
+   cached per isolate for 60 seconds). With them, verified claims are read
+   directly from the signed JWT. Unverified emails are always refused.
+6. **Optional edge CSP:** this repository does not inject a `Content-Security-Policy`
+   header itself. If you add one in Cloudflare Transform Rules on `/admin*` and
+   `/login*`, allow only Clerk's Frontend API (`https://clerk.anithababu.com`),
+   `https://challenges.cloudflare.com`, `https://*.protect.clerk.com` (and
+   `https://*.protect.clerk.com:*` in `connect-src`), `https://img.clerk.com` in
+   `img-src`, and `worker-src 'self' blob:`.
+
+#### Cutover from Cloudflare Access to Clerk (avoiding lockout or exposure)
+
+Follow this order so `/admin*` is never exposed without auth and admins are never
+locked out:
+
+1. Confirm both D1 `portfolio_admins` rows have the exact lower-case emails of
+   the two approved admins and `status = 'active'`.
+2. Finish the Clerk production instance setup (`finance-portfolio` on
+   `anithababu.com`: DNS verified, email-code only, Restricted mode, allowlist
+   for both admin emails, optional session-token claims above).
+3. In GitHub Actions environment `cloudflare-preview`, add the two new secrets
+   `CLERK_PUBLISHABLE_KEY` (`pk_live_...`) and `CLERK_SECRET_KEY` (`sk_live_...`),
+   while keeping `SITE_URL` and `ADMIN_ORIGIN` set to `https://anithababu.com`.
+   Leave the existing Cloudflare Access application in place during the deploy
+   so `/admin*` stays protected during the transition.
+4. Merge/push the Clerk Worker release to `develop` so the new Worker deploys with
+   Clerk verification active. The deploy job refuses Clerk keys that are not live. Because the Worker checks Clerk cookies directly, do not
+   remove Access until the deploy succeeds.
+5. Remove or bypass the Cloudflare Access application covering
+   `anithababu.com/admin` so browsers can reach `/login/`, `/admin/`,
+   `/api/admin-auth/clerk-handshake/`, and `/admin/connect/` directly. (Keep
+   `/mcp*` and `/.well-known/oauth-*` public as before.)
+6. Verify in a private browser on `https://anithababu.com`:
+   - Signed-out visit to `/admin/` redirects to `/login/` with no sign-up UI.
+   - Sign in with an approved admin email code → reaches `/admin/`, profile/note
+     edit works, `/media/` draft preview loads, reload after >65 s refreshes
+     through `/api/admin-auth/clerk-handshake/` cleanly.
+   - Sign out returns to `/` and re-visiting `/admin/` requires sign-in again.
+   - An unapproved or disabled email sees the dedicated state on `/login/` with
+     a working Sign out button and gets 401 on `/admin/api/*`.
+   - MCP agent connection opens `/admin/connect/start/`, prompts sign-in if
+     needed, returns to `/admin/connect/`, and works after **Allow**.
+7. Only after every check passes, remove the unused `ACCESS_AUD` secret from the
+   `cloudflare-preview` GitHub environment and the Worker, and disable the
+   `workers.dev` route.
+
+#### Cutover rollback
+
+If Clerk sign-in fails after step 5:
+
+1. Immediately re-enable the Cloudflare Access application covering
+   `anithababu.com/admin` so `/admin*` is protected at the edge while you
+   recover.
+2. Restore `ACCESS_AUD` in the `cloudflare-preview` environment (if removed) and
+   redeploy the previous known-good commit/Worker bundle from before the Clerk
+   change. Do not rewrite Git history.
+3. Confirm Access sign-in and `/mcp/` agent access work before investigating the
+   Clerk configuration.
 
 Agents (MCP):
 
 1. Done on 27 December 2026: `0005_mcp_agents.sql` is applied to D1. A new database needs
    it after `0004`. Without it the Agents card says that agents could not be loaded, and
    connecting fails; the rest of the admin works.
-2. Keep the Cloudflare Access application on `/admin*` only. `/mcp*` and
-   `/.well-known/oauth-*` must stay reachable without Access, because agents call them
-   directly; they check their own tokens. `/admin/connect/` must stay behind Access.
+2. Keep `/mcp*` and `/.well-known/oauth-*` publicly reachable (no login wall), because
+   agents call them directly and they check their own OAuth tokens. `/admin/connect/`
+   requires a signed-in Clerk admin and returns there after sign-in.
 3. Add `<ADMIN_ORIGIN>/mcp/` to an agent, approve it, create a draft, then disconnect it
    and check that it is refused.
 
@@ -139,12 +211,14 @@ pull requests, and manual workflow runs; after checks pass, pushes to `develop`
 and manual runs selected on `develop` deploy the preview Response Store and site
 Worker. Configure the GitHub `cloudflare-preview`
 environment with a Cloudflare API token, account ID variable, and the required
-application secrets: `SITE_URL`, `ADMIN_ORIGIN`, and `ACCESS_AUD`.
+application secrets: `SITE_URL`, `ADMIN_ORIGIN`, `CLERK_PUBLISHABLE_KEY`, and
+`CLERK_SECRET_KEY`.
 The LinkedIn secrets below are optional. Set
-`SITE_URL` and `ADMIN_ORIGIN` to the Access-protected domain's HTTPS origin. `UNSPLASH_ACCESS_KEY` is optional. The
-workflow passes these values to the first site Worker deployment through a
+`SITE_URL` and `ADMIN_ORIGIN` to the hosted domain's HTTPS origin (for example
+`https://anithababu.com`). `UNSPLASH_ACCESS_KEY` is optional. The
+workflow passes these values to the site Worker deployment through a
 private temporary secrets file, then deploys preview mode only. Production deployment remains a manual release decision until the
-production checklist and hosted admin, Access sign-in, and upload checks pass. The
+production checklist and hosted admin, Clerk sign-in, and upload checks pass. The
 current production validation deliberately will not publish the placeholder
 profile.
 

@@ -56,6 +56,16 @@ Added Excel uploads parsed in a bounded worker using SheetJS 0.20.3 from its off
 
 Source workbooks stay inside src/content/workbooks. The export generator owns public/downloads/workbooks and includes only workbooks belonging to visible notes. Publishing in the editor changes source files; deployment remains a separate release step.
 
+## 28 December 2026: replace Cloudflare Access with Clerk for cloud admin sign-in
+
+| Decision | Basis |
+| --- | --- |
+| Replace Cloudflare Access with Clerk for cloud admin (`PORTFOLIO_DATA_SOURCE=cloudflare`) sign-in while keeping D1's two fixed admin slots | Owner's choice. Removes the Cloudflare Access application from the hosted admin boundary while keeping D1, R2, the Worker, MCP OAuth, LinkedIn, local password sign-in, and the static export unchanged |
+| Use `@clerk/backend` (`3.41.0`, MIT) on the Worker and `@clerk/react` (`6.22.4`, MIT) only inside `.admin.tsx` routes, rather than `@clerk/nextjs` | `@clerk/nextjs` server helpers and middleware do not work cleanly under `vinext` on Cloudflare Workers, and keeping Clerk inside `.admin.tsx` routes guarantees zero Clerk code or keys in the static export and public visitor pages |
+| Verify session JWTs on the server (signature, issuer derived from `CLERK_PUBLISHABLE_KEY`, lifetime, and `azp === ADMIN_ORIGIN`), require a verified primary email, and map it to an active D1 slot | A valid Clerk session grants nothing on its own. Custom `email`/`email_verified` claims avoid Backend API calls when configured; otherwise the server resolves and verifies the primary email via Clerk's Backend API (`users.getUser`, cached briefly per isolate) and never trusts unverified emails |
+| Refresh expired short-lived session tokens through `<ClerkProvider>` in the admin shell and a dedicated `/api/admin-auth/clerk-handshake/` route, with strict same-origin `/admin/` return paths | Clerk session JWTs expire every ~60 seconds. Active admin tabs refresh in the background; returning navigations (such as `/admin/connect/`) with an active `__client_uat` cookie refresh through Clerk's handshake without needing a `proxy.ts`/`middleware.ts` file that would break static export |
+| Disable public sign-up in the UI (`withSignUp={false}`, `transferable={false}`, hidden footer) and rely on Clerk Restricted mode in production | Only the two fixed admin accounts may use the admin; signed-in non-admin or disabled accounts see explicit states inside `SignInShell` with a working Sign out action |
+
 ## 27 December 2026: MCP server for agents
 
 | Decision | Basis |

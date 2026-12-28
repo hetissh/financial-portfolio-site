@@ -1045,3 +1045,28 @@ own block there. Migration `0005_mcp_agents.sql` is now recorded as applied in `
   the likely cause is a browser leaving a page before it finished loading.
 - Not covered: the other packages with advisories, including `vite`, `zod`, `ws`, `undici` and
   the Cloudflare build tools.
+
+## CR: Replace Cloudflare Access with Clerk for cloud admin sign-in — 28 December 2026
+
+Replaced Cloudflare Access JWT verification (`web/src/lib/cloud/access.ts`, `ACCESS_AUD`,
+`ACCESS_TEAM_DOMAIN`) with Clerk (`@clerk/backend` `3.41.0` + `@clerk/react` `6.22.4`, MIT) in
+cloud mode (`PORTFOLIO_DATA_SOURCE=cloudflare`), while keeping D1's two fixed admin slots, R2,
+MCP OAuth, LinkedIn, local password sign-in, and the static export unchanged. Refreshed the same
+three sample showcase notes; no other content or profile settings changed.
+
+- Passed locally: `npm run validate:content`, `npm run format:check`, `npm run comments:check`
+  (296 files), `npm run lint` (0 errors, 0 warnings), `npm run typecheck`,
+  `npm run typecheck:admin`, `npm run test:unit` (43 files, 351 tests, including 29 new Clerk
+  session/email/slot/config/sign-out/handshake/return-path/MCP tests), `npm run build` (static
+  export confirmed free of any Clerk code or keys in `web/out/_next/`, `index.html`, `404.html`),
+  and `npm run build:vinext`.
+- Passed browser checks locally: `tests/e2e/showcase.spec.ts` in all five projects (5 passed) and
+  `tests/admin/{auth,accounts,agents}.spec.ts` in Chromium, Firefox, and mobile WebKit (22 passed,
+  2 expected skips).
+- Exercised local `vite preview` briefly without Clerk keys or seeded local Miniflare D1: confirmed
+  `GET /api/admin-auth/session/` fails closed (`401`) and `POST /api/admin-auth/login/` answers
+  `404` ("Admin sign-in is managed by Clerk.").
+- Not verified locally: live Clerk (`finance-portfolio` on `anithababu.com`) sign-in, email-code
+  verification, real Clerk handshake refresh, and hosted cutover after removing Cloudflare Access;
+  also `web/src/lib/admin/auth.ts` was left untouched per task boundary (compatibility export
+  `accessAdmin` kept in `web/src/lib/cloud/admins.ts` until the operator updates `auth.ts`).

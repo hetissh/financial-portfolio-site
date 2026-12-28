@@ -25,7 +25,7 @@ vi.mock('@/lib/admin/auth-store', () => ({
 }));
 vi.mock('@/lib/admin/reset-mail', () => ({ sendEmailConfirmation: async () => undefined }));
 vi.mock('@/lib/cloud/admins', () => ({
-  accessManagesSignIn: vi.fn(),
+  clerkManagesSignIn: vi.fn(),
   cloudUpdateAdmin: updateAdmin,
 }));
 
@@ -58,6 +58,17 @@ describe('permanent admin accounts', () => {
     expect(other).toContain('Bala');
     expect(other).not.toContain('<button');
     expect(page).not.toMatch(/Remove access|Restore access/);
+
+    const cloudPage = renderToStaticMarkup(
+      <AdminAccounts
+        initial={[slot('admin-1', 'Asha'), slot('admin-2', 'Bala')]}
+        currentId="admin-1"
+        signIn="clerk"
+      />,
+    );
+    const [, cloudOwn] = cloudPage.split('<li>');
+    expect(cloudOwn).toContain('Rename');
+    expect(cloudOwn).not.toContain('Change email');
   });
 
   it('refuses changes to the other account and any removal', async () => {

@@ -9,8 +9,13 @@ vi.mock('../../src/lib/cloud/storage', () => ({
   privateObjectExists: async () => true,
   publicObjectExists: async () => true,
 }));
-const access = vi.hoisted(() => ({ email: undefined as string | undefined }));
-vi.mock('../../src/lib/cloud/access', () => ({ verifiedAccessEmail: async () => access.email }));
+const clerk = vi.hoisted(() => ({ email: undefined as string | undefined }));
+vi.mock('../../src/lib/cloud/clerk', () => ({
+  inspectClerkSession: async () =>
+    clerk.email
+      ? { status: 'verified', email: clerk.email, userId: 'user_test' }
+      : { status: 'signed-out' },
+}));
 
 const {
   createCloudResearch,
@@ -22,7 +27,7 @@ const {
   saveCloudProfile,
 } = await import('../../src/lib/cloud/cloud-store');
 const { readPublicPortfolio } = await import('../../src/lib/cloud/reader');
-const { accessAdmin, cloudPublicAdmins, cloudUpdateAdmin } =
+const { cloudAdmin, cloudPublicAdmins, cloudUpdateAdmin } =
   await import('../../src/lib/cloud/admins');
 const { ContentValidationError, VersionConflictError } = await import('../../src/lib/admin/store');
 const { AuthInputError } = await import('../../src/lib/admin/auth-store');
@@ -43,7 +48,7 @@ beforeEach(() => {
   state.d1.sqlite
     .prepare('INSERT INTO portfolio_profile (id, body) VALUES (1, ?)')
     .run(JSON.stringify(profile));
-  access.email = undefined;
+  clerk.email = undefined;
 });
 
 describe('D1 content store', () => {
@@ -151,19 +156,19 @@ describe('D1 content store', () => {
   });
 });
 
-describe('D1 admin slots behind Cloudflare Access', () => {
+describe('D1 admin slots behind Clerk', () => {
   const bind = (id: string, email: string) =>
     state.d1!.sqlite.prepare('UPDATE portfolio_admins SET email = ? WHERE id = ?').run(email, id);
   const request = new Request('https://site.example/admin/');
 
-  it('maps a verified Access email to an active slot only', async () => {
+  it('maps a verified Clerk email to an active slot only', async () => {
     bind('admin-1', 'one@example.com');
-    access.email = 'one@example.com';
-    expect((await accessAdmin(request))?.id).toBe('admin-1');
-    access.email = 'stranger@example.com';
-    expect(await accessAdmin(request)).toBeUndefined();
-    access.email = undefined;
-    expect(await accessAdmin(request)).toBeUndefined();
+    clerk.email = 'one@example.com';
+    expect((await cloudAdmin(request))?.id).toBe('admin-1');
+    clerk.email = 'stranger@example.com';
+    expect(await cloudAdmin(request)).toBeUndefined();
+    clerk.email = undefined;
+    expect(await cloudAdmin(request)).toBeUndefined();
   });
 
   it('refuses a disabled slot and keeps one admin active', async () => {
@@ -175,8 +180,8 @@ describe('D1 admin slots behind Cloudflare Access', () => {
       status: 'disabled',
       updatedAt: second.updatedAt,
     });
-    access.email = 'two@example.com';
-    expect(await accessAdmin(request)).toBeUndefined();
+    clerk.email = 'two@example.com';
+    expect(await cloudAdmin(request)).toBeUndefined();
 
     const [first] = await cloudPublicAdmins();
     await expect(

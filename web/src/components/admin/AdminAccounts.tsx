@@ -8,10 +8,10 @@ import styles from './admin.module.css';
 
 /**
  * How admins sign in on this runtime. 'password' is the local admin (scrypt passwords, emailed
- * confirmations); 'access' is the Cloudflare admin, where Access one-time codes replace both and
- * the password and email routes answer 404, so their forms are not shown.
+ * confirmations); 'clerk' is the Cloudflare admin, where Clerk manages sign-in and the local
+ * password and email routes answer 404, so their forms are not shown.
  */
-export type SignInMethod = 'password' | 'access';
+export type SignInMethod = 'password' | 'clerk';
 
 type Panel = { id: AdminId; kind: 'rename' | 'email' };
 type Message = { tone: 'ok' | 'error'; text: string };

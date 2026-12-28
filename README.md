@@ -96,8 +96,8 @@ Actions environment named `cloudflare-preview`, then add:
 - Variable `CLOUDFLARE_ACCOUNT_ID`: the account ID shown in the Cloudflare dashboard.
 
 After the first run creates the site Worker, configure its runtime secrets
-before hosted testing: `SITE_URL`, `ADMIN_ORIGIN`, and `ACCESS_AUD` (the
-Cloudflare Access application's audience tag). Add `UNSPLASH_ACCESS_KEY` if
+before hosted testing: `SITE_URL`, `ADMIN_ORIGIN`, `CLERK_PUBLISHABLE_KEY`, and
+`CLERK_SECRET_KEY`. Add `UNSPLASH_ACCESS_KEY` if
 admin image search is needed. D1 and R2 are Worker bindings declared in
 `web/cloudflare.config.ts`, not secrets.
 These application secrets stay in Cloudflare; the GitHub deploy job only needs
@@ -205,11 +205,11 @@ Read [release and rollback instructions](docs/release.md). A production build re
 Cloud mode runs on Cloudflare Workers (`npm run build:vinext`) with
 `PORTFOLIO_DATA_SOURCE=cloudflare`. It serves the public site and protected
 admin from one origin: D1 holds content and the two fixed admin slots, R2 holds
-uploads, and Cloudflare Access (email one-time codes) signs admins in, so there
-are no cloud passwords or recovery emails. The schema and initial content are
-loaded; the Access application, custom domains, admin email binding, and hosted
-checks are still outstanding. Keep `PORTFOLIO_DATA_SOURCE` unset for local
-workflows. See [release instructions](docs/release.md) for the remaining steps.
+uploads, and Clerk (email verification codes with restricted sign-ups) signs
+cloud admins in, so there are no cloud passwords or recovery emails. Keep
+`PORTFOLIO_DATA_SOURCE` unset for local workflows and the static export (which
+contains no Clerk code or keys). See [release instructions](docs/release.md) for
+the Clerk dashboard settings, cutover order, and rollback steps.
 
 The initial specification and checklist remain in [the build plan](plans/BUILD_PLAN.md) and [acceptance checklist](plans/ACCEPTANCE.md). Implementation decisions are recorded in [decisions](docs/decisions.md).
 

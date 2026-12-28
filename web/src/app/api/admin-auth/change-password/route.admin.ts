@@ -9,11 +9,11 @@ import {
   SESSION_COOKIE,
 } from '@/lib/admin/auth';
 import { AuthInputError, changePassword } from '@/lib/admin/auth-store';
-import { accessManagesSignIn } from '@/lib/cloud/admins';
+import { clerkManagesSignIn } from '@/lib/cloud/admins';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 export async function POST(request: Request) {
-  if (cloudAdminEnabled()) return accessManagesSignIn();
+  if (cloudAdminEnabled()) return clerkManagesSignIn();
   const unauthorized = await requireAdminRequestAsync(request);
   if (unauthorized) return unauthorized;
   if (!sameOrigin(request))

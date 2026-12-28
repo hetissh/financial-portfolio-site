@@ -4,12 +4,16 @@ import type { LogoStyle } from '@/lib/content-schema';
 import { BrandMark } from '@/components/BrandMark';
 import { MobileNavigation } from '@/components/MobileNavigation';
 import { AdminNav } from './AdminNav';
+import { ClerkSignOutButton } from './ClerkSignOutButton';
 import styles from './admin.module.css';
 
 const IDENTITY_ID = 'admin-signed-in-as';
 
-/** A plain POST, so sign-out (and the Cloudflare Access logout it redirects to) works without JS. */
-function SignOut({ className }: { className: string }) {
+/** Uses a plain POST locally, and combines server revocation with Clerk sign-out in cloud mode. */
+function SignOut({ className, cloud }: { className: string; cloud?: boolean }) {
+  if (cloud) {
+    return <ClerkSignOutButton className={className} describedBy={IDENTITY_ID} />;
+  }
   return (
     <form action="/api/admin-auth/logout/" method="post">
       <button type="submit" className={className} aria-describedby={IDENTITY_ID}>
@@ -32,11 +36,13 @@ export function AdminHeader({
   logo,
   monogram,
   adminName,
+  cloud = false,
 }: {
   title: string;
   logo?: LogoStyle;
   monogram: string;
   adminName: string;
+  cloud?: boolean;
 }) {
   return (
     <header className={styles.adminHeader}>
@@ -61,7 +67,7 @@ export function AdminHeader({
           <Link href="/" className={styles.viewSite}>
             View site
           </Link>
-          <SignOut className={styles.signOut} />
+          <SignOut className={styles.signOut} cloud={cloud} />
         </div>
         <MobileNavigation label="Admin menu">
           <div className={styles.menuPanel}>
@@ -70,7 +76,7 @@ export function AdminHeader({
             <Link href="/" className={styles.menuRow}>
               View site
             </Link>
-            <SignOut className={styles.menuRow} />
+            <SignOut className={styles.menuRow} cloud={cloud} />
           </div>
         </MobileNavigation>
         <span id={IDENTITY_ID} hidden>

@@ -1,6 +1,7 @@
 // Lists the only two admin account slots, with controlled access changes and the agent and LinkedIn cards.
 import { headers } from 'next/headers';
-import { allowedAdminOrigin, cloudAdminEnabled, requireAdminPage } from '@/lib/admin/auth';
+import { allowedAdminOrigin, cloudAdminEnabled } from '@/lib/admin/auth';
+import { requireAdminPageAccess } from '@/lib/admin/page-auth';
 import { publicAdmins } from '@/lib/admin/auth-store';
 import { cloudPublicAdmins } from '@/lib/cloud/admins';
 import { readLinkedInStatus } from '@/lib/linkedin/connection';
@@ -47,8 +48,8 @@ export default async function AdminManagementPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const current = await requireAdminPage();
-  // In the Cloudflare admin, Access decides sign-in: the password and email forms are hidden.
+  const current = await requireAdminPageAccess('/admin/admins/');
+  // In the Cloudflare admin, Clerk decides sign-in: the password and email forms are hidden.
   const cloud = cloudAdminEnabled();
   const admins = cloud ? await cloudPublicAdmins() : publicAdmins();
   // LinkedIn needs the Worker's database and secrets, so the local admin does not show it.
@@ -66,7 +67,7 @@ export default async function AdminManagementPage({
         <AdminAccounts
           initial={admins}
           currentId={current.id}
-          signIn={cloud ? 'access' : 'password'}
+          signIn={cloud ? 'clerk' : 'password'}
         >
           <AgentsCard address={`${origin}/mcp/`} agents={agents} />
           {cloud && (

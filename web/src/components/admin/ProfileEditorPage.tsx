@@ -1,6 +1,7 @@
 // Server half of the 'Homepage and profile' page, shared by /admin/home/ and /admin/profile/.
 import { adminContent } from '@/lib/admin/data-source';
-import { cloudAdminEnabled, requireAdminPage } from '@/lib/admin/auth';
+import { cloudAdminEnabled } from '@/lib/admin/auth';
+import { requireAdminPageAccess } from '@/lib/admin/page-auth';
 import { getSiteMode } from '@/lib/content';
 import { AdminMain } from './AdminSection';
 import { ProfileEditor } from './ProfileEditor';
@@ -12,7 +13,7 @@ import { ProfileEditor } from './ProfileEditor';
  * reads as production (lib/cloud/reader.ts), so SITE_MODE only describes the local/export build.
  */
 export async function ProfileEditorPage({ focus }: { focus: 'home' | 'profile' }) {
-  await requireAdminPage();
+  await requireAdminPageAccess(focus === 'home' ? '/admin/home/' : '/admin/profile/');
   const { profile, profileVersion } = await adminContent();
   const cloud = cloudAdminEnabled();
   return (

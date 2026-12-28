@@ -1,6 +1,6 @@
 # Coding standards
 
-These are the conventions implemented in this repository as of 18 October 2026.
+These are the conventions implemented in this repository as of 28 December 2026.
 `AGENTS.md` is the canonical agent entry point. The relevant defaults copied
 from the attached rules kit live in `docs/ai-rules/`; the architecture and
 decisions documents explain project-specific choices.
@@ -13,7 +13,7 @@ decisions documents explain project-specific choices.
 | Runtime | Node `24.19.0` in `web/.nvmrc`; `web/package.json` declares Node `>=22.0.0` |
 | Package manager | npm with committed `web/package-lock.json`; use `npm ci` for reproducible installation |
 | Framework | Next.js `16.4.6` App Router, React/React DOM `19.3.1`; static export, local combined Node server, or Vinext on Cloudflare Workers (the only cloud runtime) |
-| Key libraries | Zod `4.6.5` for content contracts, Tiptap for rich editing, Sharp `0.35.5` for local image processing, SheetJS for workbook previews, the MCP SDK `1.32.3` (`/mcp/`) and Marked `18.4.4` (Markdown from agents), Cloudflare D1/R2 bindings (structural types in `web/src/lib/cloud/bindings.ts`, no client library) for cloud data and uploads, Three.js `0.186.1` and GSAP `3.15.0` remain installed but are no longer imported (the home card journey was removed) |
+| Key libraries | Zod `4.6.5` for content contracts, Tiptap for rich editing, Sharp `0.35.5` for local image processing, SheetJS for workbook previews, `@clerk/backend` `3.41.0` and `@clerk/react` `6.22.4` (MIT, cloud admin auth only; never bundled into the static export), the MCP SDK `1.32.3` (`/mcp/`) and Marked `18.4.4` (Markdown from agents), Cloudflare D1/R2 bindings (structural types in `web/src/lib/cloud/bindings.ts`, no client library) for cloud data and uploads, Three.js `0.186.1` and GSAP `3.15.0` remain installed but are no longer imported (the home card journey was removed) |
 | Styling | CSS modules, global CSS, and `web/src/styles/theme.css`; self-hosted fonts |
 | Quality tools | Prettier `3.9.9`, ESLint `9.39.5`, TypeScript `6.0.3`, Vitest `5.0.2`, Playwright `1.63.0` |
 
@@ -103,11 +103,13 @@ selects the cloud data paths and works only in the Worker runtime, where
 `runtimeBinding` resolves D1 and R2; the Node `runtime-env.ts` returns no
 bindings. Because D1 has no row-level security, visitor reads must filter
 unpublished content in code and keep tests for that. Cloud admin identity comes
-only from a verified Cloudflare Access JWT; never trust Access headers without
-verifying the signature, issuer, audience, and expiry. Unit tests exercise the
-real migration through Node's built-in SQLite (`tests/unit/d1-fake.ts`). Keep
-production on the existing static deployment until the Access application,
-admin email binding, and hosted deployment have been verified.
+only from a verified Clerk session JWT (`CLERK_PUBLISHABLE_KEY` +
+`CLERK_SECRET_KEY`, checking signature, issuer, lifetime, and `azp === ADMIN_ORIGIN`)
+whose verified primary email matches an active `portfolio_admins` slot; never
+trust unverified emails or client-supplied claims, and fail closed when settings
+are missing. Keep Clerk imports inside `.admin.tsx`/`.admin.ts` routes and cloud
+helpers so the static export has no Clerk code or keys. Unit tests exercise the
+real migration through Node's built-in SQLite (`tests/unit/d1-fake.ts`).
 
 The standards apply to maintained source, scripts, tests, configuration, and
 content. Next.js writes temporary compiler output under `web/.next/` and

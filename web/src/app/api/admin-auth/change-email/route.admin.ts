@@ -9,10 +9,10 @@ import {
 } from '@/lib/admin/auth';
 import { AuthInputError, cancelEmailChange, requestEmailChange } from '@/lib/admin/auth-store';
 import { sendEmailConfirmation } from '@/lib/admin/reset-mail';
-import { accessManagesSignIn } from '@/lib/cloud/admins';
+import { clerkManagesSignIn } from '@/lib/cloud/admins';
 
 export async function POST(request: Request) {
-  if (cloudAdminEnabled()) return accessManagesSignIn();
+  if (cloudAdminEnabled()) return clerkManagesSignIn();
   const unauthorized = await requireAdminRequestAsync(request);
   if (unauthorized) return unauthorized;
   if (!sameOrigin(request))

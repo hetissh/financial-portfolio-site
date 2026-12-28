@@ -1,6 +1,5 @@
-// Maps a Cloudflare Access identity to one of the two fixed admin slots stored in D1.
-// Access decides who may reach the admin; this slot check still lets an admin be disabled
-// in the app without editing the Access policy.
+// Maps a verified Clerk identity to one of the two fixed admin slots stored in D1.
+// A valid Clerk session grants nothing unless its verified primary email matches an active slot.
 import { z } from 'zod';
 import {
   AuthConflictError,
@@ -8,7 +7,7 @@ import {
   type AdminId,
   type PublicAdmin,
 } from '@/lib/admin/auth-store';
-import { verifiedAccessEmail } from './access';
+import { inspectClerkSession } from './clerk';
 import { database } from './bindings';
 
 const LAST_LOGIN_RESOLUTION_MS = 60 * 60_000;
@@ -25,6 +24,19 @@ const slotSchema = z.object({
 });
 type Slot = z.infer<typeof slotSchema>;
 
+export type CloudAdminResolution =
+  | { status: 'active'; admin: PublicAdmin; sessionId?: string }
+  | { status: 'disabled'; email: string; sessionId?: string }
+  | {
+      status: 'unauthorized';
+      email?: string;
+      reason: 'unknown-email' | 'unverified-email';
+      sessionId?: string;
+    }
+  | { status: 'needs-refresh' }
+  | { status: 'signed-out' }
+  | { status: 'misconfigured' };
+
 function publicAdmin(slot: Slot): PublicAdmin {
   return {
     id: slot.id,
@@ -38,17 +50,40 @@ function publicAdmin(slot: Slot): PublicAdmin {
   };
 }
 
-/** Returns the active admin for a request carrying a valid Access token, otherwise undefined. */
-export async function accessAdmin(source: Request | Headers): Promise<PublicAdmin | undefined> {
-  const email = await verifiedAccessEmail(source);
-  if (!email) return;
+/**
+ * Resolves the full Clerk + D1 authorization state for a cloud request, distinguishing active
+ * admins from disabled slots, unauthorized signed-in accounts, expired sessions needing refresh,
+ * signed-out visitors, and missing configuration.
+ */
+export async function resolveCloudAdmin(source: Request | Headers): Promise<CloudAdminResolution> {
+  const session = await inspectClerkSession(source);
+  if (session.status === 'misconfigured') return { status: 'misconfigured' };
+  if (session.status === 'signed-out') return { status: 'signed-out' };
+  if (session.status === 'needs-refresh') return { status: 'needs-refresh' };
+  if (session.status === 'unverified-email') {
+    return {
+      status: 'unauthorized',
+      reason: 'unverified-email',
+      sessionId: session.sessionId,
+    };
+  }
+
   const row = await database()
-    .prepare('SELECT * FROM portfolio_admins WHERE email = ?')
-    .bind(email)
+    .prepare('SELECT * FROM portfolio_admins WHERE LOWER(email) = ?')
+    .bind(session.email)
     .first();
-  if (!row) return;
+  if (!row) {
+    return {
+      status: 'unauthorized',
+      email: session.email,
+      reason: 'unknown-email',
+      sessionId: session.sessionId,
+    };
+  }
   const slot = slotSchema.parse(row);
-  if (slot.status !== 'active') return;
+  if (slot.status !== 'active') {
+    return { status: 'disabled', email: session.email, sessionId: session.sessionId };
+  }
   // Record sign-in activity at most hourly so every admin request is not a database write.
   const lastLogin = slot.last_login_at ? Date.parse(slot.last_login_at) : 0;
   if (Date.now() - lastLogin > LAST_LOGIN_RESOLUTION_MS) {
@@ -63,7 +98,13 @@ export async function accessAdmin(source: Request | Headers): Promise<PublicAdmi
       console.error('Unable to record admin sign-in', error);
     }
   }
-  return publicAdmin(slot);
+  return { status: 'active', admin: publicAdmin(slot), sessionId: session.sessionId };
+}
+
+/** Returns the active admin for a request carrying a valid Clerk session, otherwise undefined. */
+export async function cloudAdmin(source: Request | Headers): Promise<PublicAdmin | undefined> {
+  const result = await resolveCloudAdmin(source);
+  return result.status === 'active' ? result.admin : undefined;
 }
 
 export async function cloudPublicAdmins(): Promise<PublicAdmin[]> {
@@ -109,10 +150,10 @@ export async function cloudUpdateAdmin(
   return cloudPublicAdmins();
 }
 
-/** Password, recovery and email-change routes are replaced by Cloudflare Access in cloud mode. */
-export function accessManagesSignIn() {
+/** Password, recovery and email-change routes are replaced by Clerk in cloud mode. */
+export function clerkManagesSignIn() {
   return Response.json(
-    { message: 'Admin sign-in is managed by Cloudflare Access.' },
+    { message: 'Admin sign-in is managed by Clerk.' },
     { status: 404, headers: { 'Cache-Control': 'no-store' } },
   );
 }

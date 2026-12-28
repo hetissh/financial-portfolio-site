@@ -15,7 +15,7 @@ export const showcaseImageIds = [
   '90f3fe01-a1b2-4c33-8d44-e55500000001',
   '90f3fe01-a1b2-4c33-8d44-e55500000002',
 ] as const;
-const currentChange = 'Connect agents through an MCP server that an admin approves.';
+const currentChange = 'Replace Cloudflare Access with Clerk for cloud admin sign-in.';
 const text = (value: string, marks?: RichMark[]): RichNode => ({
   type: 'text',
   text: value,
@@ -131,6 +131,9 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
       ),
       item(
         'Admin management has an Agents card with the server address. Add it as an MCP server in an agent such as Claude or Cursor: a browser page should ask you to allow it, after signing in if needed. Ask the agent to create a draft, find it in the overview, then choose Disconnect and check that the agent is refused.',
+      ),
+      item(
+        'In cloud mode, sign in at /login/ through Clerk using an approved admin email code. Public sign-up is hidden, signed-in non-admin or disabled accounts see clear states with Sign out, returning from /admin/connect/ preserves the agent approval destination, and Sign out ends the session and returns to the public site. Local password sign-in and the static export (which contains no Clerk code) remain unchanged.',
       ),
       item(
         'On the Cloudflare site, Admin management has a LinkedIn card that is off by default. Turn it on to see Connect, or a note that the server is not set up yet. Turning it off again hides the connection. Connecting does not post anything, and the local admin does not show the card.',
@@ -402,7 +405,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
               'When hosted editing is enabled, refresh the visitor site after a profile save and check that the new details and monogram appear without a rebuild.',
             ),
             item(
-              'When hosted admin access is enabled, sign in through Cloudflare Access with each of the two bound admin emails using the emailed one-time code. Each email should map to its fixed slot; disabling the other slot should end its access even though Access still lets it through, the current account cannot disable itself, and Sign out should return to the Access sign-in page.',
+              'When hosted admin access is enabled, sign in through Clerk with each of the two bound admin emails using the emailed verification code. Each verified primary email should map to its fixed D1 slot; an unapproved or disabled account should see a clear state on /login/ with a working Sign out button, and Sign out from the admin header should revoke the session and return to the public site.',
             ),
             item(
               'The email row opens a draft in your email app addressed to the saved profile email and also copies the address. A short notice confirms the copy, or shows the address if the browser blocks it. Sending happens in your app.',

@@ -4,14 +4,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { adminContent } from '@/lib/admin/data-source';
-import { requireAdminPage } from '@/lib/admin/auth';
+import { requireAdminPageAccess } from '@/lib/admin/page-auth';
 import { ResearchArticle } from '@/components/ResearchArticle';
 import styles from '@/components/admin/admin.module.css';
 
 type Props = { params: Promise<{ id: string }> };
 const findNote = async ({ params }: Props) => {
-  await requireAdminPage();
   const { id } = await params;
+  await requireAdminPageAccess(`/admin/research/${encodeURIComponent(id)}/preview/`);
   return (await adminContent()).research.find((item) => item.id === id);
 };
 export async function generateMetadata(props: Props): Promise<Metadata> {

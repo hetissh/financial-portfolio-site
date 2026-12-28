@@ -9,7 +9,7 @@
     "testing"
   ],
   "publishedAt": "2026-09-28",
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-28",
   "status": "sample",
   "cover": {
     "type": "scene",
@@ -148,7 +148,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "When hosted admin access is enabled, sign in through Cloudflare Access with each of the two bound admin emails using the emailed one-time code. Each email should map to its fixed slot; disabling the other slot should end its access even though Access still lets it through, the current account cannot disable itself, and Sign out should return to the Access sign-in page."
+                          "text": "When hosted admin access is enabled, sign in through Clerk with each of the two bound admin emails using the emailed verification code. Each verified primary email should map to its fixed D1 slot; an unapproved or disabled account should see a clear state on /login/ with a working Sign out button, and Sign out from the admin header should revoke the session and return to the public site."
                         }
                       ]
                     }
@@ -1102,7 +1102,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Connect agents through an MCP server that an admin approves."
+                  "text": "Replace Cloudflare Access with Clerk for cloud admin sign-in."
                 }
               ]
             },
@@ -1379,6 +1379,20 @@
                         {
                           "type": "text",
                           "text": "Admin management has an Agents card with the server address. Add it as an MCP server in an agent such as Claude or Cursor: a browser page should ask you to allow it, after signing in if needed. Ask the agent to create a draft, find it in the overview, then choose Disconnect and check that the agent is refused."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "listItem",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "In cloud mode, sign in at /login/ through Clerk using an approved admin email code. Public sign-up is hidden, signed-in non-admin or disabled accounts see clear states with Sign out, returning from /admin/connect/ preserves the agent approval destination, and Sign out ends the session and returns to the public site. Local password sign-in and the static export (which contains no Clerk code) remain unchanged."
                         }
                       ]
                     }

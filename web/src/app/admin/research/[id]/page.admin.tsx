@@ -4,7 +4,8 @@ import { onHomePage } from '@/lib/home-selection';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { adminContent } from '@/lib/admin/data-source';
-import { cloudAdminEnabled, requireAdminPage } from '@/lib/admin/auth';
+import { cloudAdminEnabled } from '@/lib/admin/auth';
+import { requireAdminPageAccess } from '@/lib/admin/page-auth';
 import { configuredMetadataOrigin } from '@/lib/metadata-url';
 import { runtimeSetting } from '@/lib/runtime-env';
 import { linkedinPostFor } from '@/lib/linkedin/publication';
@@ -13,8 +14,8 @@ import { AdminMain } from '@/components/admin/AdminSection';
 
 type Props = { params: Promise<{ id: string }> };
 const findNote = async ({ params }: Props) => {
-  await requireAdminPage();
   const { id } = await params;
+  await requireAdminPageAccess(`/admin/research/${encodeURIComponent(id)}/`);
   return (await adminContent()).research.find((item) => item.id === id);
 };
 export async function generateMetadata(props: Props): Promise<Metadata> {

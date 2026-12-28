@@ -62,8 +62,9 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       SITE_URL: ${{ secrets.SITE_URL }}
-      ACCESS_AUD: ${{ secrets.ACCESS_AUD }}
       ADMIN_ORIGIN: ${{ secrets.ADMIN_ORIGIN }}
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
       UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
       LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
       LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
@@ -83,13 +84,16 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Add CLOUDFLARE_API_TOKEN to the cloudflare-preview GitHub environment." >&2; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Add CLOUDFLARE_ACCOUNT_ID as a variable in the cloudflare-preview GitHub environment." >&2; exit 1; }
           missing=0
-          for name in SITE_URL ACCESS_AUD ADMIN_ORIGIN; do
+          for name in SITE_URL ADMIN_ORIGIN CLERK_PUBLISHABLE_KEY CLERK_SECRET_KEY; do
             if [ -z "${!name}" ]; then
               echo "Add $name as a secret in the cloudflare-preview GitHub environment." >&2
               missing=1
             fi
           done
           test "$missing" -eq 0
+          # Development keys cannot sign admins in on the live domain, so stop before replacing the Worker.
+          case "$CLERK_PUBLISHABLE_KEY" in pk_live_*) ;; *) echo "CLERK_PUBLISHABLE_KEY must be the Clerk production key (pk_live_)." >&2; exit 1 ;; esac
+          case "$CLERK_SECRET_KEY" in sk_live_*) ;; *) echo "CLERK_SECRET_KEY must be the Clerk production key (sk_live_)." >&2; exit 1 ;; esac
       - name: Build Cloudflare Workers
         run: npm run build:vinext
       - name: Deploy Response Store Worker
@@ -102,8 +106,9 @@ jobs:
 
           const required = [
             'SITE_URL',
-            'ACCESS_AUD',
             'ADMIN_ORIGIN',
+            'CLERK_PUBLISHABLE_KEY',
+            'CLERK_SECRET_KEY',
           ];
           const secrets = Object.fromEntries(required.map((name) => [name, process.env[name]]));
           // Optional features: each stays unavailable in the admin until its secrets are set.

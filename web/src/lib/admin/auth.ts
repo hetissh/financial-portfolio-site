@@ -1,10 +1,10 @@
 // Enforces admin sessions at both page and API boundaries; content routes never trust the UI.
-// Local mode uses the file-backed session store; cloud mode trusts only a verified Cloudflare
-// Access token mapped to an active D1 admin slot.
+// Local mode uses the file-backed session store; cloud mode trusts only a verified Clerk
+// session mapped to an active D1 admin slot.
 import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { activeAdmin, type PublicAdmin } from './auth-store';
-import { accessAdmin } from '@/lib/cloud/admins';
+import { cloudAdmin } from '@/lib/cloud/admins';
 import { runtimeSetting } from '@/lib/runtime-env';
 
 export const SESSION_COOKIE = 'portfolio_admin_session';
@@ -87,7 +87,7 @@ export function adminFromRequest(request: Request): PublicAdmin | undefined {
 
 export async function adminFromRequestAsync(request: Request): Promise<PublicAdmin | undefined> {
   if (!allowedAdminOrigin(request.headers.get('host'))) return;
-  return cloudAdminEnabled() ? accessAdmin(request) : activeAdmin(sessionToken(request));
+  return cloudAdminEnabled() ? cloudAdmin(request) : activeAdmin(sessionToken(request));
 }
 
 export function requireAdminRequest(request: Request) {
@@ -106,13 +106,15 @@ export async function requireAdminRequestAsync(request: Request) {
     return Response.json({ message: 'Sign in to continue.' }, { status: 401 });
 }
 
+// Cloud pages use requireAdminPageAccess in page-auth.ts, which also refreshes expired sessions
+// and keeps the return path. The cloud branch here keeps any direct caller protected.
 export async function requireAdminPage(): Promise<PublicAdmin> {
   const requestHeaders = await headers();
   if (!allowedAdminOrigin(requestHeaders.get('host'))) notFound();
   if (cloudAdminEnabled()) {
-    // Access already signed this person in; a missing or disabled slot must not loop to /login/.
-    const admin = await accessAdmin(requestHeaders);
-    if (!admin) notFound();
+    // The sign-in page explains disabled or unapproved accounts, so this does not loop.
+    const admin = await cloudAdmin(requestHeaders);
+    if (!admin) redirect('/login/');
     return admin;
   }
   const admin = activeAdmin((await cookies()).get(SESSION_COOKIE)?.value);

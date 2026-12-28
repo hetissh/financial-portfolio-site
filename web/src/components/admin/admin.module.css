@@ -583,6 +583,9 @@ a.menuRow {
 .authShell .authForm {
   max-width: 420px;
 }
+.clerkSignInWrap {
+  max-width: 420px;
+}
 .authShell .authForm :is(button[type='submit'], :global(.button-primary)) {
   width: 100%;
   min-height: 48px;

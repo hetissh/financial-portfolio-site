@@ -2,10 +2,10 @@
 import { z } from 'zod';
 import { allowedAdminOrigin, cloudAdminEnabled, sameOrigin, smallJson } from '@/lib/admin/auth';
 import { AuthInputError, confirmEmailChange } from '@/lib/admin/auth-store';
-import { accessManagesSignIn } from '@/lib/cloud/admins';
+import { clerkManagesSignIn } from '@/lib/cloud/admins';
 
 export async function POST(request: Request) {
-  if (cloudAdminEnabled()) return accessManagesSignIn();
+  if (cloudAdminEnabled()) return clerkManagesSignIn();
   if (!allowedAdminOrigin(request.headers.get('host'))) return new Response(null, { status: 404 });
   if (!sameOrigin(request))
     return Response.json({ message: 'Cross-origin request blocked.' }, { status: 403 });
