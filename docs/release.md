@@ -91,8 +91,10 @@ export never overwrites existing D1 rows; review its output before loading it.
 Configure the Clerk application `finance-portfolio` production instance for
 `anithababu.com`:
 
-1. **Authentication strategy:** email verification code sign-in only (no social
-   or open password sign-up needed).
+1. **Authentication strategy:** email verification code and Google. No password, other
+   social connection or public sign-up. Production Google sign-in needs the site's own
+   Google OAuth client (redirect URI `https://clerk.anithababu.com/v1/oauth_callback`),
+   entered in the Clerk dashboard. Leave Google off in production until it is set.
 2. **Restrictions:** enable **Restricted mode** (or allowlist only the two admin
    email addresses stored in `portfolio_admins`) so public sign-ups are blocked
    at Clerk as well as hidden in the UI.
@@ -129,7 +131,7 @@ locked out:
 1. Confirm both D1 `portfolio_admins` rows have the exact lower-case emails of
    the two approved admins and `status = 'active'`.
 2. Finish the Clerk production instance setup (`finance-portfolio` on
-   `anithababu.com`: DNS verified, email-code only, Restricted mode, allowlist
+   `anithababu.com`: DNS verified, email code and Google only, Restricted mode, allowlist
    for both admin emails, optional session-token claims above).
 3. In GitHub Actions environment `cloudflare-preview`, add the two new secrets
    `CLERK_PUBLISHABLE_KEY` (`pk_live_...`) and `CLERK_SECRET_KEY` (`sk_live_...`),
@@ -145,7 +147,7 @@ locked out:
    `/mcp*` and `/.well-known/oauth-*` public as before.)
 6. Verify in a private browser on `https://anithababu.com`:
    - Signed-out visit to `/admin/` redirects to `/login/` with no sign-up UI.
-   - Sign in with an approved admin email code → reaches `/admin/`, profile/note
+   - Sign in with an approved admin's email code, then with their Google account → reaches `/admin/`, profile/note
      edit works, `/media/` draft preview loads, reload after >65 s refreshes
      through `/api/admin-auth/clerk-handshake/` cleanly.
    - Sign out returns to `/` and re-visiting `/admin/` requires sign-in again.

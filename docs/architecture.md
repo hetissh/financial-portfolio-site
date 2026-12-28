@@ -26,7 +26,7 @@ Cloudflare D1 (`financial-portfolio-site-db`, binding `DB`) owns profile,
 research, notebook order, trash, and the two fixed admin slots. The private R2
 bucket (`PRIVATE_BUCKET`) owns uploaded images, workbooks, résumés, and
 certification PDFs; the public R2 bucket (`PUBLIC_BUCKET`) holds manual public
-downloads. Clerk (`finance-portfolio`, email-code sign-in with restricted sign-ups)
+downloads. Clerk (`finance-portfolio`, email-code or Google sign-in with restricted sign-ups)
 authenticates cloud admins; the app has no cloud passwords or recovery links. Visitor pages read
 the approved profile and published research at request time. D1 has no
 row-level security, so `web/src/lib/cloud/reader.ts` and `portfolio.ts` filter

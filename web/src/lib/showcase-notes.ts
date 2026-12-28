@@ -133,7 +133,7 @@ export function makeShowcaseNotes(date: string, change = currentChange): Researc
         'Admin management has an Agents card with the server address. Add it as an MCP server in an agent such as Claude or Cursor: a browser page should ask you to allow it, after signing in if needed. Ask the agent to create a draft, find it in the overview, then choose Disconnect and check that the agent is refused.',
       ),
       item(
-        'In cloud mode, sign in at /login/ through Clerk using an approved admin email code. Public sign-up is hidden, signed-in non-admin or disabled accounts see clear states with Sign out, returning from /admin/connect/ preserves the agent approval destination, and Sign out ends the session and returns to the public site. Local password sign-in and the static export (which contains no Clerk code) remain unchanged.',
+        'In cloud mode, sign in at /login/ through Clerk using an approved admin email code or Google account. Public sign-up is hidden, signed-in non-admin or disabled accounts see clear states with Sign out, returning from /admin/connect/ preserves the agent approval destination, and Sign out ends the session and returns to the public site. Local password sign-in and the static export (which contains no Clerk code) remain unchanged.',
       ),
       item(
         'On the Cloudflare site, Admin management has a LinkedIn card that is off by default. Turn it on to see Connect, or a note that the server is not set up yet. Turning it off again hides the connection. Connecting does not post anything, and the local admin does not show the card.',

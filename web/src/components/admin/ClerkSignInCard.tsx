@@ -1,6 +1,6 @@
 // Renders the cloud admin sign-in, unauthorized, disabled, and misconfigured states inside SignInShell.
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ComponentProps } from 'react';
 import Link from 'next/link';
 import { ClerkProvider, SignIn, useAuth } from '@clerk/react';
 import { ClerkSignOutButton } from './ClerkSignOutButton';
@@ -70,15 +70,18 @@ const blockedStates = {
   },
 };
 
-const clerkAppearance = {
+// Typed here because Clerk silently ignores colour names it does not know, leaving dark text on navy.
+const clerkAppearance: ComponentProps<typeof SignIn>['appearance'] = {
   variables: {
     colorPrimary: '#f7f5f0',
-    colorTextOnPrimaryBackground: '#0b1838',
+    colorPrimaryForeground: '#0b1838',
     colorBackground: '#0b1838',
-    colorText: '#f7f5f0',
-    colorTextSecondary: '#c7d2f0',
-    colorInputBackground: '#10224d',
-    colorInputText: '#f7f5f0',
+    colorForeground: '#f7f5f0',
+    colorNeutral: '#f7f5f0',
+    colorRing: '#c7d2f0',
+    colorMutedForeground: '#c7d2f0',
+    colorInput: '#10224d',
+    colorInputForeground: '#f7f5f0',
     colorDanger: '#ffb4b4',
     fontFamily: 'var(--wp-sans)',
     borderRadius: '4px',
@@ -97,6 +100,13 @@ const clerkAppearance = {
     footer: { display: 'none' },
     footerAction: { display: 'none' },
     footerActionLink: { display: 'none' },
+    socialButtonsBlockButton: {
+      minHeight: '48px',
+      backgroundColor: '#10224d',
+      border: '1px solid #c7d2f0',
+      color: '#f7f5f0',
+    },
+    socialButtonsBlockButtonText: { fontSize: '16px', fontWeight: '500', color: '#f7f5f0' },
     formButtonPrimary: {
       minHeight: '48px',
       fontSize: '16px',

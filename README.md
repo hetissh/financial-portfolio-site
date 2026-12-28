@@ -205,7 +205,7 @@ Read [release and rollback instructions](docs/release.md). A production build re
 Cloud mode runs on Cloudflare Workers (`npm run build:vinext`) with
 `PORTFOLIO_DATA_SOURCE=cloudflare`. It serves the public site and protected
 admin from one origin: D1 holds content and the two fixed admin slots, R2 holds
-uploads, and Clerk (email verification codes with restricted sign-ups) signs
+uploads, and Clerk (email verification codes or Google, with restricted sign-ups) signs
 cloud admins in, so there are no cloud passwords or recovery emails. Keep
 `PORTFOLIO_DATA_SOURCE` unset for local workflows and the static export (which
 contains no Clerk code or keys). See [release instructions](docs/release.md) for

@@ -583,7 +583,7 @@
               "content": [
                 {
                   "type": "text",
-                  "text": "Replace Cloudflare Access with Clerk for cloud admin sign-in."
+                  "text": "Offer Google sign-in for the cloud admin."
                 }
               ]
             },
@@ -873,7 +873,7 @@
                       "content": [
                         {
                           "type": "text",
-                          "text": "In cloud mode, sign in at /login/ through Clerk using an approved admin email code. Public sign-up is hidden, signed-in non-admin or disabled accounts see clear states with Sign out, returning from /admin/connect/ preserves the agent approval destination, and Sign out ends the session and returns to the public site. Local password sign-in and the static export (which contains no Clerk code) remain unchanged."
+                          "text": "In cloud mode, sign in at /login/ through Clerk using an approved admin email code or Google account. Public sign-up is hidden, signed-in non-admin or disabled accounts see clear states with Sign out, returning from /admin/connect/ preserves the agent approval destination, and Sign out ends the session and returns to the public site. Local password sign-in and the static export (which contains no Clerk code) remain unchanged."
                         }
                       ]
                     }
